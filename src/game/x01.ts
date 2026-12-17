@@ -18,6 +18,8 @@ export interface X01Turn {
   score: number;
   /** Darts thrown: 3, or fewer when the leg was finished early. */
   darts: number;
+  /** Set when the thrower already knows it was a bust, e.g. a bot reaching 0 without a double. */
+  bust?: boolean;
 }
 
 /** A turn after the rules were applied to it. */
@@ -81,8 +83,8 @@ export function replayX01(config: X01Config, playerCount: number, turns: X01Turn
     if (!s.opened[p]) entered = 0;
 
     const after = before - entered;
-    const finished = after === 0 && checkoutRoute(before, config.outRule, t.darts) !== null;
-    const bust = after < 0 || (after === 0 && !finished) || (after === 1 && config.outRule !== 'single');
+    const finished = !t.bust && after === 0 && checkoutRoute(before, config.outRule, t.darts) !== null;
+    const bust = t.bust === true || after < 0 || (after === 0 && !finished) || (after === 1 && config.outRule !== 'single');
 
     s.history.push({
       player: p,

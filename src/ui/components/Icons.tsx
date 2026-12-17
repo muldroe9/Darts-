@@ -55,6 +55,13 @@ export const Shuffle = ({ size = 18 }: P) => (
   </svg>
 );
 
+export const Bot = ({ size = 18 }: P) => (
+  <svg {...base(size)}>
+    <rect x="4" y="7" width="16" height="12" rx="4" />
+    <path d="M12 3v4M9 12.5v1M15 12.5v1" />
+  </svg>
+);
+
 /** The OCHE mark: a bull above the oche line. */
 export const Logo = ({ size = 28 }: P) => (
   <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden>

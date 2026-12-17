@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { TARGETS, marksPerRound, replayCricket, targetLabel, type CricketEvent, type Target } from '../../game/cricket';
+import { botCricketDart, sigmaFor } from '../../game/bot';
 import { fmt2 } from '../../game/stats';
+import { botLevel, isBot } from '../../store/match';
 import type { CricketMatch } from '../../store/storage';
 import { Segmented } from '../components/Controls';
 import { Close, Marks, Undo } from '../components/Icons';
@@ -20,6 +22,9 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
   const [mult, setMult] = useState<Mult>(1);
   const [msg, setMsg] = useState<string | null>(null);
 
+  const level = botLevel(match, p);
+  const botTurn = !over && level !== null;
+
   useWakeLock(!over);
 
   useEffect(() => {
@@ -28,8 +33,8 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
     return () => window.clearTimeout(t);
   }, [msg, over]);
 
-  const push = (e: CricketEvent) => {
-    if (over) return;
+  const push = (e: CricketEvent, byBot = false) => {
+    if (over || (botTurn && !byBot)) return;
     const events = [...match.events, e];
     const next = replayCricket(config, n, events);
     if (next.winner !== null) {
@@ -40,18 +45,40 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
       buzz([20, 40, 60]);
     } else {
       setMsg(null);
-      buzz();
+      if (!byBot) buzz();
     }
     setMult(1);
     props.onChange({ ...match, events });
   };
 
+  // The bot throws one dart at a time; a pause first so a new leg or visit is easy to follow.
+  useEffect(() => {
+    if (!botTurn || level === null) return;
+    const wait = state.dartsThisTurn.length ? 700 : msg ? 1800 : 1000;
+    const t = window.setTimeout(() => push(botCricketDart(state, p, config.variant, sigmaFor(level)), true), wait);
+    return () => window.clearTimeout(t);
+    // Re-run only when the board moves on.
+  }, [match.events.length, botTurn]);
+
+  /** Who threw each event, found by replaying up to it. */
+  const owners = useMemo(
+    () => match.events.map((_, i) => replayCricket(config, n, match.events.slice(0, i)).current),
+    [match.events, config, n],
+  );
+  const canUndo = owners.some((o) => !isBot(match, o));
+
+  // Undo goes back to the last dart a person threw: bot darts after it go too.
   const undo = () => {
-    if (!match.events.length) return;
+    if (!canUndo) return;
+    let k = match.events.length;
+    while (k > 0) {
+      k--;
+      if (!isBot(match, owners[k])) break;
+    }
     setMsg(null);
     setMult(1);
     buzz();
-    props.onChange({ ...match, events: match.events.slice(0, -1) });
+    props.onChange({ ...match, events: match.events.slice(0, k) });
   };
 
   const closedByAll = (ti: number) => state.marks.every((m) => m[ti] >= 3);
@@ -73,7 +100,7 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
         <span className="topbar__title x num">
           {config.variant === 'cutthroat' ? 'Cut-throat' : 'Cricket'} · Leg {state.leg + 1} · ronde {state.round}
         </span>
-        <button type="button" className="round-btn press" aria-label="Laatste pijl terugdraaien" disabled={!match.events.length} onClick={undo}>
+        <button type="button" className="round-btn press" aria-label="Laatste pijl terugdraaien" disabled={!canUndo} onClick={undo}>
           <Undo />
         </button>
       </header>
@@ -159,7 +186,7 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
             type="button"
             className="btn btn--staal press"
             style={{ height: 48, borderRadius: 16 }}
-            disabled={over}
+            disabled={over || botTurn}
             onClick={() => push({ kind: 'end' })}
           >
             Klaar
@@ -169,16 +196,16 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
           label="Vermenigvuldiger"
           value={mult}
           options={[
-            { value: 1, label: 'Enkel' },
-            { value: 2, label: 'Dubbel' },
-            { value: 3, label: 'Triple' },
+            { value: 1, label: 'Enkel', disabled: botTurn },
+            { value: 2, label: 'Dubbel', disabled: botTurn },
+            { value: 3, label: 'Triple', disabled: botTurn },
           ]}
           onChange={setMult}
         />
         <div className="keys">
           {KEYS.map((t) => {
             const label = t === 0 ? 'Mis' : t === 25 ? (mult === 2 ? 'BULL' : '25') : mult === 1 ? String(t) : `${mult === 2 ? 'D' : 'T'}${t}`;
-            const disabled = over || (t === 25 && mult === 3);
+            const disabled = over || botTurn || (t === 25 && mult === 3);
             return (
               <button
                 key={t}

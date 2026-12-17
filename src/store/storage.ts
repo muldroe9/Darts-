@@ -6,6 +6,8 @@ export type Mode = 'x01' | 'cricket';
 interface MatchBase {
   id: string;
   players: string[];
+  /** Bot level per player, null for a person. Missing in matches from before bots. */
+  bots?: (number | null)[];
   startedAt: number;
   finishedAt?: number;
 }
@@ -26,12 +28,14 @@ export type Match = X01Match | CricketMatch;
 
 export interface Prefs {
   players: string[];
+  bots: (number | null)[];
   x01: X01Config;
   cricket: CricketConfig;
 }
 
 export const DEFAULT_PREFS: Prefs = {
   players: ['Speler 1', 'Speler 2'],
+  bots: [null, null],
   x01: { start: 501, inRule: 'straight', outRule: 'double', legsToWin: 3, setsToWin: 1 },
   cricket: { variant: 'standard', legsToWin: 3 },
 };
@@ -64,8 +68,10 @@ export const storage = {
   saveHistory: (h: Match[]) => write(KEYS.history, h.slice(0, HISTORY_LIMIT)),
   loadPrefs: (): Prefs => {
     const p = read<Partial<Prefs>>(KEYS.prefs, {});
+    const players = p.players?.length ? p.players : DEFAULT_PREFS.players;
     return {
-      players: p.players?.length ? p.players : DEFAULT_PREFS.players,
+      players,
+      bots: players.map((_, i) => p.bots?.[i] ?? null),
       x01: { ...DEFAULT_PREFS.x01, ...p.x01 },
       cricket: { ...DEFAULT_PREFS.cricket, ...p.cricket },
     };

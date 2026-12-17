@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import type { Hit } from '../../game/board';
+import { botX01Visit, sigmaFor } from '../../game/bot';
 import { checkoutRoute } from '../../game/checkout';
 import { fmt2, x01Stats } from '../../game/stats';
 import { checkTurn, onFinish, replayX01 } from '../../game/x01';
+import { botLevel, isBot } from '../../store/match';
 import type { X01Match } from '../../store/storage';
 import { Sheet } from '../components/Controls';
 import { Close, Undo } from '../components/Icons';
@@ -24,6 +27,10 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
   const [msg, setMsg] = useState<Msg>(null);
   const [shake, setShake] = useState(0);
   const [askDarts, setAskDarts] = useState<{ score: number; min: number } | null>(null);
+  const [botHits, setBotHits] = useState<Hit[]>([]);
+
+  const level = botLevel(match, p);
+  const botTurn = !over && level !== null;
 
   useWakeLock(!over);
 
@@ -39,9 +46,9 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
     return () => window.clearTimeout(t);
   }, [msg, over]);
 
-  const enter = (score: number, darts: number) => {
+  const enter = (score: number, darts: number, bust = false) => {
     const before = replayX01(config, players.length, match.turns);
-    const turns = [...match.turns, { player: before.current, score, darts }];
+    const turns = [...match.turns, bust ? { player: before.current, score, darts, bust } : { player: before.current, score, darts }];
     const after = replayX01(config, players.length, turns);
     const r = after.history[after.history.length - 1];
     const name = players[r.player];
@@ -64,8 +71,30 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
     props.onChange({ ...match, turns });
   };
 
+  // The bot throws its visit dart by dart, then enters it like a person would.
+  useEffect(() => {
+    if (!botTurn || level === null) return;
+    const visit = botX01Visit(remaining, state.opened[p], config, sigmaFor(level));
+    const last = state.history[state.history.length - 1];
+    const newLeg = !last || last.leg !== state.leg;
+    const wait = newLeg && state.history.length ? 1800 : 900;
+    const step = 650;
+    const timers = visit.hits.map((_, i) => window.setTimeout(() => setBotHits(visit.hits.slice(0, i + 1)), wait + i * step));
+    timers.push(
+      window.setTimeout(() => {
+        setBotHits([]);
+        enter(visit.score, visit.darts, visit.bust);
+      }, wait + visit.hits.length * step + 500),
+    );
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      setBotHits([]);
+    };
+    // Re-run only when the board moves on.
+  }, [match.turns.length, botTurn]);
+
   const submit = (score: number) => {
-    if (over) return;
+    if (over || botTurn) return;
     const c = checkTurn(config, state, score);
     if (!c.ok) {
       setMsg({ text: c.reason, tone: 'plain' });
@@ -81,7 +110,7 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
   };
 
   const press = (k: string) => {
-    if (over) return;
+    if (over || botTurn) return;
     if (k === '⌫') {
       setInput((s) => s.slice(0, -1));
       return;
@@ -119,10 +148,17 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  // Undo goes back to the last visit a person threw: bot visits after it go too.
+  const canUndo = match.turns.some((t) => !isBot(match, t.player));
   const undo = () => {
-    if (!match.turns.length) return;
-    const turns = match.turns.slice(0, -1);
-    const last = state.history[state.history.length - 1];
+    if (!canUndo) return;
+    let turns = match.turns;
+    let last = turns[turns.length - 1];
+    while (turns.length) {
+      last = turns[turns.length - 1];
+      turns = turns.slice(0, -1);
+      if (!isBot(match, last.player)) break;
+    }
     setInput('');
     setMsg({ text: `Beurt van ${players[last.player]} teruggedraaid.`, tone: 'plain' });
     buzz();
@@ -130,7 +166,7 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
   };
 
   const route = !over && state.opened[p] && onFinish(config, remaining) ? checkoutRoute(remaining, config.outRule) : null;
-  const typed = input === '' ? null : parseInt(input, 10);
+  const typed = botTurn ? (botHits.length ? botHits.reduce((n, h) => n + h.value, 0) : null) : input === '' ? null : parseInt(input, 10);
   const legTurns = state.history.filter((t) => t.leg === state.leg && t.player === p);
   const trail = legTurns
     .slice(-5)
@@ -153,7 +189,7 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
           type="button"
           className="round-btn press"
           aria-label="Laatste beurt terugdraaien"
-          disabled={!match.turns.length}
+          disabled={!canUndo}
           onClick={undo}
         >
           <Undo />
@@ -182,7 +218,18 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
       </section>
 
       <section className="msg" aria-live="polite" style={{ marginTop: 16 }}>
-        {msg || over ? (
+        {botHits.length ? (
+          <div className="route" aria-label={`${players[p]}: ${botHits.map((h) => h.label).join(' ')}`}>
+            <span className="label" style={{ letterSpacing: '0.06em' }}>
+              {players[p]}
+            </span>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className={`slot x${botHits[i] ? '' : ' slot--empty'}`} aria-hidden>
+                {botHits[i]?.label ?? ''}
+              </span>
+            ))}
+          </div>
+        ) : msg || over ? (
           <div className="msg__row">
             <span className={`msg__text x msg__text--${msg?.tone ?? 'volt'}`}>
               {msg?.text ?? `${players[state.winner!]} wint de wedstrijd.`}
@@ -237,7 +284,7 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
                 type="button"
                 className={`key press ${cls}`}
                 aria-label={aria}
-                disabled={over || (quick && input !== '')}
+                disabled={over || botTurn || (quick && input !== '')}
                 onClick={() => press(k)}
               >
                 {k}

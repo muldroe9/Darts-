@@ -12,13 +12,14 @@ Een installeerbare web-app (PWA) in de Arena-huisstijl: zwart, één felle kleur
   - Bust en onmogelijke scores (zoals 179) worden herkend.
   - Bij een finish vraagt de app met hoeveel pijlen, zodat gemiddelde en beste leg kloppen.
 - **Cricket**: standaard en cut-throat, per pijl in te voeren, met enkel, dubbel en triple.
+- **Tegen de computer**: voeg in Instellen een bot toe, niveau 1 (gemiddelde rond 20) tot 10 (rond 110). De bot gooit echt: elke pijl wordt op een dartbord met de echte maten gesimuleerd, gericht op T20 of op de uitgooiroute, met een afwijking die bij het niveau hoort. Je ziet zijn pijlen een voor een. Terugdraaien gaat terug naar je eigen laatste beurt.
 - **Terugdraaien**: elke beurt of pijl, ook na de winnende.
 - **Uitslag**: gemiddelde, eerste 9, uitgooipercentage, hoogste finish, beste leg, 180's, en een overzicht per leg. Met Revanche start je dezelfde wedstrijd opnieuw, met een andere beginner.
 - **Bewaren**: alles blijft op het toestel staan. Een lopende wedstrijd overleeft het sluiten van de app.
 - **Tijdens het spelen**: het scherm blijft aan en je voelt een korte tik bij elke invoer.
 - **Toetsenbord**: werkt ook. Cijfers, Enter, Backspace, en U om terug te draaien.
 
-Binnenkort: rond de klok, Shanghai, Killer, Bob's 27, trainingen, statistiek over tijd en bots.
+Binnenkort: rond de klok, Shanghai, Killer, Bob's 27, trainingen en statistiek over tijd.
 
 ## Ontwikkelen
 
@@ -37,6 +38,7 @@ node scripts/icons.mjs   # app-iconen opnieuw maken uit public/icon.svg (Playwri
   - `checkout.ts`: uitgooiroutes.
   - `x01.ts` en `cricket.ts`: telling.
   - `stats.ts`: cijfers.
+  - `board.ts` en `bot.ts`: het dartbord, het werpmodel en hoe de bot mikt. De niveaus zijn geijkt met simulaties van 501-legs.
   - Een wedstrijd is een lijst beurten of pijlen. De stand wordt daar telkens opnieuw uit berekend, dus terugdraaien is gewoon het laatste item weghalen.
 - `src/store/`: opslag in localStorage en hulpfuncties per wedstrijd.
 - `src/ui/`: schermen (Home, Instellen, X01, Cricket, Uitslag) en onderdelen.

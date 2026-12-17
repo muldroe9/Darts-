@@ -3,8 +3,8 @@ import { OUT_LABEL, replayX01, type X01Config } from '../game/x01';
 import type { CricketConfig } from '../game/cricket';
 import { newId, type CricketMatch, type Match, type Mode, type X01Match } from './storage';
 
-export function createMatch(mode: Mode, players: string[], config: X01Config | CricketConfig): Match {
-  const base = { id: newId(), players, startedAt: Date.now() };
+export function createMatch(mode: Mode, players: string[], config: X01Config | CricketConfig, bots?: (number | null)[]): Match {
+  const base = { id: newId(), players, bots: players.map((_, i) => bots?.[i] ?? null), startedAt: Date.now() };
   return mode === 'x01'
     ? { ...base, mode, config: config as X01Config, turns: [] }
     : { ...base, mode, config: config as CricketConfig, events: [] };
@@ -53,8 +53,8 @@ export function modeLine(m: Match): string {
 
 /** Rotate the order so somebody else throws first. */
 export function rematch(m: Match): Match {
-  const players = [...m.players.slice(1), m.players[0]];
-  return createMatch(m.mode, players, m.config);
+  const rot = <T,>(a: T[]) => [...a.slice(1), a[0]];
+  return createMatch(m.mode, rot(m.players), m.config, m.bots && rot(m.bots));
 }
 
 export function hasProgress(m: Match): boolean {
@@ -64,4 +64,13 @@ export function hasProgress(m: Match): boolean {
 const dateFmt = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' });
 export function shortDate(t: number): string {
   return dateFmt.format(new Date(t));
+}
+
+/** Bot level of a player, or null for a person. */
+export function botLevel(m: Match, player: number): number | null {
+  return m.bots?.[player] ?? null;
+}
+
+export function isBot(m: Match, player: number): boolean {
+  return botLevel(m, player) !== null;
 }

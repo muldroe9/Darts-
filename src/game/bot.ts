@@ -1,0 +1,128 @@
+import { throwAt, type Hit, type Rng } from './board';
+import { checkoutRoute, type OutRule } from './checkout';
+import { TARGETS, type CricketEvent, type CricketState, type CricketVariant, type Target } from './cricket';
+import type { InRule } from './x01';
+
+/**
+ * Computer opponents. Each level has a throwing error in millimetres,
+ * calibrated so its 501 match average lands near the advertised number.
+ */
+export const BOT_LEVELS = [
+  { level: 1, average: 20, sigma: 37.2 },
+  { level: 2, average: 30, sigma: 25.9 },
+  { level: 3, average: 40, sigma: 19.9 },
+  { level: 4, average: 50, sigma: 16.0 },
+  { level: 5, average: 60, sigma: 13.15 },
+  { level: 6, average: 70, sigma: 11.05 },
+  { level: 7, average: 80, sigma: 9.35 },
+  { level: 8, average: 90, sigma: 7.75 },
+  { level: 9, average: 100, sigma: 6.4 },
+  { level: 10, average: 110, sigma: 5.35 },
+];
+
+export const MIN_LEVEL = 1;
+export const MAX_LEVEL = BOT_LEVELS.length;
+
+export function sigmaFor(level: number): number {
+  return BOT_LEVELS[Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, level)) - 1].sigma;
+}
+
+export function botName(level: number): string {
+  return `Bot ${level}`;
+}
+
+/* ---------- X01 ---------- */
+
+export interface BotVisit {
+  hits: Hit[];
+  /** Total entered for the visit (what counted before a bust). */
+  score: number;
+  darts: number;
+  bust: boolean;
+  finished: boolean;
+}
+
+function finishes(hit: Hit, rule: OutRule): boolean {
+  if (rule === 'single') return hit.mult > 0;
+  if (rule === 'master') return hit.mult >= 2;
+  return hit.mult === 2;
+}
+
+/** Where to aim with `dartsLeft` darts in hand. */
+export function x01Aim(remaining: number, dartsLeft: number, rule: OutRule): string {
+  const now = checkoutRoute(remaining, rule, dartsLeft);
+  if (now) return now[0].label;
+  // Not out this visit: set up the route a full visit would take.
+  const later = checkoutRoute(remaining, rule, 3);
+  if (later) return later[0].label;
+  return 'T20';
+}
+
+export function botX01Visit(
+  remaining: number,
+  opened: boolean,
+  rules: { inRule: InRule; outRule: OutRule },
+  sigma: number,
+  rng: Rng = Math.random,
+): BotVisit {
+  const hits: Hit[] = [];
+  let rem = remaining;
+  let score = 0;
+  let open = opened;
+  for (let d = 0; d < 3; d++) {
+    if (!open) {
+      const hit = throwAt('D20', sigma, rng);
+      hits.push(hit);
+      if (hit.mult !== 2) continue;
+      open = true;
+      // The opening double counts.
+      rem -= hit.value;
+      score += hit.value;
+      continue;
+    }
+    const hit = throwAt(x01Aim(rem, 3 - d, rules.outRule), sigma, rng);
+    hits.push(hit);
+    const after = rem - hit.value;
+    const bust = after < 0 || (after === 1 && rules.outRule !== 'single') || (after === 0 && !finishes(hit, rules.outRule));
+    if (bust) return { hits, score: score + hit.value, darts: 3, bust: true, finished: false };
+    rem = after;
+    score += hit.value;
+    if (rem === 0) return { hits, score, darts: d + 1, bust: false, finished: true };
+  }
+  return { hits, score, darts: 3, bust: false, finished: false };
+}
+
+/* ---------- Cricket ---------- */
+
+function aimLabel(t: Target): string {
+  return t === 25 ? 'BULL' : `T${t}`;
+}
+
+/**
+ * Close the highest number still open, but score first when behind on a
+ * number that is closed for the bot and still open for someone else.
+ */
+export function cricketAim(state: CricketState, me: number, variant: CricketVariant): string {
+  const mine = state.marks[me];
+  const others = state.marks.map((_, i) => i).filter((i) => i !== me);
+  const othersPts = others.map((i) => state.points[i]);
+  const scoreable = TARGETS.filter((_, ti) => mine[ti] >= 3 && others.some((i) => state.marks[i][ti] < 3));
+
+  const wantPoints =
+    variant === 'standard' ? state.points[me] <= Math.max(...othersPts) : state.points[me] >= Math.min(...othersPts);
+  // In standard cricket points only help when behind; close first otherwise.
+  const open = TARGETS.filter((_, ti) => mine[ti] < 3);
+  if (scoreable.length && (wantPoints || open.length === 0)) return aimLabel(scoreable[0]);
+  if (open.length) return aimLabel(open[0]);
+  return 'T20';
+}
+
+export function hitToCricket(hit: Hit): CricketEvent {
+  const t = hit.n as Target;
+  if (hit.mult === 0 || !TARGETS.includes(t)) return { kind: 'dart', target: 0, mult: 1 };
+  return { kind: 'dart', target: t, mult: hit.mult as 1 | 2 | 3 };
+}
+
+export function botCricketDart(state: CricketState, me: number, variant: CricketVariant, sigma: number, rng: Rng = Math.random): CricketEvent {
+  return hitToCricket(throwAt(cricketAim(state, me, variant), sigma, rng));
+}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { OUT_LABEL } from '../../game/x01';
 import { x01Stats } from '../../game/stats';
-import { matchScore, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
+import { isBot, matchScore, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
 import type { Match, Mode, Prefs } from '../../store/storage';
 import { Sheet } from '../components/Controls';
 import { Arrow, Logo } from '../components/Icons';
@@ -29,6 +29,7 @@ export function Home(props: {
       if (m.mode !== 'x01') continue;
       const h = replay(m).history;
       m.players.forEach((_, p) => {
+        if (isBot(m, p)) return;
         const st = x01Stats(h, p, m.config.outRule);
         finish = Math.max(finish, st.highestFinish);
         s180 += st.s180;

@@ -66,9 +66,11 @@ export function App() {
     }
   }, [current]);
 
-  const saveSetup = (mode: Mode, players: string[], config: X01Config | CricketConfig) => {
-    setPrefs((p) => (mode === 'x01' ? { ...p, players, x01: config as X01Config } : { ...p, players, cricket: config as CricketConfig }));
-    start(createMatch(mode, players, config));
+  const saveSetup = (mode: Mode, players: string[], config: X01Config | CricketConfig, bots: (number | null)[]) => {
+    setPrefs((p) =>
+      mode === 'x01' ? { ...p, players, bots, x01: config as X01Config } : { ...p, players, bots, cricket: config as CricketConfig },
+    );
+    start(createMatch(mode, players, config, bots));
   };
 
   let screen;
@@ -93,7 +95,7 @@ export function App() {
       prefs={prefs}
       current={current}
       history={history}
-      onQuickStart={() => start(createMatch('x01', prefs.players, prefs.x01))}
+      onQuickStart={() => start(createMatch('x01', prefs.players, prefs.x01, prefs.bots))}
       onResume={() => setView({ name: 'match' })}
       onStop={() => setCurrent(null)}
       onSetup={(mode) => setView({ name: 'setup', mode })}
