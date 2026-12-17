@@ -6,8 +6,6 @@ import type { Match, Mode, Prefs } from '../../store/storage';
 import { Sheet } from '../components/Controls';
 import { Arrow, Bot, Logo } from '../components/Icons';
 
-const SOON = ['Rond de klok', 'Shanghai', 'Killer', 'Bob’s 27', 'Dubbels', 'Scoren', 'Checkout 121'];
-
 export function Home(props: {
   prefs: Prefs;
   current: Match | null;
@@ -40,7 +38,10 @@ export function Home(props: {
   }, [history]);
 
   const x = prefs.x01;
-  const quickLine = [OUT_LABEL[x.outRule], x.setsToWin > 1 ? `first to ${x.setsToWin} sets` : `first to ${x.legsToWin} ${x.legsToWin === 1 ? 'leg' : 'legs'}`].join(' · ');
+  const quickLine = [
+    OUT_LABEL[x.outRule],
+    x.setsToWin > 1 ? `first to ${x.setsToWin} sets` : `first to ${x.legsToWin} ${x.legsToWin === 1 ? 'leg' : 'legs'}`,
+  ].join(' · ');
 
   return (
     <main className="screen">
@@ -60,7 +61,14 @@ export function Home(props: {
                 {modeTitle(live)}
               </span>
               <span className="hero__foot">
-                <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                <span
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                    minWidth: 0,
+                  }}
+                >
                   <span className="hero__title">{scoreLine(live)}</span>
                   <span className="hero__sub">Verder spelen · {modeLine(live)}</span>
                 </span>
@@ -81,7 +89,14 @@ export function Home(props: {
               <span className="hero__kicker">Snel starten</span>
               <span className="hero__big x num">{x.start}</span>
               <span className="hero__foot">
-                <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                <span
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                    minWidth: 0,
+                  }}
+                >
                   <span className="hero__title">{prefs.players.join(' tegen ')}</span>
                   <span className="hero__sub">{quickLine}</span>
                 </span>
@@ -111,30 +126,14 @@ export function Home(props: {
           </div>
           <div className="modes">
             <button type="button" className="mode press" onClick={() => props.onSetup('x01')}>
-              <span className="mode__mark x num">501</span>
-              <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span className="mode__name">X01</span>
-                <span className="mode__sub">301 tot 1001</span>
-              </span>
+              <span className="mode__mark x">X01</span>
+              <span className="mode__sub">Legs en sets</span>
             </button>
             <button type="button" className="mode press" onClick={() => props.onSetup('cricket')}>
-              <span className="mode__mark x">C</span>
-              <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span className="mode__name">Cricket</span>
-                <span className="mode__sub">15 tot 20 en bull</span>
-              </span>
+              <span className="mode__mark x">Cricket</span>
+              <span className="mode__sub">Ook cut-throat</span>
             </button>
           </div>
-          <span className="label" style={{ margin: '6px 2px 0' }}>
-            Binnenkort
-          </span>
-          <ul className="soon" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {SOON.map((s) => (
-              <li key={s} className="soon__chip">
-                {s}
-              </li>
-            ))}
-          </ul>
         </section>
 
         <section className="section" aria-labelledby="stats-title">

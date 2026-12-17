@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TARGETS, marksPerRound, replayCricket, targetLabel, type CricketEvent, type Target } from '../../game/cricket';
 import { botCricketDart, sigmaFor } from '../../game/bot';
 import { fmt2 } from '../../game/stats';
@@ -6,6 +6,7 @@ import { botLevel, isBot } from '../../store/match';
 import type { CricketMatch } from '../../store/storage';
 import { Segmented } from '../components/Controls';
 import { Close, Marks, Undo } from '../components/Icons';
+import { Count, LegDots, Moment, type MomentData } from '../components/Live';
 import { buzz, useWakeLock } from '../device';
 
 type Mult = 1 | 2 | 3;
@@ -21,6 +22,8 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
 
   const [mult, setMult] = useState<Mult>(1);
   const [msg, setMsg] = useState<string | null>(null);
+  const [moment, setMoment] = useState<MomentData | null>(null);
+  const clearMoment = useCallback(() => setMoment(null), []);
 
   const level = botLevel(match, p);
   const botTurn = !over && level !== null;
@@ -39,9 +42,22 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
     const next = replayCricket(config, n, events);
     if (next.winner !== null) {
       setMsg(`Game shot, en de wedstrijd voor ${players[next.winner]}.`);
+      setMoment({
+        id: Date.now(),
+        kind: 'gameshot',
+        big: 'Game shot',
+        sub: `de wedstrijd voor ${players[next.winner]}`,
+      });
       buzz([20, 40, 60]);
     } else if (next.leg > state.leg) {
-      setMsg(`Game shot, en de leg voor ${players[next.legWinners[next.legWinners.length - 1]]}.`);
+      const w = players[next.legWinners[next.legWinners.length - 1]];
+      setMsg(`Game shot, en de leg voor ${w}.`);
+      setMoment({
+        id: Date.now(),
+        kind: 'gameshot',
+        big: 'Game shot',
+        sub: `de leg voor ${w}`,
+      });
       buzz([20, 40, 60]);
     } else {
       setMsg(null);
@@ -87,7 +103,9 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
 
   const markCell = (pi: number, ti: number) => (
     <span key={pi} className={`board__marks${pi === p && !over ? ' board__marks--on' : ''}`}>
-      <Marks n={state.marks[pi][ti]} />
+      <span className="mark" key={state.marks[pi][ti]}>
+        <Marks n={state.marks[pi][ti]} />
+      </span>
     </span>
   );
 
@@ -100,7 +118,13 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
         <span className="topbar__title x num">
           {config.variant === 'cutthroat' ? 'Cut-throat' : 'Cricket'} · Leg {state.leg + 1} · ronde {state.round}
         </span>
-        <button type="button" className="round-btn press" aria-label="Laatste pijl terugdraaien" disabled={!canUndo} onClick={undo}>
+        <button
+          type="button"
+          className="round-btn press"
+          aria-label="Laatste pijl terugdraaien"
+          disabled={!canUndo}
+          onClick={undo}
+        >
           <Undo />
         </button>
       </header>
@@ -122,7 +146,12 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
                 , legs {state.legs[i]}, {fmt2(marksPerRound(state, i))} marks per ronde
               </span>
             </span>
-            <span className="cpoint__pts x num">{state.points[i]}</span>
+            <span className="cpoint__foot">
+              <span className="cpoint__pts x num">
+                <Count value={state.points[i]} />
+              </span>
+              <LegDots won={state.legs[i]} of={config.legsToWin} label="Legs" />
+            </span>
           </div>
         ))}
       </section>
@@ -167,7 +196,8 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
           </div>
         ) : (
           <span className="msg__text msg__text--plain">
-            {players[p]} · legs {state.legs.join('–')} · {fmt2(marksPerRound(state, p))} marks per ronde
+            {botTurn ? `${players[p]} staat aan de oche` : `${players[p]} aan de beurt`} · {fmt2(marksPerRound(state, p))} marks
+            per ronde
           </span>
         )}
       </section>
@@ -177,35 +207,46 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
           {[0, 1, 2].map((i) => {
             const d = state.dartsThisTurn[i];
             return (
-              <span key={i} className={`slot x${d ? '' : ' slot--empty'}`}>
+              <span key={i} className={`slot x${d ? ' slot--in' : ' slot--empty'}`}>
                 {d ? targetLabel(d.target, d.mult) : ''}
               </span>
             );
           })}
           <button
             type="button"
-            className="btn btn--staal press"
+            className={`btn btn--staal press${botTurn || over ? ' keys--idle' : ''}`}
             style={{ height: 48, borderRadius: 16 }}
-            disabled={over || botTurn}
+            {...(botTurn || over ? { inert: '' } : {})}
             onClick={() => push({ kind: 'end' })}
           >
             Klaar
           </button>
         </div>
-        <Segmented<Mult>
-          label="Vermenigvuldiger"
-          value={mult}
-          options={[
-            { value: 1, label: 'Enkel', disabled: botTurn },
-            { value: 2, label: 'Dubbel', disabled: botTurn },
-            { value: 3, label: 'Triple', disabled: botTurn },
-          ]}
-          onChange={setMult}
-        />
-        <div className="keys">
+        <div className={botTurn || over ? 'keys--idle' : 'keys'} {...(botTurn || over ? { inert: '' } : {})}>
+          <Segmented<Mult>
+            label="Vermenigvuldiger"
+            value={mult}
+            options={[
+              { value: 1, label: 'Enkel' },
+              { value: 2, label: 'Dubbel' },
+              { value: 3, label: 'Triple' },
+            ]}
+            onChange={setMult}
+          />
+        </div>
+        <div className={`keys${botTurn || over ? ' keys--idle' : ''}`} {...(botTurn || over ? { inert: '' } : {})}>
           {KEYS.map((t) => {
-            const label = t === 0 ? 'Mis' : t === 25 ? (mult === 2 ? 'BULL' : '25') : mult === 1 ? String(t) : `${mult === 2 ? 'D' : 'T'}${t}`;
-            const disabled = over || botTurn || (t === 25 && mult === 3);
+            const label =
+              t === 0
+                ? 'Mis'
+                : t === 25
+                  ? mult === 2
+                    ? 'BULL'
+                    : '25'
+                  : mult === 1
+                    ? String(t)
+                    : `${mult === 2 ? 'D' : 'T'}${t}`;
+            const disabled = t === 25 && mult === 3;
             return (
               <button
                 key={t}
@@ -221,6 +262,7 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
           })}
         </div>
       </section>
+      <Moment m={moment} onDone={clearMoment} />
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { CricketConfig } from '../game/cricket';
 import type { X01Config } from '../game/x01';
 import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
@@ -16,7 +17,17 @@ export function App() {
   const [prefs, setPrefs] = useState<Prefs>(storage.loadPrefs);
   const [current, setCurrent] = useState<Match | null>(storage.loadCurrent);
   const [history, setHistory] = useState<Match[]>(storage.loadHistory);
-  const [view, setView] = useState<View>(() => (storage.loadCurrent() ? { name: 'match' } : { name: 'home' }));
+  const [view, setViewNow] = useState<View>(() => (storage.loadCurrent() ? { name: 'match' } : { name: 'home' }));
+
+  /** Change screen with a view transition where the browser has one. */
+  const setView = useCallback((v: View) => {
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (doc.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      doc.startViewTransition(() => flushSync(() => setViewNow(v)));
+    } else {
+      setViewNow(v);
+    }
+  }, []);
   const [pending, setPending] = useState<Match | null>(null);
 
   useEffect(() => {
@@ -35,7 +46,7 @@ export function App() {
   const begin = useCallback((m: Match) => {
     setCurrent(m);
     setView({ name: 'match' });
-  }, []);
+  }, [setView]);
 
   /** Starting a new match while one is unfinished asks first. */
   const start = useCallback(

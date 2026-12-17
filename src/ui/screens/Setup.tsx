@@ -90,7 +90,14 @@ export function Setup(props: {
                   <>
                     <span className="player__bot">
                       <span className="player__bot-name">{botName(e.bot)}</span>
-                      <span className="player__bot-sub num">gem. ±{BOT_LEVELS[e.bot - 1].average}</span>
+                      <span className="player__bot-sub num">
+                        <span className="meter" aria-hidden>
+                          {BOT_LEVELS.map((l) => (
+                            <span key={l.level} className={`meter__bar${l.level <= e.bot! ? ' meter__bar--on' : ''}`} />
+                          ))}
+                        </span>
+                        gem. ±{BOT_LEVELS[e.bot - 1].average}
+                      </span>
                     </span>
                     <button
                       type="button"
