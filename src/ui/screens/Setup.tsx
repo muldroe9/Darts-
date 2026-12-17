@@ -13,17 +13,23 @@ type Entry = { name: string; bot: number | null };
 
 export function Setup(props: {
   mode: Mode;
+  /** Open with one person against a bot, at the level played last. */
+  vsBot?: boolean;
   prefs: Prefs;
   onBack: () => void;
   onStart: (mode: Mode, players: string[], config: X01Config | CricketConfig, bots: (number | null)[]) => void;
 }) {
   const { mode } = props;
-  const [entries, setEntries] = useState<Entry[]>(() =>
-    props.prefs.players.map((name, i) => {
+  const [entries, setEntries] = useState<Entry[]>(() => {
+    const saved = props.prefs.players.map((name, i) => {
       const bot = props.prefs.bots[i] ?? null;
       return { name: bot === null ? name : '', bot };
-    }),
-  );
+    });
+    if (!props.vsBot) return saved;
+    const me = saved.find((e) => e.bot === null) ?? { name: '', bot: null };
+    const level = saved.find((e) => e.bot !== null)?.bot ?? DEFAULT_BOT;
+    return [me, { name: '', bot: level }];
+  });
   const [x01, setX01] = useState<X01Config>(props.prefs.x01);
   const [cricket, setCricket] = useState<CricketConfig>(props.prefs.cricket);
   const [useSets, setUseSets] = useState(props.prefs.x01.setsToWin > 1);

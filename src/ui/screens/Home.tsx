@@ -4,7 +4,7 @@ import { x01Stats } from '../../game/stats';
 import { isBot, matchScore, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
 import type { Match, Mode, Prefs } from '../../store/storage';
 import { Sheet } from '../components/Controls';
-import { Arrow, Logo } from '../components/Icons';
+import { Arrow, Bot, Logo } from '../components/Icons';
 
 const SOON = ['Rond de klok', 'Shanghai', 'Killer', 'Bob’s 27', 'Dubbels', 'Scoren', 'Checkout 121'];
 
@@ -16,6 +16,7 @@ export function Home(props: {
   onResume: () => void;
   onStop: () => void;
   onSetup: (mode: Mode) => void;
+  onVsBot: () => void;
   onOpen: (id: string) => void;
 }) {
   const { prefs, current, history } = props;
@@ -75,19 +76,31 @@ export function Home(props: {
             </div>
           </section>
         ) : (
-          <button type="button" className="hero press" onClick={props.onQuickStart}>
-            <span className="hero__kicker">Snel starten</span>
-            <span className="hero__big x num">{x.start}</span>
-            <span className="hero__foot">
-              <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                <span className="hero__title">{prefs.players.join(' tegen ')}</span>
-                <span className="hero__sub">{quickLine}</span>
+          <div className="section">
+            <button type="button" className="hero press" onClick={props.onQuickStart}>
+              <span className="hero__kicker">Snel starten</span>
+              <span className="hero__big x num">{x.start}</span>
+              <span className="hero__foot">
+                <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                  <span className="hero__title">{prefs.players.join(' tegen ')}</span>
+                  <span className="hero__sub">{quickLine}</span>
+                </span>
+                <span className="hero__go">
+                  <Arrow />
+                </span>
               </span>
-              <span className="hero__go">
-                <Arrow />
+            </button>
+            <button type="button" className="vsbot press" onClick={props.onVsBot}>
+              <span className="vsbot__icon">
+                <Bot size={22} />
               </span>
-            </span>
-          </button>
+              <span className="vsbot__text">
+                <span className="vsbot__title">Tegen de computer</span>
+                <span className="vsbot__sub">X01 · kies een niveau van 1 tot 10</span>
+              </span>
+              <Arrow size={18} />
+            </button>
+          </div>
         )}
 
         <section className="section" aria-labelledby="modes-title">

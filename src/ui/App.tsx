@@ -10,7 +10,7 @@ import { Result } from './screens/Result';
 import { Setup } from './screens/Setup';
 import { X01Screen } from './screens/X01Screen';
 
-type View = { name: 'home' } | { name: 'setup'; mode: Mode } | { name: 'match' } | { name: 'result'; id: string };
+type View = { name: 'home' } | { name: 'setup'; mode: Mode; vsBot?: boolean } | { name: 'match' } | { name: 'result'; id: string };
 
 export function App() {
   const [prefs, setPrefs] = useState<Prefs>(storage.loadPrefs);
@@ -75,7 +75,7 @@ export function App() {
 
   let screen;
   if (view.name === 'setup') {
-    screen = <Setup mode={view.mode} prefs={prefs} onBack={() => setView({ name: 'home' })} onStart={saveSetup} />;
+    screen = <Setup mode={view.mode} vsBot={view.vsBot} prefs={prefs} onBack={() => setView({ name: 'home' })} onStart={saveSetup} />;
   } else if (view.name === 'match' && current) {
     screen =
       current.mode === 'x01' ? (
@@ -99,6 +99,7 @@ export function App() {
       onResume={() => setView({ name: 'match' })}
       onStop={() => setCurrent(null)}
       onSetup={(mode) => setView({ name: 'setup', mode })}
+      onVsBot={() => setView({ name: 'setup', mode: 'x01', vsBot: true })}
       onOpen={(id) => setView({ name: 'result', id })}
     />
   );

@@ -398,6 +398,49 @@ button:disabled {
   flex: none;
 }
 
+.vsbot {
+  width: 100%;
+  min-height: 72px;
+  border-radius: 22px;
+  background: var(--grafiet);
+  padding: 12px 18px 12px 12px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  color: var(--wit);
+}
+
+.vsbot__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--staal);
+  color: var(--volt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.vsbot__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vsbot__title {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.vsbot__sub {
+  font-size: 13px;
+  color: var(--grijs);
+}
+
 .resume-actions {
   display: flex;
   justify-content: flex-end;
