@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
+import { fmt2 } from '../../game/stats';
 import { OUT_LABEL } from '../../game/x01';
-import { x01Stats } from '../../game/stats';
-import { isBot, matchScore, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
+import { matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
+import { greeting, initials, myX01, totals } from '../../store/me';
 import type { Match, Mode, Prefs } from '../../store/storage';
+import { BoardArt, BotArt, MarksArt, ScoreArt } from '../components/Art';
 import { Sheet } from '../components/Controls';
-import { Arrow, Bot, Logo } from '../components/Icons';
+import { Arrow, Chart, Logo, Person, Play } from '../components/Icons';
 
 export function Home(props: {
   prefs: Prefs;
@@ -15,65 +17,76 @@ export function Home(props: {
   onStop: () => void;
   onSetup: (mode: Mode) => void;
   onVsBot: () => void;
-  onOpen: (id: string) => void;
+  onStats: () => void;
+  onProfile: () => void;
 }) {
   const { prefs, current, history } = props;
   const [confirmStop, setConfirmStop] = useState(false);
   const live = current && winnerOf(current) === null ? current : null;
+  const name = prefs.name.trim();
 
-  const totals = useMemo(() => {
-    let finish = 0;
-    let s180 = 0;
-    for (const m of history) {
-      if (m.mode !== 'x01') continue;
-      const h = replay(m).history;
-      m.players.forEach((_, p) => {
-        if (isBot(m, p)) return;
-        const st = x01Stats(h, p, m.config.outRule);
-        finish = Math.max(finish, st.highestFinish);
-        s180 += st.s180;
-      });
-    }
-    return { matches: history.length, finish, s180 };
-  }, [history]);
+  const t = useMemo(() => totals(history, prefs.name), [history, prefs.name]);
+  const recentAvg = useMemo(() => {
+    const recent = myX01(history, prefs.name).slice(0, 10);
+    const darts = recent.reduce((n, r) => n + r.stats.darts, 0);
+    const scored = recent.reduce((n, r) => n + (r.stats.average * r.stats.darts) / 3, 0);
+    return darts ? (scored / darts) * 3 : null;
+  }, [history, prefs.name]);
 
   const x = prefs.x01;
-  const quickLine = [
-    OUT_LABEL[x.outRule],
-    x.setsToWin > 1 ? `first to ${x.setsToWin} sets` : `first to ${x.legsToWin} ${x.legsToWin === 1 ? 'leg' : 'legs'}`,
-  ].join(' · ');
+  const quickWho = prefs.players.join(' tegen ');
+  const quickLine = `${x.start} · ${OUT_LABEL[x.outRule]} · ${x.setsToWin > 1 ? `first to ${x.setsToWin} sets` : `first to ${x.legsToWin}`}`;
 
   return (
-    <main className="screen">
+    <main className="screen screen--tabs">
       <header className="brand">
         <span className="brand__name x">
           <Logo />
           OCHE
         </span>
+        <button type="button" className="avatar avatar--sm press" aria-label="Profiel" onClick={props.onProfile}>
+          {name ? initials(name) : <Person size={20} />}
+        </button>
       </header>
 
       <div className="home">
-        {live ? (
-          <section aria-label="Lopende wedstrijd" className="section">
-            <button type="button" className="hero press" onClick={props.onResume}>
-              <span className="hero__kicker">Wedstrijd bezig</span>
-              <span className="hero__big x num" style={{ fontSize: live.mode === 'x01' ? undefined : 56 }}>
-                {modeTitle(live)}
-              </span>
-              <span className="hero__foot">
-                <span
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 2,
-                    minWidth: 0,
-                  }}
-                >
-                  <span className="hero__title">{scoreLine(live)}</span>
-                  <span className="hero__sub">Verder spelen · {modeLine(live)}</span>
+        <section className="hello" aria-label="Jij">
+          <span className="hello__kicker">{greeting()}</span>
+          <h1 className="hello__name x">{name || 'Welkom bij OCHE'}</h1>
+          <span className="hello__stats">
+            {recentAvg !== null ? (
+              <>
+                <span className="pill">
+                  <span className="pill__dot" aria-hidden />
+                  <span className="num">gem. {fmt2(recentAvg)}</span>
                 </span>
-                <span className="hero__go">
-                  <Arrow />
+                <span className="muted num">
+                  {t.matches} {t.matches === 1 ? 'wedstrijd' : 'wedstrijden'} · {t.wins} gewonnen
+                </span>
+              </>
+            ) : (
+              <span className="muted">
+                {name ? 'Gooi je eerste wedstrijd en je cijfers staan hier.' : 'Zet je naam in je profiel, dan houden we jouw cijfers bij.'}
+              </span>
+            )}
+          </span>
+        </section>
+
+        {live && (
+          <section className="section" aria-label="Lopende wedstrijd">
+            <button type="button" className="live press" onClick={props.onResume}>
+              <span className="live__top">
+                <span className="live__badge">
+                  <span className="live__pulse" aria-hidden />
+                  Bezig
+                </span>
+                <span className="live__mode x">{modeTitle(live)}</span>
+              </span>
+              <span className="live__score x num">{scoreLine(live)}</span>
+              <span className="live__foot">
+                <span>Verder spelen · {modeLine(live)}</span>
+                <span className="live__go">
+                  <Play />
                 </span>
               </span>
             </button>
@@ -83,39 +96,41 @@ export function Home(props: {
               </button>
             </div>
           </section>
-        ) : (
-          <div className="section">
-            <button type="button" className="hero press" onClick={props.onQuickStart}>
-              <span className="hero__kicker">Snel starten</span>
-              <span className="hero__big x num">{x.start}</span>
-              <span className="hero__foot">
-                <span
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 2,
-                    minWidth: 0,
-                  }}
-                >
-                  <span className="hero__title">{prefs.players.join(' tegen ')}</span>
-                  <span className="hero__sub">{quickLine}</span>
-                </span>
-                <span className="hero__go">
-                  <Arrow />
-                </span>
+        )}
+
+        <section className="play" aria-label="Spelen">
+          <button type="button" className="play__card play__card--volt press" onClick={() => props.onSetup('x01')}>
+            <BoardArt className="play__art play__art--board" color="rgb(11 11 12 / 0.22)" accent="#0B0B0C" />
+            <span className="play__title x">
+              Samen
+              <br />
+              spelen
+            </span>
+            <span className="play__sub">Met vrienden aan één bord, tot zes spelers</span>
+          </button>
+          <button type="button" className="play__card play__card--dark press" onClick={props.onVsBot}>
+            <BotArt className="play__art play__art--bot" />
+            <span className="play__title x">
+              Tegen
+              <br />
+              de bot
+            </span>
+            <span className="play__sub">Tien niveaus, van gem. 20 tot 110</span>
+          </button>
+        </section>
+
+        {!live && (
+          <button type="button" className="quick press" onClick={props.onQuickStart}>
+            <span className="quick__go">
+              <Play size={20} />
+            </span>
+            <span className="quick__text">
+              <span className="quick__title">Snel starten</span>
+              <span className="quick__sub">
+                {quickWho} · {quickLine}
               </span>
-            </button>
-            <button type="button" className="vsbot press" onClick={props.onVsBot}>
-              <span className="vsbot__icon">
-                <Bot size={22} />
-              </span>
-              <span className="vsbot__text">
-                <span className="vsbot__title">Tegen de computer</span>
-                <span className="vsbot__sub">X01 · kies een niveau van 1 tot 10</span>
-              </span>
-              <Arrow size={18} />
-            </button>
-          </div>
+            </span>
+          </button>
         )}
 
         <section className="section" aria-labelledby="modes-title">
@@ -124,54 +139,42 @@ export function Home(props: {
               Spellen
             </h2>
           </div>
-          <div className="modes">
-            <button type="button" className="mode press" onClick={() => props.onSetup('x01')}>
-              <span className="mode__mark x">X01</span>
-              <span className="mode__sub">Legs en sets</span>
-            </button>
-            <button type="button" className="mode press" onClick={() => props.onSetup('cricket')}>
-              <span className="mode__mark x">Cricket</span>
-              <span className="mode__sub">Ook cut-throat</span>
-            </button>
-          </div>
+          <button type="button" className="game press" onClick={() => props.onSetup('x01')}>
+            <ScoreArt text="501" className="game__art" />
+            <span className="game__text">
+              <span className="game__title x">X01</span>
+              <span className="game__sub">301 tot 1001, legs en sets</span>
+            </span>
+            <span className="game__arrow">
+              <Arrow size={18} />
+            </span>
+          </button>
+          <button type="button" className="game press" onClick={() => props.onSetup('cricket')}>
+            <MarksArt className="game__art game__art--marks" />
+            <span className="game__text">
+              <span className="game__title x">Cricket</span>
+              <span className="game__sub">15 tot 20 en de bull</span>
+            </span>
+            <span className="game__arrow">
+              <Arrow size={18} />
+            </span>
+          </button>
         </section>
 
-        <section className="section" aria-labelledby="stats-title">
-          <div className="section__head">
-            <h2 className="section__title x" id="stats-title">
-              Jouw cijfers
-            </h2>
-            <span className="muted" style={{ fontSize: 14 }}>
-              op dit toestel
+        <button type="button" className="row-card press" onClick={props.onStats}>
+          <span className="row-card__icon">
+            <Chart size={24} />
+          </span>
+          <span className="row-card__text">
+            <span className="row-card__title x">Statistiek</span>
+            <span className="row-card__sub">
+              {t.matches
+                ? `Hoogste finish ${t.highestFinish || '–'} · ${t.s180}× 180 · beste leg ${t.bestLeg ?? '–'}`
+                : 'Je gemiddelde, finishes en uitslagen, per wedstrijd'}
             </span>
-          </div>
-          {history.length === 0 ? (
-            <p className="empty" style={{ margin: 0 }}>
-              Nog geen wedstrijden gespeeld. Na je eerste wedstrijd staan hier je gemiddelden, finishes en uitslagen.
-            </p>
-          ) : (
-            <>
-              <div className="tiles">
-                <Tile value={String(totals.matches)} label="Wedstrijden" />
-                <Tile value={totals.finish ? String(totals.finish) : '–'} label="Hoogste finish" />
-                <Tile value={String(totals.s180)} label="180’s" />
-              </div>
-              <div className="recent">
-                {history.slice(0, 8).map((m) => (
-                  <button key={m.id} type="button" className="recent__row press" onClick={() => props.onOpen(m.id)}>
-                    <span className="recent__main">
-                      <span className="recent__who">{m.players.join(' – ')}</span>
-                      <span className="recent__meta">
-                        {modeTitle(m)} · {shortDate(m.finishedAt ?? m.startedAt)}
-                      </span>
-                    </span>
-                    <span className="recent__score x num">{matchScore(m).join('–')}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </section>
+          </span>
+          <Arrow size={18} />
+        </button>
 
         <p className="footnote">Jij gooit. Wij tellen.</p>
       </div>
@@ -194,15 +197,6 @@ export function Home(props: {
         </Sheet>
       )}
     </main>
-  );
-}
-
-function Tile({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="tile">
-      <span className="tile__value x num">{value}</span>
-      <span className="tile__label">{label}</span>
-    </div>
   );
 }
 

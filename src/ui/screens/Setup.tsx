@@ -25,10 +25,15 @@ export function Setup(props: {
       const bot = props.prefs.bots[i] ?? null;
       return { name: bot === null ? name : '', bot };
     });
+    // The owner throws first under their own name, unless a real name is already there.
+    const me = props.prefs.name.trim();
+    const first = saved.findIndex((e) => e.bot === null);
+    if (me && first >= 0 && (!saved[first].name.trim() || /^Speler \d+$/.test(saved[first].name)) && !saved.some((e) => e.name === me))
+      saved[first] = { ...saved[first], name: me };
     if (!props.vsBot) return saved;
-    const me = saved.find((e) => e.bot === null) ?? { name: '', bot: null };
+    const person = saved.find((e) => e.bot === null) ?? { name: me, bot: null };
     const level = saved.find((e) => e.bot !== null)?.bot ?? DEFAULT_BOT;
-    return [me, { name: '', bot: level }];
+    return [person, { name: '', bot: level }];
   });
   const [x01, setX01] = useState<X01Config>(props.prefs.x01);
   const [cricket, setCricket] = useState<CricketConfig>(props.prefs.cricket);

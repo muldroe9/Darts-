@@ -62,6 +62,34 @@ export const Bot = ({ size = 18 }: P) => (
   </svg>
 );
 
+export const Chart = ({ size = 22 }: P) => (
+  <svg {...base(size)}>
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <path d="M7 15l3.5-4 3 2.5L17 9" />
+  </svg>
+);
+
+export const Person = ({ size = 22 }: P) => (
+  <svg {...base(size)}>
+    <circle cx="12" cy="8.5" r="3.8" />
+    <path d="M4.5 20c1.3-3.6 4.2-5.5 7.5-5.5s6.2 1.9 7.5 5.5" />
+  </svg>
+);
+
+export const Target = ({ size = 22 }: P) => (
+  <svg {...base(size)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="12" cy="12" r="0.6" fill="currentColor" />
+  </svg>
+);
+
+export const Play = ({ size = 18 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z" fill="currentColor" />
+  </svg>
+);
+
 /** The OCHE mark: a bull above the oche line. */
 export const Logo = ({ size = 28 }: P) => (
   <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden>

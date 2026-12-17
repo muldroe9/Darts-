@@ -27,6 +27,8 @@ export interface CricketMatch extends MatchBase {
 export type Match = X01Match | CricketMatch;
 
 export interface Prefs {
+  /** The person who owns this phone; their numbers are the ones on Home and in Statistiek. */
+  name: string;
   players: string[];
   bots: (number | null)[];
   x01: X01Config;
@@ -34,6 +36,7 @@ export interface Prefs {
 }
 
 export const DEFAULT_PREFS: Prefs = {
+  name: '',
   players: ['Speler 1', 'Speler 2'],
   bots: [null, null],
   x01: { start: 501, inRule: 'straight', outRule: 'double', legsToWin: 3, setsToWin: 1 },
@@ -70,6 +73,7 @@ export const storage = {
     const p = read<Partial<Prefs>>(KEYS.prefs, {});
     const players = p.players?.length ? p.players : DEFAULT_PREFS.players;
     return {
+      name: p.name ?? '',
       players,
       bots: players.map((_, i) => p.bots?.[i] ?? null),
       x01: { ...DEFAULT_PREFS.x01, ...p.x01 },

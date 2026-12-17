@@ -15,6 +15,7 @@ Een installeerbare web-app (PWA) in de Arena-huisstijl: zwart, één felle kleur
 - **Tegen de computer**: voeg in Instellen een bot toe, niveau 1 (gemiddelde rond 20) tot 10 (rond 110). De bot gooit echt: elke pijl wordt op een dartbord met de echte maten gesimuleerd, gericht op T20 of op de uitgooiroute, met een afwijking die bij het niveau hoort. Je ziet zijn pijlen een voor een. Terugdraaien gaat terug naar je eigen laatste beurt.
 - **Terugdraaien**: elke beurt of pijl, ook na de winnende.
 - **Uitslag**: gemiddelde, eerste 9, uitgooipercentage, hoogste finish, beste leg, 180's, en een overzicht per leg. Met Revanche start je dezelfde wedstrijd opnieuw, met een andere beginner.
+- **Start, Statistiek en Profiel**: een tabbalk onderin. Op Start zie je je eigen gemiddelde en kies je samen spelen of tegen de bot. Statistiek toont je cijfers en een grafiek van je gemiddelde per wedstrijd. In Profiel zet je je naam, zodat de app weet welke speler jij bent.
 - **Bewaren**: alles blijft op het toestel staan. Een lopende wedstrijd overleeft het sluiten van de app.
 - **Tijdens het spelen**: het scherm blijft aan en je voelt een korte tik bij elke invoer.
 - **Toetsenbord**: werkt ook. Cijfers, Enter, Backspace, en U om terug te draaien.

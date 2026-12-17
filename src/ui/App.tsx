@@ -5,13 +5,20 @@ import type { X01Config } from '../game/x01';
 import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
 import { storage, type Match, type Mode, type Prefs } from '../store/storage';
 import { Sheet } from './components/Controls';
+import { TabBar, type Tab } from './components/TabBar';
 import { CricketScreen } from './screens/CricketScreen';
 import { Home } from './screens/Home';
+import { Profile } from './screens/Profile';
 import { Result } from './screens/Result';
 import { Setup } from './screens/Setup';
+import { Stats } from './screens/Stats';
 import { X01Screen } from './screens/X01Screen';
 
-type View = { name: 'home' } | { name: 'setup'; mode: Mode; vsBot?: boolean } | { name: 'match' } | { name: 'result'; id: string };
+type View =
+  | { name: 'home'; tab?: Tab }
+  | { name: 'setup'; mode: Mode; vsBot?: boolean }
+  | { name: 'match' }
+  | { name: 'result'; id: string; from?: Tab };
 
 export function App() {
   const [prefs, setPrefs] = useState<Prefs>(storage.loadPrefs);
@@ -75,7 +82,7 @@ export function App() {
     } else {
       setView({ name: 'home' });
     }
-  }, [current]);
+  }, [current, setView]);
 
   const saveSetup = (mode: Mode, players: string[], config: X01Config | CricketConfig, bots: (number | null)[]) => {
     setPrefs((p) =>
@@ -97,9 +104,31 @@ export function App() {
   } else if (view.name === 'result') {
     const m = history.find((x) => x.id === view.id);
     screen = m ? (
-      <Result match={m} onHome={() => setView({ name: 'home' })} onRematch={() => start(rematch(m))} />
+      <Result match={m} onHome={() => setView({ name: 'home', tab: view.from })} onRematch={() => start(rematch(m))} />
     ) : null;
   }
+
+  const tab: Tab = view.name === 'home' ? (view.tab ?? 'start') : 'start';
+  const goTab = (t: Tab) => setView({ name: 'home', tab: t });
+
+  if (!screen && tab === 'stats') {
+    screen = <Stats prefs={prefs} history={history} onOpen={(id) => setView({ name: 'result', id, from: 'stats' })} />;
+  } else if (!screen && tab === 'profile') {
+    screen = (
+      <Profile
+        prefs={prefs}
+        matches={history.length}
+        onName={(name) => setPrefs((p) => ({ ...p, name }))}
+        onWipe={() => {
+          setHistory([]);
+          setCurrent(null);
+        }}
+      />
+    );
+  }
+
+  // The tab bar belongs to the three main screens, not to setup, a match or a result.
+  const withTabs = !screen || view.name === 'home';
 
   screen ??= (
     <Home
@@ -111,13 +140,15 @@ export function App() {
       onStop={() => setCurrent(null)}
       onSetup={(mode) => setView({ name: 'setup', mode })}
       onVsBot={() => setView({ name: 'setup', mode: 'x01', vsBot: true })}
-      onOpen={(id) => setView({ name: 'result', id })}
+      onStats={() => goTab('stats')}
+      onProfile={() => goTab('profile')}
     />
   );
 
   return (
     <>
       {screen}
+      {withTabs && <TabBar tab={tab} onTab={goTab} />}
       {pending && (
         <Sheet
           title="Er loopt nog een wedstrijd"

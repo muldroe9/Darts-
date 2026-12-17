@@ -60,7 +60,7 @@ export function Result(props: { match: Match; onHome: () => void; onRematch: () 
 
       <div className="result">
         <section className="winner" aria-label="Winnaar">
-          <span className="hero__kicker">Winnaar</span>
+          <span className="winner__kicker">Winnaar</span>
           <span className="winner__name x">{winner !== null ? m.players[winner] : '–'}</span>
           <span className="winner__score x num" aria-label={`${scoreText} in ${unit}`}>
             {scoreText}
