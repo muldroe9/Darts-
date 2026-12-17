@@ -1,0 +1,78 @@
+import type { CricketConfig, CricketEvent } from '../game/cricket';
+import type { X01Config, X01Turn } from '../game/x01';
+
+export type Mode = 'x01' | 'cricket';
+
+interface MatchBase {
+  id: string;
+  players: string[];
+  startedAt: number;
+  finishedAt?: number;
+}
+
+export interface X01Match extends MatchBase {
+  mode: 'x01';
+  config: X01Config;
+  turns: X01Turn[];
+}
+
+export interface CricketMatch extends MatchBase {
+  mode: 'cricket';
+  config: CricketConfig;
+  events: CricketEvent[];
+}
+
+export type Match = X01Match | CricketMatch;
+
+export interface Prefs {
+  players: string[];
+  x01: X01Config;
+  cricket: CricketConfig;
+}
+
+export const DEFAULT_PREFS: Prefs = {
+  players: ['Speler 1', 'Speler 2'],
+  x01: { start: 501, inRule: 'straight', outRule: 'double', legsToWin: 3, setsToWin: 1 },
+  cricket: { variant: 'standard', legsToWin: 3 },
+};
+
+const KEYS = { current: 'oche.current.v1', history: 'oche.history.v1', prefs: 'oche.prefs.v1' };
+const HISTORY_LIMIT = 200;
+
+function read<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function write(key: string, value: unknown) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage full or unavailable: the app keeps working for this session.
+  }
+}
+
+export const storage = {
+  loadCurrent: () => read<Match | null>(KEYS.current, null),
+  saveCurrent: (m: Match | null) => write(KEYS.current, m),
+  loadHistory: () => read<Match[]>(KEYS.history, []),
+  saveHistory: (h: Match[]) => write(KEYS.history, h.slice(0, HISTORY_LIMIT)),
+  loadPrefs: (): Prefs => {
+    const p = read<Partial<Prefs>>(KEYS.prefs, {});
+    return {
+      players: p.players?.length ? p.players : DEFAULT_PREFS.players,
+      x01: { ...DEFAULT_PREFS.x01, ...p.x01 },
+      cricket: { ...DEFAULT_PREFS.cricket, ...p.cricket },
+    };
+  },
+  savePrefs: (p: Prefs) => write(KEYS.prefs, p),
+};
+
+export function newId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}

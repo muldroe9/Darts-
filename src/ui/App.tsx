@@ -1,0 +1,137 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { CricketConfig } from '../game/cricket';
+import type { X01Config } from '../game/x01';
+import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
+import { storage, type Match, type Mode, type Prefs } from '../store/storage';
+import { Sheet } from './components/Controls';
+import { CricketScreen } from './screens/CricketScreen';
+import { Home } from './screens/Home';
+import { Result } from './screens/Result';
+import { Setup } from './screens/Setup';
+import { X01Screen } from './screens/X01Screen';
+
+type View = { name: 'home' } | { name: 'setup'; mode: Mode } | { name: 'match' } | { name: 'result'; id: string };
+
+export function App() {
+  const [prefs, setPrefs] = useState<Prefs>(storage.loadPrefs);
+  const [current, setCurrent] = useState<Match | null>(storage.loadCurrent);
+  const [history, setHistory] = useState<Match[]>(storage.loadHistory);
+  const [view, setView] = useState<View>(() => (storage.loadCurrent() ? { name: 'match' } : { name: 'home' }));
+  const [pending, setPending] = useState<Match | null>(null);
+
+  useEffect(() => {
+    storage.savePrefs(prefs);
+  }, [prefs]);
+  useEffect(() => {
+    storage.saveCurrent(current);
+  }, [current]);
+  useEffect(() => {
+    storage.saveHistory(history);
+  }, [history]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
+
+  const begin = useCallback((m: Match) => {
+    setCurrent(m);
+    setView({ name: 'match' });
+  }, []);
+
+  /** Starting a new match while one is unfinished asks first. */
+  const start = useCallback(
+    (m: Match) => {
+      if (current && hasProgress(current) && winnerOf(current) === null) setPending(m);
+      else begin(m);
+    },
+    [current, begin],
+  );
+
+  /** Every change to the match at the board passes here, so history stays in step with undo. */
+  const update = useCallback((m: Match) => {
+    const won = winnerOf(m) !== null;
+    const next: Match = won ? { ...m, finishedAt: m.finishedAt ?? Date.now() } : { ...m, finishedAt: undefined };
+    setCurrent(next);
+    setHistory((h) => {
+      const rest = h.filter((x) => x.id !== next.id);
+      return won ? [next, ...rest] : rest;
+    });
+  }, []);
+
+  const leaveMatch = useCallback(() => {
+    if (current && winnerOf(current) !== null) {
+      setCurrent(null);
+      setView({ name: 'result', id: current.id });
+    } else {
+      setView({ name: 'home' });
+    }
+  }, [current]);
+
+  const saveSetup = (mode: Mode, players: string[], config: X01Config | CricketConfig) => {
+    setPrefs((p) => (mode === 'x01' ? { ...p, players, x01: config as X01Config } : { ...p, players, cricket: config as CricketConfig }));
+    start(createMatch(mode, players, config));
+  };
+
+  let screen;
+  if (view.name === 'setup') {
+    screen = <Setup mode={view.mode} prefs={prefs} onBack={() => setView({ name: 'home' })} onStart={saveSetup} />;
+  } else if (view.name === 'match' && current) {
+    screen =
+      current.mode === 'x01' ? (
+        <X01Screen match={current} onChange={update} onLeave={leaveMatch} />
+      ) : (
+        <CricketScreen match={current} onChange={update} onLeave={leaveMatch} />
+      );
+  } else if (view.name === 'result') {
+    const m = history.find((x) => x.id === view.id);
+    screen = m ? (
+      <Result match={m} onHome={() => setView({ name: 'home' })} onRematch={() => start(rematch(m))} />
+    ) : null;
+  }
+
+  screen ??= (
+    <Home
+      prefs={prefs}
+      current={current}
+      history={history}
+      onQuickStart={() => start(createMatch('x01', prefs.players, prefs.x01))}
+      onResume={() => setView({ name: 'match' })}
+      onStop={() => setCurrent(null)}
+      onSetup={(mode) => setView({ name: 'setup', mode })}
+      onOpen={(id) => setView({ name: 'result', id })}
+    />
+  );
+
+  return (
+    <>
+      {screen}
+      {pending && (
+        <Sheet
+          title="Er loopt nog een wedstrijd"
+          text="Als je een nieuwe start, stopt de lopende. Die wordt niet bewaard."
+          onClose={() => setPending(null)}
+        >
+          <button
+            type="button"
+            className="btn btn--volt press"
+            onClick={() => {
+              begin(pending);
+              setPending(null);
+            }}
+          >
+            Nieuwe starten
+          </button>
+          <button
+            type="button"
+            className="btn press"
+            onClick={() => {
+              setPending(null);
+              setView({ name: 'match' });
+            }}
+          >
+            Verder met de lopende
+          </button>
+        </Sheet>
+      )}
+    </>
+  );
+}
