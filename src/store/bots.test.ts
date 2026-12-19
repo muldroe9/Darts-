@@ -51,3 +51,17 @@ describe('bot personas', () => {
     expect(records.get(6)).toEqual({ won: 0, lost: 1 });
   });
 });
+
+describe('who is the owner in a match', () => {
+  it('goes by name, else only a lone person', async () => {
+    const { myIndex } = await import('./me');
+    const m = (players: string[], bots: (number | null)[]) =>
+      ({ id: 'x', mode: 'x01', players, bots, startedAt: 0, config: {}, turns: [] }) as never;
+    // A group without the owner's name: nobody is "you", whoever won the bull-off and sits first.
+    expect(myIndex(m(['Joris', 'Sanne'], [null, null]), '')).toBeNull();
+    expect(myIndex(m(['Joris', 'Sanne'], [null, null]), 'Sanne')).toBe(1);
+    // Alone, or alone against bots: that person.
+    expect(myIndex(m(['Henk', 'Mr. 26'], [null, 1]), '')).toBe(0);
+    expect(myIndex(m(['Mr. 26', 'Henk'], [1, null]), '')).toBe(1);
+  });
+});

@@ -3537,3 +3537,43 @@ button.notice {
   font-family: var(--text);
   font-weight: 600;
 }
+
+/* ---------- Fit on narrow phones ---------- */
+
+/* The name gives way (with an ellipsis) to the score; the bot tag always stays whole. */
+.prow__who {
+  flex: 1 1 auto;
+}
+
+.prow__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prow__tag {
+  flex: none;
+}
+
+/* A word as the headline of a result ("Shanghai") cannot wrap: smaller than a score. */
+.winner__score--word {
+  font-size: min(11vw, 60px);
+}
+
+@media (max-width: 360px) {
+  /* Word keys (Enkel, Dubbel, Triple) in the narrow text face, so they fit four abreast. */
+  .keys--game .key--word {
+    font-family: var(--text);
+    font-stretch: 100%;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .prow__rem {
+    font-size: 46px;
+  }
+
+  .prow--on .prow__rem {
+    font-size: 66px;
+  }
+}

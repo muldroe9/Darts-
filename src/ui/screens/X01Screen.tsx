@@ -161,6 +161,9 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
     // Re-run only when the board moves on.
   }, [match.turns.length, botTurn]);
 
+  /** The answer for a visit where no dart can have gone at a finishing double (none at all for single out). */
+  const noDouble = config.outRule === 'single' ? undefined : 0;
+
   const submit = (score: number) => {
     if (over || botTurn) return;
     const c = checkTurn(config, state, score);
@@ -168,6 +171,11 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
       setMsg({ text: c.reason, tone: 'plain' });
       setShake((n) => n + 1);
       buzz([40, 40, 40]);
+      return;
+    }
+    // A typed bust is a bust like the Bust key: asked about the double the same way.
+    if (c.bust) {
+      bustWith(score);
       return;
     }
     // Darts at the double are only asked when the score thrown can have left a finish on.
@@ -179,7 +187,8 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
     } else if (most > 0) {
       setAsk({ ...base, step: 'dbl', finish: false, min: 0 });
     } else {
-      enter(score, 3);
+      // Saying 0 out loud: a visit without the answer would count as one dart at the double.
+      enter(score, 3, false, noDouble);
     }
   };
 
@@ -214,11 +223,14 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
   const canBust = !over && !botTurn && state.opened[p] && remaining <= 180;
   const bust = () => {
     if (!canBust) return;
-    setInput('');
-    const most = doubleChances(remaining, config.outRule);
-    if (most > 0) setAsk({ score: 0, step: 'dbl', darts: 3, finish: false, min: 0, most, before: remaining, bust: true });
-    else enter(0, 3, true);
+    bustWith(0);
   };
+  function bustWith(score: number) {
+    setInput('');
+    const most = state.opened[p] ? doubleChances(remaining, config.outRule) : 0;
+    if (most > 0) setAsk({ score, step: 'dbl', darts: 3, finish: false, min: 0, most, before: remaining, bust: true });
+    else enter(score, 3, true, noDouble);
+  }
 
   const press = (k: string) => {
     if (over || botTurn) return;
@@ -365,7 +377,7 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
             >
               <span className="prow__who">
                 <span className="prow__name">
-                  {name}
+                  <span className="prow__label">{name}</span>
                   {isBot(match, i) && <span className="prow__tag">bot</span>}
                 </span>
                 <span className="prow__meta">

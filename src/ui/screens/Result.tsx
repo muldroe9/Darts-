@@ -111,7 +111,10 @@ export function Result(props: {
           <span className="winner__name x">
             {winner === null ? '–' : outcome && !solo ? `${m.players[winner]} wint` : m.players[winner]}
           </span>
-          <span className="winner__score x num" aria-label={unit ? `${scoreText} in ${unit}` : scoreText}>
+          <span
+            className={`winner__score x num${Math.max(...scoreText.split(/\s+/).map((w) => w.length)) > 6 ? ' winner__score--word' : ''}`}
+            aria-label={unit ? `${scoreText} in ${unit}` : scoreText}
+          >
             {scoreText}
           </span>
           <span className="winner__meta">

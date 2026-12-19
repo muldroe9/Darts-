@@ -3,13 +3,15 @@ import { x01Stats, type X01Stats } from '../game/stats';
 import { isBot, replay, winnerOf } from './match';
 import { isGameMode, type CricketMatch, type GameMode, type Match, type X01Match } from './storage';
 
-/** Which player in a match is the owner: their name if it appears, else the first person. */
+/** Which player in a match is the owner: their name if it appears, else the only person playing. */
 export function myIndex(m: Match, name: string): number | null {
   const people = m.players.map((_, i) => i).filter((i) => !isBot(m, i));
   if (!people.length) return null;
   const wanted = name.trim().toLowerCase();
   const byName = wanted ? people.find((i) => m.players[i].trim().toLowerCase() === wanted) : undefined;
-  return byName ?? people[0];
+  // Without the owner's name in the match, only a lone person is surely them: in a group the first seat
+  // says nothing (bullen reorders it), and someone else's numbers must not pass for theirs.
+  return byName ?? (people.length === 1 ? people[0] : null);
 }
 
 /**

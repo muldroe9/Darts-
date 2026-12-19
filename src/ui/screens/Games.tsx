@@ -176,7 +176,7 @@ function Keys(props: {
         <button
           key={k.label + (k.sub ?? '')}
           type="button"
-          className={`key press${k.tone === 'volt' ? ' key--ok' : k.tone === 'plain' ? ' key--quick' : ''}${k.sub ? ' key--two' : ''}`}
+          className={`key press${k.tone === 'volt' ? ' key--ok' : k.tone === 'plain' ? ' key--quick' : ''}${k.sub ? ' key--two' : ''}${/^[A-Za-z]{4,}$/.test(k.label) ? ' key--word' : ''}`}
           aria-label={k.aria ?? k.label}
           disabled={k.disabled}
           onClick={k.onClick}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -54,6 +54,13 @@ export interface MomentData {
   sub?: string;
 }
 
+/** A long single word ("Shanghai") gets a size that fits the screen width; it cannot wrap. */
+function fit(m: MomentData): CSSProperties | undefined {
+  if (m.kind === '180') return undefined;
+  const longest = Math.max(...m.big.split(/\s+/).map((w) => w.length));
+  return longest > 6 ? { fontSize: `min(${(100 / longest).toFixed(1)}vw, 72px)` } : undefined;
+}
+
 /** The big moments get the whole screen for a beat, then step aside. */
 export function Moment({ m, onDone }: { m: MomentData | null; onDone: () => void }) {
   useEffect(() => {
@@ -65,7 +72,9 @@ export function Moment({ m, onDone }: { m: MomentData | null; onDone: () => void
   return (
     <div className={`moment moment--${m.kind}`} key={m.id} onClick={onDone} aria-hidden>
       <div className="moment__inner">
-        <span className="moment__big x num">{m.big}</span>
+        <span className="moment__big x num" style={fit(m)}>
+          {m.big}
+        </span>
         {m.sub && <span className="moment__sub">{m.sub}</span>}
       </div>
     </div>
