@@ -6,6 +6,8 @@ const NUMBERS = Array.from({ length: 20 }, (_, i) => 20 - i);
 
 /** Pick one dart: enkel, dubbel or triple on a number, the 25, the bull or a miss. */
 export function DartPicker(props: {
+  /** The dart now on the route: the picker opens on its kind (enkel, dubbel or triple). */
+  initial?: Dart;
   title: string;
   text?: string;
   onPick: (d: Dart) => void;
@@ -13,7 +15,10 @@ export function DartPicker(props: {
   onReset?: () => void;
   onClose: () => void;
 }) {
-  const [mult, setMult] = useState<1 | 2 | 3>(3);
+  const kind = props.initial?.label;
+  const [mult, setMult] = useState<1 | 2 | 3>(
+    !kind || kind.startsWith('T') ? 3 : kind.startsWith('D') || kind === 'BULL' ? 2 : 1,
+  );
   const dart = (n: number): Dart =>
     mult === 3 ? { label: `T${n}`, value: 3 * n } : mult === 2 ? { label: `D${n}`, value: 2 * n } : { label: `${n}`, value: n };
   return (

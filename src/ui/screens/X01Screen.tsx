@@ -6,33 +6,38 @@ import { fmt2, x01Stats } from '../../game/stats';
 import { checkTurn, editTurn, onFinish, replayX01, type X01Turn } from '../../game/x01';
 import { botLevel, isBot } from '../../store/match';
 import type { Settings, X01Match } from '../../store/storage';
-import { Sheet } from '../components/Controls';
+import { Segmented, Sheet } from '../components/Controls';
 import { DartPicker } from '../components/DartPicker';
 import { Close, List, Undo } from '../components/Icons';
 import { Count, LegDots, Moment, type MomentData } from '../components/Live';
 import { buzz, useWakeLock } from '../device';
 
-type Msg = { text: string; tone: 'bust' | 'volt' | 'plain' } | null;
+/** A line under the scores. `undo` adds a button to take the visit back, `short` makes it leave sooner. */
+type Msg = { text: string; tone: 'bust' | 'volt' | 'plain'; undo?: boolean; short?: boolean } | null;
 
 /** The keypad: digits on the left, the player's four score keys down the right. */
 const layout = (q: string[]) => ['1', '2', '3', q[0], '4', '5', '6', q[1], '7', '8', '9', q[2], '⌫', '0', 'OK', q[3]];
 
-/** A question after a visit: darts used for an early finish, then darts at the double. */
+/**
+ * A question after a visit. A finish asks darts used and darts at the double together on one sheet, with the
+ * likeliest answers picked; a visit that missed a finish asks only the darts at the double, one tap.
+ */
 type Ask = {
   score: number;
-  step: 'darts' | 'dbl';
   darts: number;
   finish: boolean;
   min: number;
   most: number;
   before: number;
   bust?: boolean;
+  /** For a finish: darts at the double picked so far. */
+  dbl?: number;
 };
 
 const range = (a: number, b: number) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
 
-function askOptions(a: Ask): number[] {
-  if (a.step === 'darts') return range(a.min, 3);
+/** Darts at the double that fit a visit: for a finish at least the winning dart. */
+function dblOptions(a: Ask): number[] {
   return a.finish ? range(1, Math.min(a.most, a.darts - (a.min - 1))) : range(0, a.most);
 }
 
@@ -88,7 +93,7 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
   // A message stays a few seconds, then the checkout route comes back.
   useEffect(() => {
     if (!msg || over) return;
-    const t = window.setTimeout(() => setMsg(null), 3200);
+    const t = window.setTimeout(() => setMsg(null), msg.short ? 2400 : 3200);
     return () => window.clearTimeout(t);
   }, [msg, over]);
 
@@ -103,7 +108,7 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
     const name = players[r.player];
     setInput('');
     if (r.bust) {
-      setMsg({ text: `Bust. Terug naar ${r.before}.`, tone: 'bust' });
+      setMsg({ text: `Bust. Terug naar ${r.before}.`, tone: 'bust', undo: true });
       setBustRow({ player: r.player, id: ++momentId });
       buzz([30, 60, 30]);
     } else if (r.checkout) {
@@ -118,7 +123,8 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
       setMsg({ text: `${name} moet nog dubbel in.`, tone: 'plain' });
       buzz();
     } else {
-      setMsg(null);
+      // Show what went in, so a typo is seen at once and taken back with one tap.
+      setMsg({ text: `${name}: ${r.scored}`, tone: 'plain', undo: true, short: true });
       if (r.scored === 180) {
         const lvl = botLevel(match, r.player);
         const said = lvl === null ? undefined : persona(lvl).on180;
@@ -182,41 +188,45 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
     const most = state.opened[p] ? doubleChancesIn(remaining, score, 3, config.outRule, c.finishes) : 0;
     const base = { score, darts: 3, most, before: remaining };
     if (c.finishes) {
-      if (c.minDarts < 3) setAsk({ ...base, step: 'darts', finish: true, min: c.minDarts });
-      else afterDarts({ ...base, step: 'darts', finish: true, min: c.minDarts }, 3);
+      askFinish({ ...base, finish: true, min: c.minDarts, darts: c.minDarts });
     } else if (most > 0) {
-      setAsk({ ...base, step: 'dbl', finish: false, min: 0 });
+      setAsk({ ...base, finish: false, min: 0 });
     } else {
       // Saying 0 out loud: a visit without the answer would count as one dart at the double.
       enter(score, 3, false, noDouble);
     }
   };
 
-  /** After the darts for a finish are known: ask about the double only when there is a real choice. */
-  const afterDarts = (a: Ask, darts: number) => {
+  /** The finish with `darts` darts used: what can have gone at the double then. */
+  const finishWith = (a: Ask, darts: number): Ask => {
     const most = a.most && doubleChancesIn(a.before, a.score, darts, config.outRule, true);
-    const next: Ask = { ...a, step: 'dbl', darts, most };
-    if (most === 0) {
+    const next: Ask = { ...a, darts, most };
+    const opts = dblOptions(next);
+    return { ...next, dbl: Math.min(Math.max(a.dbl ?? 1, opts[0] ?? 1), opts[opts.length - 1] ?? 1) };
+  };
+
+  /** A finish: one sheet for both questions, or none when there is nothing to choose. */
+  const askFinish = (a: Ask) => {
+    const first = finishWith(a, a.darts);
+    const choices = range(a.min, 3).length > 1 || (first.most > 0 && dblOptions(first).length > 1);
+    if (!choices) {
       setAsk(null);
-      enter(a.score, darts);
+      enter(a.score, first.darts, false, first.most > 0 ? (first.dbl ?? 1) : undefined);
       return;
     }
-    const opts = askOptions(next);
-    if (opts.length <= 1) {
-      setAsk(null);
-      enter(a.score, darts, false, opts[0] ?? 1);
-      return;
-    }
-    setAsk(next);
+    setAsk(first);
+  };
+
+  const saveFinish = () => {
+    if (!ask?.finish) return;
+    setAsk(null);
+    enter(ask.score, ask.darts, false, ask.most > 0 ? (ask.dbl ?? 1) : undefined);
   };
 
   const answer = (n: number) => {
-    if (!ask) return;
-    if (ask.step === 'darts') afterDarts(ask, n);
-    else {
-      setAsk(null);
-      enter(ask.score, ask.darts, ask.bust === true, n);
-    }
+    if (!ask || ask.finish) return;
+    setAsk(null);
+    enter(ask.score, ask.darts, ask.bust === true, n);
   };
 
   /** One tap for a bust: no score to work out. Asks about the double when a finish was on. */
@@ -228,7 +238,7 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
   function bustWith(score: number) {
     setInput('');
     const most = state.opened[p] ? doubleChances(remaining, config.outRule) : 0;
-    if (most > 0) setAsk({ score, step: 'dbl', darts: 3, finish: false, min: 0, most, before: remaining, bust: true });
+    if (most > 0) setAsk({ score, darts: 3, finish: false, min: 0, most, before: remaining, bust: true });
     else enter(score, 3, true, noDouble);
   }
 
@@ -250,6 +260,7 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
     const next = input === '0' ? k : input + k;
     if (next === input || next.length > 3 || parseInt(next, 10) > 180) {
       setShake((n) => n + 1);
+      if (parseInt(next, 10) > 180) setMsg({ text: `${next} kan niet: meer dan 180.`, tone: 'plain', short: true });
       return;
     }
     setMsg(null);
@@ -262,7 +273,12 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
       if (e.metaKey || e.ctrlKey || e.altKey || visits || editing) return;
       if (ask) {
         const n = Number(e.key);
-        if (/^[0-3]$/.test(e.key) && askOptions(ask).includes(n)) {
+        if (ask.finish) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            saveFinish();
+          }
+        } else if (/^[0-3]$/.test(e.key) && dblOptions(ask).includes(n)) {
           e.preventDefault();
           answer(n);
         }
@@ -384,6 +400,11 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
                   {sets && <span className="prow__sets num">S{state.sets[i]}</span>}
                   <LegDots won={state.legs[i]} of={config.legsToWin} label="Legs" />
                 </span>
+                {many && last && (
+                  <span className="prow__last num" aria-label={`laatste ${last.bust ? 'bust' : last.scored}`}>
+                    {last.bust ? 'bust' : last.scored}
+                  </span>
+                )}
                 {!many && (
                   <span className="prow__sub num">
                     {st.darts ? `gem. ${fmt2(st.average)}` : 'gem. –'}
@@ -405,10 +426,17 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
             <span className={`msg__text x msg__text--${msg?.tone ?? 'volt'}`}>
               {msg?.text ?? `${players[state.winner!]} wint de wedstrijd.`}
             </span>
-            {over && (
+            {over ? (
               <button type="button" className="btn btn--volt press" style={{ height: 44, flex: 'none' }} onClick={props.onLeave}>
                 Uitslag
               </button>
+            ) : (
+              msg?.undo &&
+              canUndo && (
+                <button type="button" className="msg__undo press" onClick={undo}>
+                  <Undo size={16} /> Herstel
+                </button>
+              )
             )}
           </div>
         ) : plan ? (
@@ -511,6 +539,7 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
 
       {picking && (
         <DartPicker
+          initial={plan?.darts[0]}
           title="Eerste pijl"
           text="Kies wat je eerste pijl is of wordt. De rest van de route past zich aan."
           onPick={(dart) => {
@@ -529,28 +558,49 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
           onClose={() => setPicking(false)}
         />
       )}
-      {ask && (
+      {ask && ask.finish && (
         <Sheet
-          title={
-            ask.step === 'darts'
-              ? `${ask.score} uit. Met hoeveel pijlen?`
-              : ask.finish
-                ? 'Hoeveel pijlen op de dubbel?'
-                : ask.bust
-                  ? 'Bust. Pijlen op de dubbel?'
-                  : 'Pijlen op de dubbel?'
-          }
-          text={
-            ask.step === 'darts'
-              ? 'Zo klopt je gemiddelde en je beste leg.'
-              : ask.finish
-                ? 'Zo klopt je uitgooi-percentage.'
-                : `Je stond op ${ask.before}. Zo klopt je uitgooi-percentage.`
-          }
+          title={`${ask.score} uit`}
+          text="Zo kloppen je gemiddelde, je beste leg en je uitgooi-percentage."
+          onClose={closeAsk}
+        >
+          {range(ask.min, 3).length > 1 && (
+            <div className="ask-row">
+              <span className="label">Pijlen gebruikt</span>
+              <Segmented
+                label="Pijlen gebruikt"
+                display
+                value={ask.darts}
+                options={range(ask.min, 3).map((n) => ({ value: n, label: String(n) }))}
+                onChange={(n) => setAsk(finishWith(ask, n))}
+              />
+            </div>
+          )}
+          {ask.most > 0 && dblOptions(ask).length > 1 && (
+            <div className="ask-row">
+              <span className="label">Pijlen op de dubbel</span>
+              <Segmented
+                label="Pijlen op de dubbel"
+                display
+                value={ask.dbl ?? 1}
+                options={dblOptions(ask).map((n) => ({ value: n, label: String(n) }))}
+                onChange={(n) => setAsk({ ...ask, dbl: n })}
+              />
+            </div>
+          )}
+          <button type="button" className="btn btn--volt press" onClick={saveFinish}>
+            Opslaan
+          </button>
+        </Sheet>
+      )}
+      {ask && !ask.finish && (
+        <Sheet
+          title={ask.bust ? 'Bust. Pijlen op de dubbel?' : 'Pijlen op de dubbel?'}
+          text={`Je stond op ${ask.before}. Zo klopt je uitgooi-percentage.`}
           onClose={closeAsk}
         >
           <div className="sheet__choices">
-            {askOptions(ask).map((n) => (
+            {dblOptions(ask).map((n) => (
               <button key={n} type="button" className="btn btn--staal press" onClick={() => answer(n)}>
                 {n}
               </button>
@@ -634,6 +684,7 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
               maxLength={3}
               aria-label="Nieuwe score"
               value={editing.value}
+              onFocus={(e) => e.target.select()}
               onChange={(e) => setEditing({ ...editing, value: e.target.value.replace(/\D/g, ''), error: undefined })}
             />
             {editing.error && (

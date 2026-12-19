@@ -77,3 +77,14 @@ describe('csv', () => {
     expect(toCsv([m], '')).toContain('"Jan; de Vries"');
   });
 });
+
+describe('settings defaults', () => {
+  it('moves untouched old defaults to the new ones and keeps choices', async () => {
+    const { normalizePrefs } = await import('./storage');
+    const old = normalizePrefs({ settings: { quick: [180, 100, 60, 45], botPace: 'calm' } });
+    expect(old.settings).toEqual({ quick: [100, 60, 45, 26], botPace: 'quick', v: 2 });
+    const chosen = normalizePrefs({ settings: { quick: [180, 100, 60, 26], botPace: 'calm', v: 2 } });
+    expect(chosen.settings).toEqual({ quick: [180, 100, 60, 26], botPace: 'calm', v: 2 });
+    expect(normalizePrefs({}).settings).toEqual({ quick: [100, 60, 45, 26], botPace: 'quick', v: 2 });
+  });
+});

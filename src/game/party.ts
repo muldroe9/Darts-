@@ -73,8 +73,18 @@ export function replayClock(c: ClockConfig, n: number, events: GameEvent[]): Clo
     winner: null,
   };
   const last = clockLast(c);
+  // Someone who is round still lets the rest of that round throw, so everyone has had as many turns.
+  // Then the fewest darts wins; on equal darts the earlier seat.
+  const settle = () => {
+    let best = -1;
+    s.finished.forEach((f, i) => {
+      if (f && (best < 0 || s.darts[i] < s.darts[best])) best = i;
+    });
+    s.winner = best;
+  };
   const pass = () => {
     const { next, wrapped } = nextPlayer(s.current, s.finished);
+    if (s.finished.some(Boolean) && (wrapped || s.finished[next])) return settle();
     s.current = next;
     s.dartsThisTurn = [];
     if (wrapped) s.round++;
@@ -99,8 +109,8 @@ export function replayClock(c: ClockConfig, n: number, events: GameEvent[]): Clo
       if (c.bull && last === 20 && s.target[p] > 19 && !onBull) s.target[p] = 20;
       if (s.target[p] > last) {
         s.finished[p] = true;
-        s.winner = p;
-        break;
+        pass();
+        continue;
       }
     }
     if (s.dartsThisTurn.length >= 3) pass();

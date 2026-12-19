@@ -1002,7 +1002,8 @@ button:disabled {
   text-overflow: ellipsis;
 }
 
-.prow--on .prow__sub {
+.prow--on .prow__sub,
+.prow--on .prow__last {
   color: rgb(11 11 12 / 0.72);
 }
 
@@ -1037,7 +1038,7 @@ button:disabled {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    'name name'
+    'name last'
     'rem meta';
   align-content: center;
   align-items: center;
@@ -1065,6 +1066,15 @@ button:disabled {
 
 .standings--many .prow__rem {
   grid-area: rem;
+}
+
+/* With many players the last visit is all that fits beside the name. */
+.prow__last {
+  grid-area: last;
+  justify-self: end;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--grijs);
 }
 
 .standings--many .prow:last-child:nth-child(odd) {
@@ -1261,6 +1271,14 @@ button:disabled {
   font-size: min(15vw, 72px);
   text-transform: uppercase;
   letter-spacing: -0.02em;
+}
+
+/* Someone knocked out (Killer): the stop colour, the size of a game shot. */
+.moment--bust .moment__big {
+  font-size: min(15vw, 72px);
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  color: var(--bust);
 }
 
 .moment__sub {
@@ -3576,4 +3594,89 @@ button.notice {
   .prow--on .prow__rem {
     font-size: 66px;
   }
+}
+
+/* ---------- X01: what went in, and the finish on one sheet ---------- */
+
+.msg__undo {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--staal);
+  color: var(--wit);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.ask-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ask-row .label {
+  margin: 0 4px;
+}
+
+/* ---------- Statistiek: against the bots ---------- */
+
+.botrec {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.botrec__row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  border-top: 1px solid var(--lijn);
+}
+
+.botrec__row:first-child {
+  border-top: 0;
+}
+
+.botrec__face {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--staal);
+  color: var(--tier);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.botrec__name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.botrec__step {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--grijs);
+}
+
+.botrec__score {
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.botrec__score--up {
+  color: var(--volt);
 }

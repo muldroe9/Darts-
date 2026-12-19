@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { fmt2, fmtPct } from '../../game/stats';
 import { MODE_NAME, headline, matchScore, modeTitle, shortDate, winnerOf } from '../../store/match';
-import { cricketTotals, gameTotals, myCricket, myX01, ownerIndex, x01Totals, type GameTotals } from '../../store/me';
+import { botName, persona, tier } from '../../game/bot';
+import { botRecords, cricketTotals, gameTotals, myCricket, myX01, ownerIndex, x01Totals, type GameTotals } from '../../store/me';
+import { BotFace } from '../components/Art';
 import { isGameMode, type Match, type Prefs } from '../../store/storage';
 import { AvgChart } from '../components/AvgChart';
 import { Segmented } from '../components/Controls';
@@ -127,6 +129,11 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                 />
                 <Tile value={xt.highestFinish ? String(xt.highestFinish) : '–'} label="Hoogste finish" />
                 <Tile value={xt.bestLeg !== null ? String(xt.bestLeg) : '–'} label="Beste leg (pijlen)" />
+                <Tile value={xt.highestScore ? String(xt.highestScore) : '–'} label="Hoogste score" />
+                <Tile
+                  value={xt.dartsPerLeg !== null ? xt.dartsPerLeg.toFixed(1).replace('.', ',') : '–'}
+                  label="Pijlen per gewonnen leg"
+                />
               </div>
 
               <section className="card" aria-labelledby="scores-h">
@@ -165,6 +172,8 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
               <Tile value={String(ct.marks)} label="Marks totaal" />
             </div>
           )}
+
+          {list.length > 0 && mode !== 'games' && <BotTable list={list} prefs={prefs} />}
 
           {list.length > 0 && mode !== 'games' && (
             <section className="card" aria-labelledby="chart-h">
@@ -238,6 +247,44 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
         </div>
       )}
     </main>
+  );
+}
+
+/** Won and lost against each bot in these matches, from the bottom of the ladder up. */
+function BotTable({ list, prefs }: { list: Match[]; prefs: Prefs }) {
+  const { records } = useMemo(() => botRecords(list, prefs.name), [list, prefs.name]);
+  const rows = [...records.entries()].sort((a, b) => a[0] - b[0]);
+  if (!rows.length) return null;
+  return (
+    <section className="card" aria-labelledby="bots-h">
+      <div className="card__head">
+        <h2 className="card__title" id="bots-h">
+          Tegen de bots
+        </h2>
+        <span className="muted" style={{ fontSize: 13 }}>
+          gewonnen – verloren
+        </span>
+      </div>
+      <ul className="botrec">
+        {rows.map(([level, r]) => (
+          <li key={level} className="botrec__row">
+            <span className={`botrec__face tier-${tier(level)}`} aria-hidden>
+              <BotFace level={level} size={22} />
+            </span>
+            <span className="botrec__name">
+              {botName(level, prefs.botNames)}
+              <span className="botrec__step num">
+                trede {level}
+                {persona(level).top ? ' · top' : ''}
+              </span>
+            </span>
+            <span className={`botrec__score x num${r.won > r.lost ? ' botrec__score--up' : ''}`}>
+              {r.won}–{r.lost}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

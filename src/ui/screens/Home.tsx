@@ -92,41 +92,6 @@ export function Home(props: {
           </span>
         </section>
 
-        {installTip && (
-          <section className="notice" aria-labelledby="install-h">
-            <span className="notice__icon">
-              <Share />
-            </span>
-            <span className="notice__text">
-              <span className="notice__title" id="install-h">
-                Zet OCHE op je beginscherm
-              </span>
-              <span className="notice__sub">
-                Tik op Delen en dan Zet op beginscherm. Anders wist Safari je wedstrijden als je OCHE een week niet opent.
-              </span>
-            </span>
-            <button type="button" className="icon-btn press" aria-label="Tip sluiten" onClick={props.onHideInstallTip}>
-              <Close size={16} />
-            </button>
-          </section>
-        )}
-
-        {backupDue && (
-          <button type="button" className="notice press" onClick={props.onProfile}>
-            <span className="notice__icon">
-              <Save />
-            </span>
-            <span className="notice__text">
-              <span className="notice__title">Tijd voor een back-up</span>
-              <span className="notice__sub">
-                {history.length} wedstrijden staan alleen op deze telefoon.{' '}
-                {backupDays === null ? 'Je hebt nog geen back-up.' : `Je laatste back-up is ${backupDays} dagen oud.`}
-              </span>
-            </span>
-            <Arrow size={18} />
-          </button>
-        )}
-
         {live && (
           <section className="section" aria-label="Lopende wedstrijd">
             <button type="button" className="live press" onClick={props.onResume}>
@@ -187,6 +152,42 @@ export function Home(props: {
                 {quickLine}
               </span>
             </span>
+          </button>
+        )}
+
+        {/* Notices sit under the play cards, so starting a game never moves down. */}
+        {installTip && (
+          <section className="notice" aria-labelledby="install-h">
+            <span className="notice__icon">
+              <Share />
+            </span>
+            <span className="notice__text">
+              <span className="notice__title" id="install-h">
+                Zet OCHE op je beginscherm
+              </span>
+              <span className="notice__sub">
+                Tik op Delen en dan Zet op beginscherm. Anders wist Safari je wedstrijden als je OCHE een week niet opent.
+              </span>
+            </span>
+            <button type="button" className="icon-btn press" aria-label="Tip sluiten" onClick={props.onHideInstallTip}>
+              <Close size={16} />
+            </button>
+          </section>
+        )}
+
+        {backupDue && (
+          <button type="button" className="notice press" onClick={props.onProfile}>
+            <span className="notice__icon">
+              <Save />
+            </span>
+            <span className="notice__text">
+              <span className="notice__title">Tijd voor een back-up</span>
+              <span className="notice__sub">
+                {history.length} wedstrijden staan alleen op deze telefoon.{' '}
+                {backupDays === null ? 'Je hebt nog geen back-up.' : `Je laatste back-up is ${backupDays} dagen oud.`}
+              </span>
+            </span>
+            <Arrow size={18} />
           </button>
         )}
 

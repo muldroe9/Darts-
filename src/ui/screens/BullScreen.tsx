@@ -116,13 +116,14 @@ export function BullScreen(props: {
     return who !== null && (match.bots?.[who] ?? null) === null;
   });
 
-  const dartOf = (p: number) => {
-    for (let r = s.rounds.length - 1; r >= 0; r--) {
-      const i = s.rounds[r].throwers.indexOf(p);
-      if (i >= 0 && i < s.rounds[r].darts.length) return s.rounds[r].darts[i];
-    }
-    return null;
-  };
+  /** Every dart a player threw, over all rounds: a rethrow shows as "25 · Bull". */
+  const dartsOf = (p: number) =>
+    s.rounds
+      .flatMap((r) => {
+        const i = r.throwers.indexOf(p);
+        return i >= 0 && i < r.darts.length ? [shortText(r.darts[i])] : [];
+      })
+      .join(' · ');
 
   let kicker: string;
   let title: string;
@@ -176,7 +177,7 @@ export function BullScreen(props: {
             <li key={p} className={i === 0 ? 'bull__first' : undefined}>
               <span className="bull__pos num">{i + 1}</span>
               <span className="bull__name">{names[p]}</span>
-              <span className="bull__where num">{shortText(dartOf(p))}</span>
+              <span className="bull__where num">{dartsOf(p)}</span>
             </li>
           ))}
         </ol>
@@ -186,7 +187,7 @@ export function BullScreen(props: {
             label="Zoom"
             value={radius === FULL ? 'full' : 'near'}
             options={[
-              { value: 'near', label: 'Bull', disabled: far },
+              { value: 'near', label: 'Ingezoomd', disabled: far },
               { value: 'full', label: 'Heel bord' },
             ]}
             onChange={setZoom}

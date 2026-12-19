@@ -26,6 +26,8 @@ type Card = {
   value: number | string;
   sub?: string;
   badge?: string;
+  /** Short text beside the name when the tiles are small (the sub is hidden then). */
+  note?: string;
   on: boolean;
   won: boolean;
   out?: boolean;
@@ -88,6 +90,7 @@ function Frame(props: {
                   <span className="prow__sets">{c.badge}</span>
                 </span>
               )}
+              {many && c.note && <span className="prow__last num">{c.note}</span>}
               {!many && c.sub && <span className="prow__sub num">{c.sub}</span>}
             </span>
             <span className="prow__rem x num">{typeof c.value === 'number' ? <Count value={c.value} /> : c.value}</span>
@@ -225,6 +228,9 @@ export function ClockScreen(props: { match: ClockMatch; onChange: (m: ClockMatch
   const p = s.current;
   const last = clockLast(config);
   const d = useDarts(match, props.onChange);
+  // Someone is round, and the others finish the round.
+  const fastest = s.finished.reduce((b, f, i) => (f && (b < 0 || s.darts[i] < s.darts[b]) ? i : b), -1);
+  const closing = !over && fastest >= 0 ? `${players[fastest]} is rond in ${s.darts[fastest]} pijlen.` : '';
 
   const throwDart = (mult: 0 | 1 | 2 | 3) => {
     if (over) return;
@@ -245,8 +251,7 @@ export function ClockScreen(props: { match: ClockMatch; onChange: (m: ClockMatch
   const start = match.events.length - s.dartsThisTurn.length;
   const turnLabels = s.dartsThisTurn.map((_, k) => {
     const before = replayClock(config, n, match.events.slice(0, start + k)).target[p];
-    const after =
-      k + 1 < s.dartsThisTurn.length || !over ? replayClock(config, n, match.events.slice(0, start + k + 1)).target[p] : last + 1;
+    const after = replayClock(config, n, match.events.slice(0, start + k + 1)).target[p];
     return after > before ? clockLabel(config, before).replace(' (50)', '') : '–';
   });
 
@@ -271,7 +276,7 @@ export function ClockScreen(props: { match: ClockMatch; onChange: (m: ClockMatch
 
   return (
     <Frame
-      title={`${MODE_NAME.clock} · ronde ${s.round}`}
+      title={`Klok · ronde ${s.round}`}
       cards={players.map((name, i) => ({
         name,
         value: s.finished[i] ? 'Rond' : clockLabel(config, s.target[i]).replace(' (50)', ''),
@@ -289,6 +294,7 @@ export function ClockScreen(props: { match: ClockMatch; onChange: (m: ClockMatch
           `${players[s.winner!]} is rond in ${s.darts[s.winner!]} pijlen.`
         ) : (
           <>
+            {closing && `${closing} `}
             {players[p]} gooit op <strong className="target x">{clockLabel(config, s.target[p])}</strong>
           </>
         )
@@ -371,7 +377,7 @@ export function BobsScreen(props: { match: Bobs27Match; onChange: (m: Bobs27Matc
 
   return (
     <Frame
-      title={`${MODE_NAME.bobs27} · ${s.over ? 'klaar' : `ronde ${s.round + 1} van ${bobsRounds(config)}`}`}
+      title={`${MODE_NAME.bobs27} · ${s.over ? 'klaar' : `${s.round + 1}/${bobsRounds(config)}`}`}
       cards={players.map((name, i) => ({
         name,
         value: s.score[i],
@@ -472,7 +478,7 @@ export function ShanghaiScreen(props: { match: ShanghaiMatch; onChange: (m: Shan
 
   return (
     <Frame
-      title={`${MODE_NAME.shanghai} · ${s.bullOff ? 'bull-off' : `ronde ${Math.min(s.round, config.rounds)} van ${config.rounds}`}`}
+      title={`${MODE_NAME.shanghai} · ${s.bullOff ? 'bull-off' : `${Math.min(s.round, config.rounds)}/${config.rounds}`}`}
       cards={players.map((name, i) => ({
         name,
         value: s.points[i],
@@ -533,6 +539,8 @@ export function ShanghaiScreen(props: { match: ShanghaiMatch; onChange: (m: Shan
 
 /* ---------- Killer ---------- */
 
+const lives = (k: number) => `${k} ${k === 1 ? 'leven' : 'levens'}`;
+
 export function KillerScreen(props: { match: KillerMatch; onChange: (m: KillerMatch) => void; onLeave: () => void }) {
   const { match } = props;
   const { config, players } = match;
@@ -546,9 +554,11 @@ export function KillerScreen(props: { match: KillerMatch; onChange: (m: KillerMa
     if (over) return;
     d.push([{ kind: 'dart', mult: 2, target }], (next) => {
       const r = replayKiller(config, n, next);
-      return r.winner === null
-        ? null
-        : { id: ++momentId, kind: 'gameshot', big: 'Killer', sub: `${players[r.winner]} blijft als laatste over` };
+      if (r.winner !== null)
+        return { id: ++momentId, kind: 'gameshot', big: 'Killer', sub: `${players[r.winner]} blijft als laatste over` };
+      return !s.out[target] && r.out[target]
+        ? { id: ++momentId, kind: 'bust', big: 'Eruit', sub: `${players[target]} ligt eruit` }
+        : null;
     });
   };
 
@@ -570,9 +580,10 @@ export function KillerScreen(props: { match: KillerMatch; onChange: (m: KillerMa
       title={`${MODE_NAME.killer} · ronde ${s.round}`}
       cards={players.map((name, i) => ({
         name,
-        value: s.lives[i],
-        sub: `nummer ${config.numbers[i]}${s.killer[i] ? ' · killer' : ''}`,
-        badge: s.out[i] ? 'eruit' : s.killer[i] ? `killer · ${config.numbers[i]}` : String(config.numbers[i]),
+        value: `D${config.numbers[i]}`,
+        badge: s.out[i] ? 'eruit' : s.killer[i] ? 'killer' : undefined,
+        sub: s.out[i] ? undefined : lives(s.lives[i]),
+        note: s.out[i] ? undefined : lives(s.lives[i]),
         on: i === p && !over,
         won: s.winner === i,
         out: s.out[i],

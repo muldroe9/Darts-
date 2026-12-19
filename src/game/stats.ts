@@ -9,6 +9,9 @@ export interface X01Stats {
   highestFinish: number;
   highestScore: number;
   bestLeg: number | null;
+  /** Legs won and the darts they took together, for darts per leg. */
+  legsWon: number;
+  wonLegDarts: number;
   s180: number;
   s140: number;
   s100: number;
@@ -49,6 +52,8 @@ export function x01Stats(history: ResolvedTurn[], player: number, outRule: OutRu
     finishes: finishes.map((t) => t.before),
     highestScore: mine.reduce((m, t) => Math.max(m, t.scored), 0),
     bestLeg: wonLegs.length ? Math.min(...wonLegs) : null,
+    legsWon: wonLegs.length,
+    wonLegDarts: wonLegs.reduce((n, d) => n + d, 0),
     s180: mine.filter((t) => t.scored === 180).length,
     s140: mine.filter((t) => t.scored >= 140 && t.scored < 180).length,
     s100: mine.filter((t) => t.scored >= 100 && t.scored < 140).length,

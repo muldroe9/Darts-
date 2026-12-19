@@ -27,7 +27,7 @@ export function CricketScreen(props: {
   const p = state.current;
 
   const [mult, setMult] = useState<Mult>(1);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; plain?: boolean } | null>(null);
   const [moment, setMoment] = useState<MomentData | null>(null);
   const clearMoment = useCallback(() => setMoment(null), []);
 
@@ -47,7 +47,7 @@ export function CricketScreen(props: {
     const events = [...match.events, e];
     const next = replayCricket(config, n, events);
     if (next.winner !== null) {
-      setMsg(`Game shot, en de wedstrijd voor ${players[next.winner]}.`);
+      setMsg({ text: `Game shot, en de wedstrijd voor ${players[next.winner]}.` });
       setMoment({
         id: Date.now(),
         kind: 'gameshot',
@@ -61,7 +61,7 @@ export function CricketScreen(props: {
       buzz([20, 40, 60]);
     } else if (next.leg > state.leg) {
       const w = players[next.legWinners[next.legWinners.length - 1]];
-      setMsg(`Game shot, en de leg voor ${w}.`);
+      setMsg({ text: `Game shot, en de leg voor ${w}.` });
       setMoment({
         id: Date.now(),
         kind: 'gameshot',
@@ -69,6 +69,11 @@ export function CricketScreen(props: {
         sub: `de leg voor ${w}`,
       });
       buzz([20, 40, 60]);
+    } else if (byBot && next.current !== p) {
+      // The bot's visit stays readable after its darts leave the slots.
+      const darts = [...state.dartsThisTurn, ...(e.kind === 'dart' ? [e] : [])];
+      const said = darts.map((d) => (d.target === 0 ? 'mis' : targetLabel(d.target, d.mult))).join(' · ');
+      setMsg({ text: `${players[p]}: ${said}`, plain: true });
     } else {
       setMsg(null);
       if (!byBot) buzz();
@@ -203,8 +208,11 @@ export function CricketScreen(props: {
       <section className="msg" aria-live="polite" style={{ minHeight: 44, marginTop: 8 }}>
         {msg || over ? (
           <div className="msg__row">
-            <span className="msg__text x msg__text--volt" style={{ fontSize: 17 }}>
-              {msg ?? `${players[state.winner!]} wint de wedstrijd.`}
+            <span
+              className={`msg__text ${msg?.plain ? 'msg__text--plain' : 'x msg__text--volt'}`}
+              style={msg?.plain ? undefined : { fontSize: 17 }}
+            >
+              {msg?.text ?? `${players[state.winner!]} wint de wedstrijd.`}
             </span>
             {over && (
               <button type="button" className="btn btn--volt press" style={{ height: 44, flex: 'none' }} onClick={props.onLeave}>
@@ -264,7 +272,9 @@ export function CricketScreen(props: {
                   : mult === 1
                     ? String(t)
                     : `${mult === 2 ? 'D' : 'T'}${t}`;
-            const disabled = t === 25 && mult === 3;
+            // A number closed by everybody scores nothing any more: its key goes quiet.
+            const ti = t === 0 ? -1 : TARGETS.indexOf(t);
+            const disabled = (t === 25 && mult === 3) || (ti >= 0 && closedByAll(ti));
             return (
               <button
                 key={t}

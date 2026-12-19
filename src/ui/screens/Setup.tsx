@@ -12,7 +12,8 @@ import { Segmented, Stepper } from '../components/Controls';
 import { Arrow, Back, Bot, Close, Minus, Plus, Shuffle } from '../components/Icons';
 
 const MAX_PLAYERS = 6;
-const DEFAULT_BOT = 5;
+/** Without a bot played before, the ladder starts at the bottom. */
+const DEFAULT_BOT = 1;
 
 type Entry = { name: string; bot: number | null };
 
@@ -29,6 +30,8 @@ export function Setup(props: {
 }) {
   const { mode } = props;
   const game = isGameMode(mode);
+  // The level played last, also when the last match was without a bot.
+  const lastBot = props.history.find((m) => m.bots?.some((b) => b !== null))?.bots?.find((b) => b !== null) ?? null;
   const [entries, setEntries] = useState<Entry[]>(() => {
     let saved = props.prefs.players.map((name, i) => {
       const bot = props.prefs.bots[i] ?? null;
@@ -37,6 +40,8 @@ export function Setup(props: {
     // The practice and party games are for people at the board only, and so is playing together.
     if (game || props.together) {
       saved = saved.filter((e) => e.bot === null);
+      // A practice game does not drag along an unnamed second player: alone is the usual way to practise.
+      if (game) saved = saved.filter((e, i) => i === 0 || (e.name.trim() && !/^Speler \d+$/.test(e.name.trim())));
       if (!saved.length) saved = [{ name: '', bot: null }];
       if (props.together && saved.length < 2) saved = [...saved, { name: '', bot: null }];
     }
@@ -52,8 +57,6 @@ export function Setup(props: {
       saved[first] = { ...saved[first], name: me };
     if (!props.vsBot) return saved;
     const person = saved.find((e) => e.bot === null) ?? { name: me, bot: null };
-    // The level played last, also when the last match was without a bot.
-    const lastBot = props.history.find((m) => m.bots?.some((b) => b !== null))?.bots?.find((b) => b !== null);
     const level = saved.find((e) => e.bot !== null)?.bot ?? lastBot ?? DEFAULT_BOT;
     return [person, { name: '', bot: level }];
   });
@@ -79,7 +82,7 @@ export function Setup(props: {
 
   const patch = (i: number, e: Partial<Entry>) => setEntries((es) => es.map((x, j) => (j === i ? { ...x, ...e } : x)));
   const addPerson = () => setEntries((es) => [...es, { name: '', bot: null }].slice(0, MAX_PLAYERS));
-  const addBot = () => setEntries((es) => [...es, { name: '', bot: DEFAULT_BOT }].slice(0, MAX_PLAYERS));
+  const addBot = () => setEntries((es) => [...es, { name: '', bot: lastBot ?? DEFAULT_BOT }].slice(0, MAX_PLAYERS));
   const remove = (i: number) => setEntries((es) => es.filter((_, j) => j !== i));
   const rotate = () => setEntries((es) => [...es.slice(1), es[0]]);
 

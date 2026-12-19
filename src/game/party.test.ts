@@ -34,6 +34,33 @@ describe('Rond de klok', () => {
     expect(late.winner).toBeNull();
   });
 
+  it('lets the rest of the round throw once someone is round', () => {
+    const ev: GameEvent[] = [];
+    for (let r = 0; r < 6; r++) ev.push(...times(6, d(1)));
+    ev.push(d(1), d(1)); // player 1 is round on dart 20
+    const half = replayClock(singles, 2, ev);
+    expect(half.finished).toEqual([true, false]);
+    expect(half.winner).toBeNull();
+    expect(half.current).toBe(1);
+    // Player 2 misses: player 1 wins once that turn is done.
+    expect(replayClock(singles, 2, [...ev, d(0), d(0)]).winner).toBeNull();
+    expect(replayClock(singles, 2, [...ev, d(0), d(0), d(0)]).winner).toBe(0);
+    // Player 2 is round in as many darts: the earlier seat wins.
+    expect(replayClock(singles, 2, [...ev, d(1), d(1)]).winner).toBe(0);
+  });
+
+  it('gives the win to the later player who is round in fewer darts', () => {
+    // Player 1 misses the first visit and is round on dart 23; player 2 is round on dart 20 in the same round.
+    const visit = (k: number) => [...times(k, d(1)), ...times(3 - k, d(0))];
+    const ev: GameEvent[] = [...visit(0), ...visit(3)];
+    for (let r = 0; r < 5; r++) ev.push(...visit(3), ...visit(3));
+    ev.push(...visit(3), ...visit(2));
+    const s = replayClock(singles, 2, ev);
+    // After 7 visits player 1 has 18 hits, so not yet round; player 2 is round on 20 darts.
+    expect(s.finished).toEqual([false, true]);
+    expect(s.winner).toBe(1);
+  });
+
   it('only counts the chosen ring', () => {
     const s = replayClock({ hit: 'double', jumps: false, bull: false }, 1, [d(1), d(3), d(2)]);
     expect(s.target[0]).toBe(1);

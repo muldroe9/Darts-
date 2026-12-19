@@ -94,7 +94,10 @@ export interface X01Totals {
   firstNine: number | null;
   bestAverage: number | null;
   highestFinish: number;
+  highestScore: number;
   bestLeg: number | null;
+  /** Darts per won leg, on average. */
+  dartsPerLeg: number | null;
   checkoutHits: number;
   checkoutChances: number;
   s60: number;
@@ -112,6 +115,8 @@ export function x01Totals(rows: MyX01[]): X01Totals {
   let darts = 0;
   let nine = 0;
   let nineDarts = 0;
+  let legsWon = 0;
+  let wonDarts = 0;
   const t: X01Totals = {
     matches: rows.length,
     wins: rows.filter((r) => r.won).length,
@@ -119,7 +124,9 @@ export function x01Totals(rows: MyX01[]): X01Totals {
     firstNine: null,
     bestAverage: null,
     highestFinish: 0,
+    highestScore: 0,
     bestLeg: null,
+    dartsPerLeg: null,
     checkoutHits: 0,
     checkoutChances: 0,
     s60: 0,
@@ -140,6 +147,9 @@ export function x01Totals(rows: MyX01[]): X01Totals {
     nineDarts += nd;
     if (st.darts) t.bestAverage = Math.max(t.bestAverage ?? 0, st.average);
     t.highestFinish = Math.max(t.highestFinish, st.highestFinish);
+    t.highestScore = Math.max(t.highestScore, st.highestScore);
+    legsWon += st.legsWon ?? 0;
+    wonDarts += st.wonLegDarts ?? 0;
     if (st.bestLeg !== null) t.bestLeg = t.bestLeg === null ? st.bestLeg : Math.min(t.bestLeg, st.bestLeg);
     t.checkoutHits += st.checkoutHits;
     t.checkoutChances += st.checkoutChances;
@@ -151,6 +161,7 @@ export function x01Totals(rows: MyX01[]): X01Totals {
   }
   if (darts) t.average = (scored / darts) * 3;
   if (nineDarts) t.firstNine = (nine / nineDarts) * 3;
+  if (legsWon) t.dartsPerLeg = wonDarts / legsWon;
   return t;
 }
 
