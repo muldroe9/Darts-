@@ -60,9 +60,9 @@ export const PERSONAS: Persona[] = [
     top: false,
   },
   {
-    name: 'Bertus 26',
-    full: 'Bertus 26',
-    line: 'Gooit zo vaak 20, 1 en 5 dat 26 zijn bijnaam werd.',
+    name: 'Mr. 26',
+    full: 'Mr. 26',
+    line: 'Gooit zo vaak 20, 1 en 5 dat iedereen hem Mr. 26 noemt.',
     on180: 'Dat is géén 26!',
     onWin: 'Zie je, 26 is ook gewoon punten.',
     top: false,
