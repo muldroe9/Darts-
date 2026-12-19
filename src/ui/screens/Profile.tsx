@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isPossibleScore } from '../../game/checkout';
 import { makeBackup, mergeHistory, parseBackup, saveFile, stamp, toCsv } from '../../store/backup';
+import { usage } from '../../store/db';
+import { shortDate } from '../../store/match';
 import { initials } from '../../store/me';
 import type { Match, Prefs, Settings } from '../../store/storage';
 import { Segmented, Sheet } from '../components/Controls';
@@ -12,10 +14,15 @@ export function Profile(props: {
   current: Match | null;
   onName: (name: string) => void;
   onSettings: (s: Settings) => void;
+  onBackedUp: () => void;
   onRestore: (history: Match[], prefs: Partial<Prefs> | null) => void;
   onWipe: () => void;
 }) {
   const matches = props.history.length;
+  const [bytes, setBytes] = useState<number | null>(null);
+  useEffect(() => {
+    void usage().then(setBytes);
+  }, [matches]);
   const fileInput = useRef<HTMLInputElement>(null);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [restore, setRestore] = useState<{
@@ -28,6 +35,7 @@ export function Profile(props: {
   const exportBackup = async () => {
     const json = JSON.stringify(makeBackup(props.prefs, props.history, props.current));
     const how = await saveFile(`${stamp('oche-backup')}.json`, 'application/json', json);
+    if (how !== 'cancelled') props.onBackedUp();
     if (how !== 'cancelled')
       setNote({
         text: `Back-up ${how === 'shared' ? 'gedeeld' : 'gedownload'}: ${matches} ${matches === 1 ? 'wedstrijd' : 'wedstrijden'}.`,
@@ -164,9 +172,29 @@ export function Profile(props: {
             <h2 className="card__title">Je gegevens</h2>
           </div>
           <p className="hint" style={{ margin: 0 }}>
-            Alles staat alleen op dit toestel: {matches} {matches === 1 ? 'wedstrijd' : 'wedstrijden'}. Er gaat niets naar een
-            server. Maak af en toe een back-up, zeker voor je van telefoon wisselt.
+            Alles staat alleen op dit toestel, er gaat niets naar een server. Er is geen maximum aan het aantal wedstrijden. Maak
+            af en toe een back-up, zeker voor je van telefoon wisselt.
           </p>
+          <dl className="data-facts">
+            <div>
+              <dt>Wedstrijden</dt>
+              <dd className="num">{matches}</dd>
+            </div>
+            {bytes !== null && (
+              <div>
+                <dt>Ruimte</dt>
+                <dd className="num">
+                  {bytes < 1_000_000
+                    ? `${Math.max(1, Math.round(bytes / 1000))} kB`
+                    : `${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>Back-up</dt>
+              <dd>{props.prefs.lastBackup ? shortDate(props.prefs.lastBackup) : 'nog nooit'}</dd>
+            </div>
+          </dl>
           <div className="data-actions">
             <button type="button" className="btn btn--staal press" onClick={exportBackup}>
               Back-up maken

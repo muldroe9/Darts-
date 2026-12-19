@@ -19,6 +19,8 @@ const kindOf = (m: Match): Kind => (isGameMode(m.mode) ? 'games' : m.mode === 'x
 
 const PERIOD_TEXT: Record<Period, string> = { all: '', '30': ' in de laatste 30 dagen', '7': ' in de laatste 7 dagen' };
 
+const PAGE = 30;
+
 const when = (m: Match) => m.finishedAt ?? m.startedAt;
 
 export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: string) => void }) {
@@ -28,6 +30,8 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
     return history.some((m) => m.mode === 'cricket') ? 'cricket' : 'games';
   });
   const [period, setPeriod] = useState<Period>('all');
+  // The list grows by a page at a time: thousands of rows at once would make the screen slow.
+  const [shown, setShown] = useState(PAGE);
 
   const list = useMemo(() => {
     const from = period === 'all' ? 0 : Date.now() - Number(period) * 24 * 3600 * 1000;
@@ -84,7 +88,10 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                 { value: 'cricket', label: 'Cricket' },
                 { value: 'games', label: 'Oefenen' },
               ]}
-              onChange={setMode}
+              onChange={(m) => {
+                setMode(m);
+                setShown(PAGE);
+              }}
             />
             <Segmented<Period>
               label="Periode"
@@ -94,7 +101,10 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                 { value: '30', label: '30 dagen' },
                 { value: '7', label: '7 dagen' },
               ]}
-              onChange={setPeriod}
+              onChange={(v) => {
+                setPeriod(v);
+                setShown(PAGE);
+              }}
             />
           </div>
 
@@ -189,7 +199,7 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                 Wedstrijden
               </h2>
               <div className="recent">
-                {list.map((m) => {
+                {list.slice(0, shown).map((m) => {
                   const me = ownerIndex(m, prefs.name);
                   const w = winnerOf(m);
                   const outcome = me === null || w === null ? null : w === me ? 'won' : 'lost';
@@ -218,6 +228,11 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                   );
                 })}
               </div>
+              {list.length > shown && (
+                <button type="button" className="btn btn--staal press" onClick={() => setShown((n) => n + PAGE * 3)}>
+                  Meer tonen ({list.length - shown} over)
+                </button>
+              )}
             </section>
           )}
         </div>

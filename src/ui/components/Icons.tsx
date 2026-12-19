@@ -143,3 +143,17 @@ export function Marks({ n }: { n: number }) {
     </svg>
   );
 }
+
+export const Save = ({ size = 22 }: P) => (
+  <svg {...base(size)}>
+    <path d="M12 4v11M7 10l5 5 5-5" />
+    <path d="M5 19h14" />
+  </svg>
+);
+
+export const Share = ({ size = 22 }: P) => (
+  <svg {...base(size)}>
+    <path d="M12 3v12M8 7l4-4 4 4" />
+    <path d="M6 11H5v9h14v-9h-1" />
+  </svg>
+);

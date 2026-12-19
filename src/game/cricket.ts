@@ -64,9 +64,7 @@ export function replayCricket(config: CricketConfig, playerCount: number, events
     if (s.marks[p].some((m) => m < 3)) return false;
     const others = s.points.filter((_, i) => i !== p);
     if (others.length === 0) return true;
-    return config.variant === 'standard'
-      ? s.points[p] >= Math.max(...others)
-      : s.points[p] <= Math.min(...others);
+    return config.variant === 'standard' ? s.points[p] >= Math.max(...others) : s.points[p] <= Math.min(...others);
   };
 
   for (const e of events) {

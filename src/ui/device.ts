@@ -36,3 +36,16 @@ export function buzz(pattern: number | number[] = 8) {
     // Vibration is optional.
   }
 }
+
+/** iPhone or iPad, also an iPad that presents itself as a Mac. */
+export function isIos(): boolean {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+/** Opened from the Home Screen as an app, not in a browser tab. */
+export function isStandalone(): boolean {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}

@@ -80,6 +80,10 @@ export interface Prefs {
   shanghai: ShanghaiConfig;
   killer: Omit<KillerConfig, 'numbers'>;
   settings: Settings;
+  /** When the last back-up was made, to remind when it is long ago. */
+  lastBackup: number | null;
+  /** The tip to put the app on the Home Screen was closed. */
+  hideInstallTip: boolean;
 }
 
 export type BotPace = 'calm' | 'quick';
@@ -103,6 +107,8 @@ export const DEFAULT_PREFS: Prefs = {
   shanghai: { rounds: 7 },
   killer: { lives: 3 },
   settings: DEFAULT_SETTINGS,
+  lastBackup: null,
+  hideInstallTip: false,
 };
 
 const KEYS = { current: 'oche.current.v1', history: 'oche.history.v1', prefs: 'oche.prefs.v1' };
@@ -157,6 +163,8 @@ export function normalizePrefs(p: Partial<Prefs>): Prefs {
     shanghai: { ...DEFAULT_PREFS.shanghai, ...p.shanghai },
     killer: { lives: p.killer?.lives === 5 ? 5 : 3 },
     settings: loadSettings(p.settings),
+    lastBackup: typeof p.lastBackup === 'number' ? p.lastBackup : null,
+    hideInstallTip: p.hideInstallTip === true,
   };
 }
 

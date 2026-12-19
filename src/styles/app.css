@@ -3029,3 +3029,79 @@ button.visits__cell:active {
   font-weight: 600;
   color: var(--volt);
 }
+
+/* Home: a tip or reminder that needs a moment of attention, quieter than the play cards. */
+.notice {
+  width: 100%;
+  border-radius: 22px;
+  background: var(--grafiet);
+  box-shadow: inset 0 0 0 1px rgb(204 255 51 / 0.22);
+  padding: 14px 12px 14px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  color: var(--wit);
+}
+
+button.notice {
+  align-items: center;
+}
+
+.notice__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--staal);
+  color: var(--volt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.notice__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.notice__title {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.notice__sub {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--grijs);
+}
+
+.data-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.data-facts div {
+  border-radius: 14px;
+  background: var(--staal);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.data-facts dt {
+  font-size: 11px;
+  color: var(--grijs);
+}
+
+.data-facts dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 15px;
+}

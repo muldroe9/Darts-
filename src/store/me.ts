@@ -33,6 +33,17 @@ export interface MyX01 {
   won: boolean;
 }
 
+const statsCache = new WeakMap<X01Match, Map<number, X01Stats>>();
+
+/** One player's X01 numbers in a match, worked out once per match object. */
+export function playerX01(m: X01Match, player: number): X01Stats {
+  let byPlayer = statsCache.get(m);
+  if (!byPlayer) statsCache.set(m, (byPlayer = new Map()));
+  let st = byPlayer.get(player);
+  if (!st) byPlayer.set(player, (st = x01Stats(replay(m).history, player, m.config.outRule)));
+  return st;
+}
+
 /** The owner's X01 matches, newest first. */
 export function myX01(history: Match[], name: string): MyX01[] {
   const out: MyX01[] = [];
@@ -40,8 +51,7 @@ export function myX01(history: Match[], name: string): MyX01[] {
     if (m.mode !== 'x01') continue;
     const player = myIndex(m, name);
     if (player === null) continue;
-    const s = replay(m);
-    out.push({ match: m, player, stats: x01Stats(s.history, player, m.config.outRule), won: winnerOf(m) === player });
+    out.push({ match: m, player, stats: playerX01(m, player), won: winnerOf(m) === player });
   }
   return out;
 }

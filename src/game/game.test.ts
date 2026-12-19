@@ -5,7 +5,9 @@ import { x01Stats } from './stats';
 import { checkTurn, replayX01, type X01Config, type X01Turn } from './x01';
 
 const route = (n: number, rule: 'double' | 'master' | 'single' = 'double') =>
-  checkoutRoute(n, rule)?.map((d) => d.label).join(' ') ?? null;
+  checkoutRoute(n, rule)
+    ?.map((d) => d.label)
+    .join(' ') ?? null;
 
 describe('checkout routes', () => {
   it('finds the classic finishes', () => {
@@ -108,7 +110,11 @@ describe('X01', () => {
   });
 });
 
-const dart = (target: 0 | 15 | 16 | 17 | 18 | 19 | 20 | 25, mult: 1 | 2 | 3 = 1): CricketEvent => ({ kind: 'dart', target, mult });
+const dart = (target: 0 | 15 | 16 | 17 | 18 | 19 | 20 | 25, mult: 1 | 2 | 3 = 1): CricketEvent => ({
+  kind: 'dart',
+  target,
+  mult,
+});
 
 describe('Cricket', () => {
   it('marks, closes and scores on open numbers', () => {

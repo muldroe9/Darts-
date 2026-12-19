@@ -67,6 +67,12 @@ export function createMatch(mode: Mode, players: string[], config: AnyConfig, bo
   }
 }
 
+/**
+ * Replays are kept per match object. A match is never changed in place (every change makes a new object),
+ * so a kept replay is always right, and statistics over thousands of matches replay each one only once.
+ */
+const replays = new WeakMap<Match, unknown>();
+
 export function replay(m: X01Match): ReturnType<typeof replayX01>;
 export function replay(m: CricketMatch): ReturnType<typeof replayCricket>;
 export function replay(m: ClockMatch): ReturnType<typeof replayClock>;
@@ -74,6 +80,13 @@ export function replay(m: Bobs27Match): ReturnType<typeof replayBobs27>;
 export function replay(m: ShanghaiMatch): ReturnType<typeof replayShanghai>;
 export function replay(m: KillerMatch): ReturnType<typeof replayKiller>;
 export function replay(m: Match) {
+  if (replays.has(m)) return replays.get(m);
+  const r = replayOnce(m);
+  replays.set(m, r);
+  return r;
+}
+
+function replayOnce(m: Match) {
   const n = m.players.length;
   switch (m.mode) {
     case 'x01':

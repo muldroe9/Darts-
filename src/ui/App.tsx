@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { mergeHistory } from '../store/backup';
+import { askPersistent, loadHistory, saveHistory } from '../store/db';
 import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
 import { isGameMode, normalizePrefs, storage, type AnyConfig, type Match, type Mode, type Prefs } from '../store/storage';
 import { Sheet } from './components/Controls';
@@ -23,7 +24,10 @@ type View =
 export function App() {
   const [prefs, setPrefs] = useState<Prefs>(storage.loadPrefs);
   const [current, setCurrent] = useState<Match | null>(storage.loadCurrent);
-  const [history, setHistory] = useState<Match[]>(storage.loadHistory);
+  const [history, setHistory] = useState<Match[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  /** The history as last handed to the database, so a save writes only what changed. */
+  const saved = useRef<Match[]>([]);
   const [view, setViewNow] = useState<View>(() => (storage.loadCurrent() ? { name: 'match' } : { name: 'home' }));
 
   /** Change screen with a view transition where the browser has one. */
@@ -48,8 +52,30 @@ export function App() {
     storage.saveCurrent(current);
   }, [current]);
   useEffect(() => {
-    storage.saveHistory(history);
-  }, [history]);
+    let live = true;
+    loadHistory()
+      .catch(() => storage.loadHistory())
+      .then((list) => {
+        if (!live) return;
+        saved.current = list;
+        // A match finished while loading is newer than what was stored: it wins.
+        setHistory((h) => (h.length ? mergeHistory(h, list).history : list));
+        setLoaded(true);
+        if (list.length) void askPersistent();
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    const prev = saved.current;
+    saved.current = history;
+    saveHistory(prev, history).catch(() => {
+      // The database refused (full, or gone): keep the old way as a fallback for this session.
+      storage.saveHistory(history);
+    });
+  }, [history, loaded]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
@@ -74,6 +100,7 @@ export function App() {
   /** Every change to the match at the board passes here, so history stays in step with undo. */
   const update = useCallback((m: Match) => {
     const won = winnerOf(m) !== null;
+    if (won) void askPersistent();
     const next: Match = won ? { ...m, finishedAt: m.finishedAt ?? Date.now() } : { ...m, finishedAt: undefined };
     setCurrent(next);
     setHistory((h) => {
@@ -150,6 +177,7 @@ export function App() {
         current={current}
         onName={(name) => setPrefs((p) => ({ ...p, name }))}
         onSettings={(settings) => setPrefs((p) => ({ ...p, settings }))}
+        onBackedUp={() => setPrefs((p) => ({ ...p, lastBackup: Date.now() }))}
         onRestore={(incoming, saved) => {
           setHistory((h) => mergeHistory(h, incoming).history);
           // A new phone has no name or settings yet: take them from the back-up.
@@ -180,6 +208,7 @@ export function App() {
       onVsBot={() => setView({ name: 'setup', mode: 'x01', vsBot: true })}
       onStats={() => goTab('stats')}
       onProfile={() => goTab('profile')}
+      onHideInstallTip={() => setPrefs((p) => ({ ...p, hideInstallTip: true }))}
     />
   );
 

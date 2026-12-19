@@ -25,7 +25,9 @@ Een installeerbare web-app (PWA) in de Arena-huisstijl: zwart, één felle kleur
 - **Terugdraaien**: elke beurt of pijl, ook na de winnende.
 - **Uitslag**: vanuit jouw kant (Gewonnen of Verloren, jouw kolom gemarkeerd). Gemiddelde, eerste 9, uitgooipercentage, hoogste finish, beste leg, 180's, en een overzicht per leg. Met Revanche start je dezelfde wedstrijd opnieuw, met een andere beginner.
 - **Start, Statistiek en Profiel**: een tabbalk onderin. Op Start zie je je eigen gemiddelde en kies je samen spelen of tegen de bot. Statistiek toont je cijfers per spel (X01, Cricket of Oefenen) en periode (alles, 30 of 7 dagen): gemiddelde, eerste 9, uitgooi, scoreverdeling per leg, je finishes per bereik en welke je het vaakst uitgooit, marks per ronde, een grafiek per wedstrijd en je wedstrijden met winst of verlies. Bij Oefenen per spel je beste en gemiddelde resultaat en je raakpercentage. In Profiel zet je je naam, zodat de app weet welke speler jij bent.
-- **Bewaren**: alles blijft op het toestel staan, er is geen account en geen server. Een lopende wedstrijd overleeft het sluiten van de app. Raakt het geheugen vol, dan vallen alleen de oudste wedstrijden weg.
+- **Bewaren**: alles blijft op het toestel staan, er is geen account en geen server. Wedstrijden staan in IndexedDB, de database van de browser, zonder maximum: 20.000 wedstrijden nemen zo'n 7 MB in. De app vraagt de browser de gegevens blijvend te bewaren. Een lopende wedstrijd overleeft het sluiten van de app. Wedstrijden uit een oudere versie (in localStorage) verhuizen vanzelf mee.
+  - Op een iPhone in Safari wijst Start erop de app op het beginscherm te zetten: Safari wist de gegevens van een website die je zeven dagen niet opent, een app op het beginscherm niet.
+  - Vanaf tien wedstrijden herinnert Start je aan een back-up als je er nog geen hebt of de laatste ouder is dan dertig dagen.
 - **Je gegevens** (in Profiel): maak een back-up als JSON-bestand (via het deelmenu naar Bestanden, mail of een cloudmap) en zet die op een ander toestel terug; wedstrijden die er al staan worden niet dubbel toegevoegd. Of exporteer alles als CSV voor Excel of Numbers, één regel per speler per wedstrijd.
 - **Tijdens het spelen**: het scherm blijft aan en je voelt een korte tik bij elke invoer.
 - **Toetsenbord**: werkt ook. Cijfers, Enter, Backspace, B voor bust en U om terug te draaien.
@@ -52,6 +54,6 @@ node scripts/icons.mjs   # app-iconen opnieuw maken uit public/icon.svg (Playwri
   - `stats.ts`: cijfers.
   - `board.ts` en `bot.ts`: het dartbord, het werpmodel en hoe de bot mikt. De niveaus zijn geijkt met simulaties van 501-legs.
   - Een wedstrijd is een lijst beurten of pijlen. De stand wordt daar telkens opnieuw uit berekend, dus terugdraaien is gewoon het laatste item weghalen.
-- `src/store/`: opslag in localStorage, hulpfuncties per wedstrijd, en `backup.ts` voor back-up, terugzetten en CSV.
+- `src/store/`: opslag (`db.ts` voor de wedstrijden in IndexedDB, localStorage voor instellingen en de lopende wedstrijd), hulpfuncties per wedstrijd, en `backup.ts` voor back-up, terugzetten en CSV. Uitkomsten per wedstrijd worden onthouden, zodat statistiek over duizenden wedstrijden snel blijft.
 - `src/ui/`: schermen (Home, Instellen, X01, Cricket, de vier spellen in `Games.tsx`, Uitslag, Statistiek, Profiel) en onderdelen.
 - `src/styles/app.css`: de huisstijl als CSS-variabelen.

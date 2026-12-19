@@ -106,8 +106,8 @@ export function ClockArt({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 80 80" aria-hidden>
       <g strokeLinecap="round">
-        {ticks.map((t, i) => (
-          <line key={i} {...t} stroke="currentColor" strokeWidth={t.on ? 5 : 3} opacity={t.on ? 1 : 0.5} />
+        {ticks.map(({ on, ...xy }, i) => (
+          <line key={i} {...xy} stroke="currentColor" strokeWidth={on ? 5 : 3} opacity={on ? 1 : 0.5} />
         ))}
       </g>
       <circle cx="40" cy="40" r="7" fill="currentColor" />

@@ -6,7 +6,8 @@ import { greeting, initials, myX01, totals } from '../../store/me';
 import type { Match, Mode, Prefs } from '../../store/storage';
 import { AimArt, BoardArt, BotArt, ClockArt, MarksArt, ScoreArt, TriArt } from '../components/Art';
 import { Sheet } from '../components/Controls';
-import { Arrow, Chart, Logo, Person, Play } from '../components/Icons';
+import { Arrow, Chart, Close, Logo, Person, Play, Save, Share } from '../components/Icons';
+import { isIos, isStandalone } from '../device';
 
 export function Home(props: {
   prefs: Prefs;
@@ -19,6 +20,7 @@ export function Home(props: {
   onVsBot: () => void;
   onStats: () => void;
   onProfile: () => void;
+  onHideInstallTip: () => void;
 }) {
   const { prefs, current, history } = props;
   const [confirmStop, setConfirmStop] = useState(false);
@@ -32,6 +34,12 @@ export function Home(props: {
     const scored = recent.reduce((n, r) => n + (r.stats.average * r.stats.darts) / 3, 0);
     return darts ? (scored / darts) * 3 : null;
   }, [history, prefs.name]);
+
+  // Safari clears the data of a site left unopened for 7 days; a Home Screen app keeps it.
+  const installTip = !prefs.hideInstallTip && isIos() && !isStandalone();
+  const backupDays = prefs.lastBackup === null ? null : Math.floor((Date.now() - prefs.lastBackup) / 86_400_000);
+  // One notice at a time: the Home Screen tip first, it keeps the data safe from then on.
+  const backupDue = !installTip && history.length >= 10 && (backupDays === null || backupDays >= 30);
 
   const x = prefs.x01;
   const quickWho = prefs.players.join(' tegen ');
@@ -73,6 +81,41 @@ export function Home(props: {
             )}
           </span>
         </section>
+
+        {installTip && (
+          <section className="notice" aria-labelledby="install-h">
+            <span className="notice__icon">
+              <Share />
+            </span>
+            <span className="notice__text">
+              <span className="notice__title" id="install-h">
+                Zet OCHE op je beginscherm
+              </span>
+              <span className="notice__sub">
+                Tik op Delen en dan Zet op beginscherm. Anders wist Safari je wedstrijden als je OCHE een week niet opent.
+              </span>
+            </span>
+            <button type="button" className="icon-btn press" aria-label="Tip sluiten" onClick={props.onHideInstallTip}>
+              <Close size={16} />
+            </button>
+          </section>
+        )}
+
+        {backupDue && (
+          <button type="button" className="notice press" onClick={props.onProfile}>
+            <span className="notice__icon">
+              <Save />
+            </span>
+            <span className="notice__text">
+              <span className="notice__title">Tijd voor een back-up</span>
+              <span className="notice__sub">
+                {history.length} wedstrijden staan alleen op deze telefoon.{' '}
+                {backupDays === null ? 'Je hebt nog geen back-up.' : `Je laatste back-up is ${backupDays} dagen oud.`}
+              </span>
+            </span>
+            <Arrow size={18} />
+          </button>
+        )}
 
         {live && (
           <section className="section" aria-label="Lopende wedstrijd">
