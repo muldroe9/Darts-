@@ -83,7 +83,11 @@ export function CricketScreen(props: {
     const fast = props.settings.botPace === 'quick';
     const wait = state.dartsThisTurn.length ? (fast ? 320 : 700) : msg ? (fast ? 1000 : 1800) : fast ? 450 : 1000;
     const t = window.setTimeout(
-      () => push(botCricketDart(state, p, config.variant, sigmaFor(level), rngFor(match.id, match.events.length)), true),
+      () =>
+        push(
+          botCricketDart(state, p, config.variant, sigmaFor(level), rngFor(match.id, match.events.length), persona(level).style),
+          true,
+        ),
       wait,
     );
     return () => window.clearTimeout(t);

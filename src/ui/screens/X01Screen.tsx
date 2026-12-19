@@ -128,7 +128,14 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
   // The bot throws its visit dart by dart, then enters it like a person would.
   useEffect(() => {
     if (!botTurn || level === null) return;
-    const visit = botX01Visit(remaining, state.opened[p], config, sigmaFor(level), rngFor(match.id, match.turns.length));
+    const visit = botX01Visit(
+      remaining,
+      state.opened[p],
+      config,
+      sigmaFor(level),
+      rngFor(match.id, match.turns.length),
+      persona(level).style,
+    );
     const last = state.history[state.history.length - 1];
     const newLeg = !last || last.leg !== state.leg;
     const wait = newLeg && state.history.length ? (fast ? 1200 : 2200) : fast ? 350 : 900;

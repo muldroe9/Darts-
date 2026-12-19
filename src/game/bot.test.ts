@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aimPoint, hitAt, seeded, throwAt } from './board';
-import { BOT_LEVELS, botCricketDart, botX01Visit, cricketAim, sigmaFor, x01Aim } from './bot';
+import { BOT_LEVELS, botCricketDart, botX01Visit, cricketAim, persona, sigmaFor, x01Aim } from './bot';
 import { replayCricket } from './cricket';
 import { replayX01, type X01Config } from './x01';
 
@@ -82,6 +82,58 @@ describe('bot X01', () => {
       }
       const avg = (scored / darts) * 3;
       expect(Math.abs(avg - lvl.average)).toBeLessThan(lvl.average * 0.08);
+    }
+  });
+});
+
+describe('bots with a style of their own', () => {
+  const nico = persona(3).style;
+  const daan = persona(6).style;
+
+  it('Negentien-Nico scores on the 19 but still checks out by the book', () => {
+    expect(x01Aim(501, 3, 'double', nico)).toBe('T19');
+    expect(x01Aim(100, 3, 'double', nico)).toBe('T20');
+    const s = replayCricket({ variant: 'standard', legsToWin: 1 }, 2, []);
+    expect(cricketAim(s, 0, 'standard', nico?.cricket)).toBe('T19');
+  });
+
+  it('Daan goes out on double 16 whenever the darts in hand allow it', () => {
+    expect(x01Aim(40, 3, 'double', daan)).toBe('8');
+    expect(x01Aim(32, 1, 'double', daan)).toBe('D16');
+    expect(x01Aim(64, 3, 'double', daan)).toBe('D16');
+    // One dart at 40: no time for the detour.
+    expect(x01Aim(40, 1, 'double', daan)).toBe('D20');
+    // A missed D16 leaves 16, and the halving goes on.
+    expect(x01Aim(16, 3, 'double', daan)).toBe('D8');
+    // Single out has no double to love.
+    expect(x01Aim(40, 3, 'single', daan)).toBe(x01Aim(40, 3, 'single'));
+  });
+
+  it('a perfect Daan takes 40 as 8 and D16', () => {
+    const v = botX01Visit(40, true, { inRule: 'straight', outRule: 'double' }, 0, seeded(2), daan);
+    expect(v.hits.map((h) => h.label)).toEqual(['8', 'D16']);
+    expect(v.finished).toBe(true);
+  });
+
+  it('their style keeps them at their level', () => {
+    const rules = { inRule: 'straight' as const, outRule: 'double' as const };
+    for (const level of [3, 6]) {
+      const rng = seeded(level * 13);
+      let scored = 0;
+      let darts = 0;
+      for (let leg = 0; leg < 300; leg++) {
+        let rem = 501;
+        while (rem > 0) {
+          const v = botX01Visit(rem, true, rules, sigmaFor(level), rng, persona(level).style);
+          darts += v.darts;
+          if (!v.bust) {
+            rem -= v.score;
+            scored += v.score;
+          }
+        }
+      }
+      const avg = (scored / darts) * 3;
+      expect(Math.abs(avg - BOT_LEVELS[level - 1].average)).toBeLessThan(BOT_LEVELS[level - 1].average * 0.08);
     }
   });
 });

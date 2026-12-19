@@ -14,7 +14,7 @@ export const BOT_LEVELS = [
   { level: 3, average: 40, sigma: 19.9, mpr: 2.15 },
   { level: 4, average: 50, sigma: 16.0, mpr: 2.65 },
   { level: 5, average: 60, sigma: 13.15, mpr: 3.25 },
-  { level: 6, average: 70, sigma: 11.05, mpr: 3.75 },
+  { level: 6, average: 70, sigma: 10.85, mpr: 3.75 },
   { level: 7, average: 80, sigma: 9.35, mpr: 4.25 },
   { level: 8, average: 90, sigma: 7.75, mpr: 4.8 },
   { level: 9, average: 100, sigma: 6.4, mpr: 5.3 },
@@ -33,6 +33,17 @@ export interface Persona {
   onWin?: string;
   /** The last four steps of the ladder are the top players. */
   top: boolean;
+  /** How they really throw, when it differs from the textbook. */
+  style?: BotStyle;
+}
+
+export interface BotStyle {
+  /** Where to score when no finish is on: 'T19' instead of the usual 'T20'. */
+  score?: string;
+  /** The double to finish on whenever the darts in hand allow it: 'D16'. */
+  double?: string;
+  /** Cricket numbers in the order they get closed. */
+  cricket?: Target[];
 }
 
 /**
@@ -63,6 +74,7 @@ export const PERSONAS: Persona[] = [
     on180: 'Op de 20 nog wel!',
     onWin: 'Ik zei het toch: de 19.',
     top: false,
+    style: { score: 'T19', cricket: [19, 20, 18, 17, 16, 15, 25] },
   },
   {
     name: 'Carla',
@@ -87,6 +99,7 @@ export const PERSONAS: Persona[] = [
     on180: 'Nu nog naar de 32.',
     onWin: 'Via de 16, zoals altijd.',
     top: false,
+    style: { double: 'D16' },
   },
   {
     name: 'Van Barneveld',
@@ -157,13 +170,16 @@ function finishes(hit: Hit, rule: OutRule): boolean {
 }
 
 /** Where to aim with `dartsLeft` darts in hand. */
-export function x01Aim(remaining: number, dartsLeft: number, rule: OutRule): string {
+export function x01Aim(remaining: number, dartsLeft: number, rule: OutRule, style: BotStyle = {}): string {
+  // A favourite double wins over a shorter route, as long as the darts in hand reach it.
+  const fav = style.double && rule !== 'single' ? checkoutRoute(remaining, rule, dartsLeft, style.double) : null;
+  if (fav) return fav[0].label;
   const now = checkoutRoute(remaining, rule, dartsLeft);
   if (now) return now[0].label;
   // Not out this visit: set up the route a full visit would take.
   const later = checkoutRoute(remaining, rule, 3);
   if (later) return later[0].label;
-  return 'T20';
+  return style.score ?? 'T20';
 }
 
 export function botX01Visit(
@@ -172,6 +188,7 @@ export function botX01Visit(
   rules: { inRule: InRule; outRule: OutRule },
   sigma: number,
   rng: Rng = Math.random,
+  style: BotStyle = {},
 ): BotVisit {
   const hits: Hit[] = [];
   let rem = remaining;
@@ -191,7 +208,7 @@ export function botX01Visit(
       continue;
     }
     if (rules.outRule !== 'single' && checkoutRoute(rem, rules.outRule, 1)) dbl++;
-    const hit = throwAt(x01Aim(rem, 3 - d, rules.outRule), sigma, rng);
+    const hit = throwAt(x01Aim(rem, 3 - d, rules.outRule, style), sigma, rng);
     hits.push(hit);
     const after = rem - hit.value;
     const bust = after < 0 || (after === 1 && rules.outRule !== 'single') || (after === 0 && !finishes(hit, rules.outRule));
@@ -213,19 +230,20 @@ function aimLabel(t: Target): string {
  * Close the highest number still open, but score first when behind on a
  * number that is closed for the bot and still open for someone else.
  */
-export function cricketAim(state: CricketState, me: number, variant: CricketVariant): string {
+export function cricketAim(state: CricketState, me: number, variant: CricketVariant, order: readonly Target[] = TARGETS): string {
   const mine = state.marks[me];
   const others = state.marks.map((_, i) => i).filter((i) => i !== me);
   const othersPts = others.map((i) => state.points[i]);
-  const scoreable = TARGETS.filter((_, ti) => mine[ti] >= 3 && others.some((i) => state.marks[i][ti] < 3));
+  const at = (t: Target) => TARGETS.indexOf(t);
+  const scoreable = order.filter((t) => mine[at(t)] >= 3 && others.some((i) => state.marks[i][at(t)] < 3));
 
   const wantPoints =
     variant === 'standard' ? state.points[me] <= Math.max(...othersPts) : state.points[me] >= Math.min(...othersPts);
   // In standard cricket points only help when behind; close first otherwise.
-  const open = TARGETS.filter((_, ti) => mine[ti] < 3);
+  const open = order.filter((t) => mine[at(t)] < 3);
   if (scoreable.length && (wantPoints || open.length === 0)) return aimLabel(scoreable[0]);
   if (open.length) return aimLabel(open[0]);
-  return 'T20';
+  return aimLabel(order[0]);
 }
 
 export function hitToCricket(hit: Hit): CricketEvent {
@@ -240,6 +258,7 @@ export function botCricketDart(
   variant: CricketVariant,
   sigma: number,
   rng: Rng = Math.random,
+  style: BotStyle = {},
 ): CricketEvent {
-  return hitToCricket(throwAt(cricketAim(state, me, variant), sigma, rng));
+  return hitToCricket(throwAt(cricketAim(state, me, variant, style.cricket), sigma, rng));
 }

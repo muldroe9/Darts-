@@ -70,15 +70,16 @@ export function maxCheckout(rule: OutRule): number {
 
 /**
  * The best route to finish `remaining` with at most `darts` darts,
- * or null when it cannot be done.
+ * or null when it cannot be done. With `on`, only routes that end on that
+ * finishing bed ("D16") count.
  */
-export function checkoutRoute(remaining: number, rule: OutRule = 'double', darts = 3): Dart[] | null {
+export function checkoutRoute(remaining: number, rule: OutRule = 'double', darts = 3, on?: string): Dart[] | null {
   if (remaining < 1 || remaining > maxCheckout(rule) || darts < 1) return null;
-  const key = `${rule}:${remaining}:${darts}`;
+  const key = `${rule}:${remaining}:${darts}:${on ?? ''}`;
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
 
-  const finishers = FINISHERS[rule];
+  const finishers = on ? FINISHERS[rule].filter((f) => f.label === on) : FINISHERS[rule];
   let best: Weighted[] | null = null;
   let bestCost = Infinity;
 
