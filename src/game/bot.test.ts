@@ -115,9 +115,36 @@ describe('bots with a style of their own', () => {
     expect(v.finished).toBe(true);
   });
 
+  it('Double Trouble gets to a finish fast, then misses the double', () => {
+    const rules = { inRule: 'straight' as const, outRule: 'double' as const };
+    const legs = (style: ReturnType<typeof persona>['style']) => {
+      const rng = seeded(21);
+      let toFinish = 0;
+      let dbl = 0;
+      for (let leg = 0; leg < 300; leg++) {
+        let rem = 501;
+        let darts = 0;
+        let reached = 0;
+        while (rem > 0) {
+          const v = botX01Visit(rem, true, rules, sigmaFor(1), rng, style);
+          darts += v.darts;
+          dbl += v.dbl ?? 0;
+          if (!v.bust) rem -= v.score;
+          if (!reached && rem <= 40) reached = darts;
+        }
+        toFinish += reached || darts;
+      }
+      return { toFinish, checkout: 300 / dbl };
+    };
+    const trouble = legs(persona(1).style);
+    const plain = legs(undefined);
+    expect(trouble.toFinish).toBeLessThan(plain.toFinish * 0.8);
+    expect(trouble.checkout).toBeLessThan(plain.checkout);
+  });
+
   it('their style keeps them at their level', () => {
     const rules = { inRule: 'straight' as const, outRule: 'double' as const };
-    for (const level of [3, 6]) {
+    for (const level of [1, 3, 6]) {
       const rng = seeded(level * 13);
       let scored = 0;
       let darts = 0;

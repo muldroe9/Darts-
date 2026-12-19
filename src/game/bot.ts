@@ -44,20 +44,27 @@ export interface BotStyle {
   double?: string;
   /** Cricket numbers in the order they get closed. */
   cricket?: Target[];
+  /** Throwing error in mm for X01 instead of the level's: one for scoring, one for darts at a finishing double. */
+  sigma?: { score: number; double: number };
 }
 
 /**
  * Ten opponents, a ladder from the canteen to the stage: six made-up club players, then four real top players
  * (the owner's choice, for their own use). The real players say nothing: no invented quotes in their name.
  */
+/** Double Trouble scores like a level 3 but goes to pieces on the double; together they average about 20. */
+const SCORE_SIGMA = 19.9;
+const DOUBLE_SIGMA = 44;
+
 export const PERSONAS: Persona[] = [
   {
-    name: 'Joop',
-    full: 'Joop van het bedrijfsuitje',
-    line: 'Gooit één keer per jaar, op het personeelsfeest. Raakt meestal het bord.',
-    on180: 'Mag ik die foto hebben?',
-    onWin: 'Volgend jaar weer!',
+    name: 'Double Trouble',
+    full: 'Double Trouble',
+    line: 'Staat zo op een finish, en dan begint het gedoe: dubbel mis, dubbel mis, dubbel mis.',
+    on180: 'Nu nog een dubbel.',
+    onWin: 'Eindelijk die dubbel!',
     top: false,
+    style: { sigma: { score: SCORE_SIGMA, double: DOUBLE_SIGMA } },
   },
   {
     name: 'Mr. 26',
@@ -207,8 +214,10 @@ export function botX01Visit(
       score += hit.value;
       continue;
     }
-    if (rules.outRule !== 'single' && checkoutRoute(rem, rules.outRule, 1)) dbl++;
-    const hit = throwAt(x01Aim(rem, 3 - d, rules.outRule, style), sigma, rng);
+    const atDouble = rules.outRule !== 'single' && checkoutRoute(rem, rules.outRule, 1) !== null;
+    if (atDouble) dbl++;
+    const own = style.sigma ? (atDouble ? style.sigma.double : style.sigma.score) : sigma;
+    const hit = throwAt(x01Aim(rem, 3 - d, rules.outRule, style), own, rng);
     hits.push(hit);
     const after = rem - hit.value;
     const bust = after < 0 || (after === 1 && rules.outRule !== 'single') || (after === 0 && !finishes(hit, rules.outRule));
