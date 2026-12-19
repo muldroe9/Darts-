@@ -145,3 +145,48 @@ describe('Cricket', () => {
     expect(s.winner).toBe(0);
   });
 });
+
+describe('darts at the double, from what was scored', () => {
+  it('only counts darts that could have gone at a double', async () => {
+    const { doubleChancesIn } = await import('./checkout');
+    // From 120, scoring 40 never leaves a finish.
+    expect(doubleChancesIn(120, 40, 3, 'double', false)).toBe(0);
+    // From 120, T20 and 20 leave 40: one dart at D20.
+    expect(doubleChancesIn(120, 80, 3, 'double', false)).toBe(1);
+    // From 100, T20 leaves 40: two darts at the double.
+    expect(doubleChancesIn(100, 60, 3, 'double', false)).toBe(2);
+    expect(doubleChancesIn(100, 0, 3, 'double', false)).toBe(0);
+    // On 40 every dart is at a double, also when the score drops to 20 and 10.
+    expect(doubleChancesIn(40, 30, 3, 'double', false)).toBe(3);
+    // Finishing 100 in two darts: T20 then D20, one dart at the double.
+    expect(doubleChancesIn(100, 100, 2, 'double', true)).toBe(1);
+    // Finishing 40 with the third dart: all three could have gone at the double.
+    expect(doubleChancesIn(40, 40, 3, 'double', true)).toBe(3);
+    // Finishing 170 takes T20 T20 BULL: only the last dart.
+    expect(doubleChancesIn(170, 170, 3, 'double', true)).toBe(1);
+    // Single out has no double.
+    expect(doubleChancesIn(40, 30, 3, 'single', false)).toBe(0);
+  });
+});
+
+describe('the route after a chosen first dart', () => {
+  it('works out the rest of the route', async () => {
+    const { routeAfter } = await import('./checkout');
+    const d = (label: string, value: number) => ({ label, value });
+    // 100: a single 20 instead of T20 leaves 80, T20 D10.
+    expect(routeAfter(100, 'double', d('20', 20)).darts.map((x) => x.label)).toEqual(['20', 'T20', 'D10']);
+    // 100 starting on T19 leaves 43: 11 then D16.
+    expect(routeAfter(100, 'double', d('T19', 57)).darts.map((x) => x.label)).toEqual(['T19', '11', 'D16']);
+    // A miss keeps the whole route for two darts.
+    expect(routeAfter(100, 'double', d('Mis', 0)).darts.map((x) => x.label)).toEqual(['Mis', 'T20', 'D20']);
+    // 40 on D20 is out at once; 40 on 20 leaves D10.
+    expect(routeAfter(40, 'double', d('D20', 40)).outcome).toBe('out');
+    expect(routeAfter(40, 'double', d('20', 20)).darts.map((x) => x.label)).toEqual(['20', 'D10']);
+    // Too much, one left, or zero on a single is bust.
+    expect(routeAfter(40, 'double', d('T20', 60)).outcome).toBe('bust');
+    expect(routeAfter(41, 'double', d('D20', 40)).outcome).toBe('bust');
+    expect(routeAfter(40, 'double', d('T13', 39)).outcome).toBe('bust');
+    // 170 after a single 20: 150 is not out in two.
+    expect(routeAfter(170, 'double', d('20', 20)).outcome).toBe('none');
+  });
+});

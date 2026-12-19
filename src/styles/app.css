@@ -3485,3 +3485,55 @@ button.notice {
 .db__cross-dot {
   fill: var(--volt);
 }
+
+/* ---------- Checkout route: the first dart can be set ---------- */
+
+.slot--pick {
+  position: relative;
+  font-family: var(--display);
+  font-stretch: 125%;
+}
+
+/* A small chevron: this dart opens a picker. */
+.slot--pick::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  bottom: 9px;
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid var(--grijs);
+  border-bottom: 1.5px solid var(--grijs);
+  transform: rotate(45deg);
+}
+
+.slot--set {
+  box-shadow: inset 0 0 0 1.5px var(--wit);
+}
+
+.route__bust {
+  color: var(--bust);
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.picker__key {
+  height: 46px;
+  border-radius: 14px;
+  background: var(--staal);
+  font-size: 16px;
+}
+
+.picker__key:active {
+  background: var(--lijn);
+}
+
+.picker__key--wide {
+  grid-column: span 3;
+  font-family: var(--text);
+  font-weight: 600;
+}

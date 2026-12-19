@@ -144,3 +144,69 @@ export function doubleChances(remaining: number, rule: OutRule = 'double'): numb
   const d = minDartsToFinish(remaining, rule);
   return d === null ? 0 : 4 - d;
 }
+
+/** Every score one dart can make, a miss included. */
+const ONE_DART = [
+  ...new Set([0, 25, 50, ...Array.from({ length: 20 }, (_, i) => [i + 1, 2 * (i + 1), 3 * (i + 1)]).flat()]),
+].sort((a, b) => a - b);
+
+const visitCache = new Map<string, number>();
+
+/**
+ * The most darts that can have gone at a finishing double in a visit that starts on `start`, scores `score`
+ * with `darts` darts, and finishes or not. A dart counts when the score left before it could be finished with
+ * that one dart. From 120, scoring 40 never leaves a finish on, so that is 0; from 100, scoring 60 can be T20
+ * and two misses at D20, so 2.
+ */
+export function doubleChancesIn(start: number, score: number, darts: number, rule: OutRule, finished: boolean): number {
+  if (rule === 'single') return 0;
+  const key = `${rule}:${start}:${score}:${darts}:${finished ? 1 : 0}`;
+  const kept = visitCache.get(key);
+  if (kept !== undefined) return kept;
+  const onDouble = (rem: number) => checkoutRoute(rem, rule, 1) !== null;
+  let best = 0;
+  const go = (i: number, rem: number, scored: number, k: number) => {
+    const at = onDouble(rem) ? 1 : 0;
+    if (finished && i === darts - 1) {
+      // The last dart is the finishing one, so the score left is a one-dart finish.
+      if (at) best = Math.max(best, k + 1);
+      return;
+    }
+    if (i === darts) {
+      if (scored === score) best = Math.max(best, k);
+      return;
+    }
+    for (const v of ONE_DART) {
+      if (scored + v > score) break;
+      // Before the end of the visit the score left stays playable: not finished, not bust.
+      if (rem - v < 2) break;
+      go(i + 1, rem - v, scored + v, k + at);
+    }
+  };
+  if (darts >= 1 && (!finished || score === start)) go(0, start, 0, 0);
+  visitCache.set(key, best);
+  return best;
+}
+
+export interface RoutePlan {
+  darts: Dart[];
+  /** 'out' when the darts finish, 'bust' when the first dart busts, 'none' when no finish is left. */
+  outcome: 'out' | 'bust' | 'none';
+}
+
+/** Can a dart with this label finish a leg under the rule? */
+export function isFinisher(dart: Dart, rule: OutRule): boolean {
+  if (dart.value === 0) return false;
+  if (rule === 'single') return true;
+  if (dart.label === 'BULL' || dart.label.startsWith('D')) return true;
+  return rule === 'master' && dart.label.startsWith('T');
+}
+
+/** The route when the first dart is (or will be) `first`: the rest is worked out for the darts after it. */
+export function routeAfter(remaining: number, rule: OutRule, first: Dart, darts = 3): RoutePlan {
+  const left = remaining - first.value;
+  if (left === 0) return { darts: [first], outcome: isFinisher(first, rule) ? 'out' : 'bust' };
+  if (left < 0 || (left === 1 && rule !== 'single')) return { darts: [first], outcome: 'bust' };
+  const rest = checkoutRoute(left, rule, darts - 1);
+  return rest ? { darts: [first, ...rest], outcome: 'out' } : { darts: [first], outcome: 'none' };
+}

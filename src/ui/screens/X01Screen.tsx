@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { rngFor, type Hit } from '../../game/board';
 import { botX01Visit, persona, sigmaFor } from '../../game/bot';
-import { checkoutRoute, doubleChances } from '../../game/checkout';
+import { checkoutRoute, doubleChances, doubleChancesIn, routeAfter, type Dart, type RoutePlan } from '../../game/checkout';
 import { fmt2, x01Stats } from '../../game/stats';
 import { checkTurn, editTurn, onFinish, replayX01, type X01Turn } from '../../game/x01';
 import { botLevel, isBot } from '../../store/match';
 import type { Settings, X01Match } from '../../store/storage';
 import { Sheet } from '../components/Controls';
+import { DartPicker } from '../components/DartPicker';
 import { Close, List, Undo } from '../components/Icons';
 import { Count, LegDots, Moment, type MomentData } from '../components/Live';
 import { buzz, useWakeLock } from '../device';
@@ -58,6 +59,9 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
   const [editing, setEditing] = useState<{ index: number; value: string; error?: string } | null>(null);
   const [botHits, setBotHits] = useState<Hit[]>([]);
   const [moment, setMoment] = useState<MomentData | null>(null);
+  /** A first dart the player set on the checkout route, for the visit it was set in. */
+  const [first, setFirst] = useState<{ at: number; dart: Dart } | null>(null);
+  const [picking, setPicking] = useState(false);
   const [bustRow, setBustRow] = useState<{ player: number; id: number } | null>(null);
   const clearMoment = useCallback(() => setMoment(null), []);
 
@@ -166,8 +170,8 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
       buzz([40, 40, 40]);
       return;
     }
-    // Darts at the double only count where a finish was on and the player wants the question.
-    const most = state.opened[p] ? doubleChances(remaining, config.outRule) : 0;
+    // Darts at the double are only asked when the score thrown can have left a finish on.
+    const most = state.opened[p] ? doubleChancesIn(remaining, score, 3, config.outRule, c.finishes) : 0;
     const base = { score, darts: 3, most, before: remaining };
     if (c.finishes) {
       if (c.minDarts < 3) setAsk({ ...base, step: 'darts', finish: true, min: c.minDarts });
@@ -181,8 +185,9 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
 
   /** After the darts for a finish are known: ask about the double only when there is a real choice. */
   const afterDarts = (a: Ask, darts: number) => {
-    const next: Ask = { ...a, step: 'dbl', darts };
-    if (a.most === 0) {
+    const most = a.most && doubleChancesIn(a.before, a.score, darts, config.outRule, true);
+    const next: Ask = { ...a, step: 'dbl', darts, most };
+    if (most === 0) {
       setAsk(null);
       enter(a.score, darts);
       return;
@@ -282,6 +287,13 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
   };
 
   const route = !over && state.opened[p] && onFinish(config, remaining) ? checkoutRoute(remaining, config.outRule) : null;
+  const ownFirst = first && first.at === match.turns.length ? first.dart : null;
+  const plan: RoutePlan | null = route
+    ? ownFirst
+      ? routeAfter(remaining, config.outRule, ownFirst)
+      : { darts: route, outcome: 'out' }
+    : null;
+  const canPick = plan !== null && !botTurn;
   const typed = input === '' ? null : parseInt(input, 10);
   const botTotal = botHits.reduce((n, h) => n + h.value, 0);
 
@@ -387,12 +399,27 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
               </button>
             )}
           </div>
-        ) : route ? (
-          <div className="route" aria-label={`Uitgooi: ${route.map((d) => d.label).join(' ')}`}>
-            <span className="label">Uitgooi</span>
+        ) : plan ? (
+          <div className="route" aria-label={`Uitgooi: ${plan.darts.map((d) => d.label).join(' ')}`}>
+            <span className={`label${plan.outcome === 'bust' ? ' route__bust' : ''}`}>
+              {plan.outcome === 'bust' ? 'Bust' : plan.outcome === 'none' ? 'Niet uit' : 'Uitgooi'}
+            </span>
             {[0, 1, 2].map((i) => {
-              const d = route[i];
-              const cls = !d ? 'slot--empty' : i === route.length - 1 ? 'slot--finish' : '';
+              const d = plan.darts[i];
+              const last = plan.outcome === 'out' && i === plan.darts.length - 1;
+              const cls = !d ? 'slot--empty' : last ? 'slot--finish' : '';
+              if (i === 0 && canPick)
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    className={`slot slot--pick x press ${cls}${ownFirst ? ' slot--set' : ''}`}
+                    aria-label={`Eerste pijl: ${d.label}. Aanpassen`}
+                    onClick={() => setPicking(true)}
+                  >
+                    {d.label}
+                  </button>
+                );
               return (
                 <span key={i} className={`slot x ${cls}`} aria-hidden>
                   {d?.label ?? ''}
@@ -470,6 +497,26 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
 
       <Moment m={moment} onDone={clearMoment} />
 
+      {picking && (
+        <DartPicker
+          title="Eerste pijl"
+          text="Kies wat je eerste pijl is of wordt. De rest van de route past zich aan."
+          onPick={(dart) => {
+            setFirst({ at: match.turns.length, dart });
+            setPicking(false);
+            buzz();
+          }}
+          onReset={
+            ownFirst
+              ? () => {
+                  setFirst(null);
+                  setPicking(false);
+                }
+              : undefined
+          }
+          onClose={() => setPicking(false)}
+        />
+      )}
       {ask && (
         <Sheet
           title={
