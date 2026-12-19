@@ -126,7 +126,7 @@ describe('bots with a style of their own', () => {
         let darts = 0;
         let reached = 0;
         while (rem > 0) {
-          const v = botX01Visit(rem, true, rules, sigmaFor(1), rng, style);
+          const v = botX01Visit(rem, true, rules, sigmaFor(2), rng, style);
           darts += v.darts;
           dbl += v.dbl ?? 0;
           if (!v.bust) rem -= v.score;
@@ -136,7 +136,7 @@ describe('bots with a style of their own', () => {
       }
       return { toFinish, checkout: 300 / dbl };
     };
-    const trouble = legs(persona(1).style);
+    const trouble = legs(persona(2).style);
     const plain = legs(undefined);
     expect(trouble.toFinish).toBeLessThan(plain.toFinish * 0.8);
     expect(trouble.checkout).toBeLessThan(plain.checkout);
@@ -144,7 +144,7 @@ describe('bots with a style of their own', () => {
 
   it('their style keeps them at their level', () => {
     const rules = { inRule: 'straight' as const, outRule: 'double' as const };
-    for (const level of [1, 3, 6]) {
+    for (const level of [2, 3, 6]) {
       const rng = seeded(level * 13);
       let scored = 0;
       let darts = 0;

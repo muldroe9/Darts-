@@ -48,15 +48,23 @@ export interface BotStyle {
   sigma?: { score: number; double: number };
 }
 
+/** Double Trouble scores like a level 4 but goes to pieces on the double; together they average about 30. */
+const SCORE_SIGMA = 16;
+const DOUBLE_SIGMA = 32.5;
+
 /**
  * Ten opponents, a ladder from the canteen to the stage: six made-up club players, then four real top players
  * (the owner's choice, for their own use). The real players say nothing: no invented quotes in their name.
  */
-/** Double Trouble scores like a level 3 but goes to pieces on the double; together they average about 20. */
-const SCORE_SIGMA = 19.9;
-const DOUBLE_SIGMA = 44;
-
 export const PERSONAS: Persona[] = [
+  {
+    name: 'Mr. 26',
+    full: 'Mr. 26',
+    line: 'Gooit zo vaak 20, 1 en 5 dat iedereen hem Mr. 26 noemt.',
+    on180: 'Dat is géén 26!',
+    onWin: 'Zie je, 26 is ook gewoon punten.',
+    top: false,
+  },
   {
     name: 'Double Trouble',
     full: 'Double Trouble',
@@ -65,14 +73,6 @@ export const PERSONAS: Persona[] = [
     onWin: 'Eindelijk die dubbel!',
     top: false,
     style: { sigma: { score: SCORE_SIGMA, double: DOUBLE_SIGMA } },
-  },
-  {
-    name: 'Mr. 26',
-    full: 'Mr. 26',
-    line: 'Gooit zo vaak 20, 1 en 5 dat iedereen hem Mr. 26 noemt.',
-    on180: 'Dat is géén 26!',
-    onWin: 'Zie je, 26 is ook gewoon punten.',
-    top: false,
   },
   {
     name: 'Negentien-Nico',
