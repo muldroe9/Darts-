@@ -28,16 +28,16 @@ export interface Persona {
   full: string;
   /** Who they are, in one line. */
   line: string;
-  /** Said after their own 180 and after winning the match. */
-  on180: string;
-  onWin: string;
+  /** Said after their own 180 and after winning the match. Only for the made-up players: real players get no invented words. */
+  on180?: string;
+  onWin?: string;
   /** The last four steps of the ladder are the top players. */
   top: boolean;
 }
 
 /**
- * Ten made-up opponents, a ladder from the canteen to the stage. All names are invented: no real player,
- * nickname or likeness, so the app never speaks for a real person.
+ * Ten opponents, a ladder from the canteen to the stage: six made-up club players, then four real top players
+ * (the owner's choice, for their own use). The real players say nothing: no invented quotes in their name.
  */
 export const PERSONAS: Persona[] = [
   {
@@ -89,35 +89,27 @@ export const PERSONAS: Persona[] = [
     top: false,
   },
   {
-    name: 'Sanne de Wit',
-    full: 'Sanne “Staal” de Wit',
-    line: 'Geen zenuwen, geen haast. Gooit als een metronoom.',
-    on180: 'Volgende.',
-    onWin: 'Staal buigt niet.',
+    name: 'Van Barneveld',
+    full: 'Raymond “Barney” van Barneveld',
+    line: 'Vijfvoudig wereldkampioen. Zette darts in Nederland op de kaart.',
     top: true,
   },
   {
-    name: 'Rik Brands',
-    full: 'Rik “De Rekenmeester” Brands',
-    line: 'Kent elke uitgooiroute uit zijn hoofd.',
-    on180: 'Klopt precies.',
-    onWin: 'Reken maar.',
+    name: 'Luke Littler',
+    full: 'Luke “The Nuke” Littler',
+    line: 'Werd in 2025 op zijn zeventiende wereldkampioen.',
     top: true,
   },
   {
-    name: 'Mila Verbeek',
-    full: 'Mila “Maximaal” Verbeek',
-    line: 'Gooit voor de 180, niet voor de 100.',
-    on180: 'Maximaal.',
-    onWin: 'Zo hoort het.',
+    name: 'Van Gerwen',
+    full: 'Michael “Mighty Mike” van Gerwen',
+    line: 'Drievoudig wereldkampioen bij de PDC.',
     top: true,
   },
   {
-    name: 'Bram Oosterhout',
-    full: 'Bram “De Eindbaas” Oosterhout',
-    line: 'De laatste trede. Hier wint niemand per ongeluk.',
-    on180: 'Wen er maar aan.',
-    onWin: 'Kom terug als je klaar bent.',
+    name: 'Phil Taylor',
+    full: 'Phil “The Power” Taylor',
+    line: 'Zestien keer wereldkampioen. De laatste trede.',
     top: true,
   },
 ];

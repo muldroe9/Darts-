@@ -106,7 +106,8 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
       const what = after.winner !== null ? 'de wedstrijd' : sets && after.set > before.set ? 'de set' : 'de leg';
       setMsg({ text: `Game shot, en ${what} voor ${name}.`, tone: 'volt' });
       const lvl = botLevel(match, r.player);
-      const quote = after.winner !== null && lvl !== null ? ` · “${persona(lvl).onWin}”` : '';
+      const said = lvl === null ? undefined : persona(lvl).onWin;
+      const quote = after.winner !== null && said ? ` · “${said}”` : '';
       setMoment({ id: ++momentId, kind: 'gameshot', big: 'Game shot', sub: `${r.before} uit · ${what} voor ${name}${quote}` });
       buzz([20, 40, 60]);
     } else if (!before.opened[r.player] && score === 0) {
@@ -116,7 +117,8 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
       setMsg(null);
       if (r.scored === 180) {
         const lvl = botLevel(match, r.player);
-        setMoment({ id: ++momentId, kind: '180', big: '180', sub: lvl === null ? name : `${name}: “${persona(lvl).on180}”` });
+        const said = lvl === null ? undefined : persona(lvl).on180;
+        setMoment({ id: ++momentId, kind: '180', big: '180', sub: said ? `${name}: “${said}”` : name });
       }
       buzz();
     }

@@ -33,12 +33,14 @@ describe('bot personas', () => {
     expect(tier(1)).toBe('club');
     expect(tier(7)).toBe('top');
     expect(tier(10)).toBe('boss');
+    // Real players get no invented words.
+    expect(PERSONAS.filter((p) => p.top).every((p) => !p.on180 && !p.onWin)).toBe(true);
   });
 
   it('plays under the name the owner gave', () => {
-    expect(botName(10)).toBe('Bram Oosterhout');
+    expect(botName(10)).toBe('Phil Taylor');
     expect(botName(10, { 10: 'Ome Henk' })).toBe('Ome Henk');
-    expect(botName(10, { 10: '   ' })).toBe('Bram Oosterhout');
+    expect(botName(10, { 10: '   ' })).toBe('Phil Taylor');
   });
 
   it('keeps score per level and the highest step beaten', () => {

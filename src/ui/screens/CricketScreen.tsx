@@ -53,7 +53,9 @@ export function CricketScreen(props: {
         kind: 'gameshot',
         big: 'Game shot',
         sub: `de wedstrijd voor ${players[next.winner]}${
-          botLevel(match, next.winner) !== null ? ` · “${persona(botLevel(match, next.winner)!).onWin}”` : ''
+          botLevel(match, next.winner) !== null && persona(botLevel(match, next.winner)!).onWin
+            ? ` · “${persona(botLevel(match, next.winner)!).onWin}”`
+            : ''
         }`,
       });
       buzz([20, 40, 60]);
