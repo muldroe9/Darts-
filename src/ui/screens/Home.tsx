@@ -19,6 +19,8 @@ export function Home(props: {
   onStop: () => void;
   onSetup: (mode: Mode) => void;
   onVsBot: () => void;
+  /** Samen spelen: setup with people only. */
+  onTogether: () => void;
   onStats: () => void;
   onProfile: () => void;
   onHideInstallTip: () => void;
@@ -152,7 +154,7 @@ export function Home(props: {
         )}
 
         <section className="play" aria-label="Spelen">
-          <button type="button" className="play__card play__card--volt press" onClick={() => props.onSetup('x01')}>
+          <button type="button" className="play__card play__card--volt press" onClick={props.onTogether}>
             <BoardArt className="play__art play__art--board" color="rgb(11 11 12 / 0.22)" accent="#0B0B0C" />
             <span className="play__title x">
               Samen

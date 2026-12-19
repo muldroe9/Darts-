@@ -20,6 +20,8 @@ export function Setup(props: {
   mode: Mode;
   /** Open with one person against a bot, at the level played last. */
   vsBot?: boolean;
+  /** Open for people only: the bots of last time stay out. */
+  together?: boolean;
   prefs: Prefs;
   history: Match[];
   onBack: () => void;
@@ -32,10 +34,11 @@ export function Setup(props: {
       const bot = props.prefs.bots[i] ?? null;
       return { name: bot === null ? name : '', bot };
     });
-    // The practice and party games are for people at the board only.
-    if (game) {
+    // The practice and party games are for people at the board only, and so is playing together.
+    if (game || props.together) {
       saved = saved.filter((e) => e.bot === null);
       if (!saved.length) saved = [{ name: '', bot: null }];
+      if (props.together && saved.length < 2) saved = [...saved, { name: '', bot: null }];
     }
     // The owner throws first under their own name, unless a real name is already there.
     const me = props.prefs.name.trim();
@@ -49,7 +52,9 @@ export function Setup(props: {
       saved[first] = { ...saved[first], name: me };
     if (!props.vsBot) return saved;
     const person = saved.find((e) => e.bot === null) ?? { name: me, bot: null };
-    const level = saved.find((e) => e.bot !== null)?.bot ?? DEFAULT_BOT;
+    // The level played last, also when the last match was without a bot.
+    const lastBot = props.history.find((m) => m.bots?.some((b) => b !== null))?.bots?.find((b) => b !== null);
+    const level = saved.find((e) => e.bot !== null)?.bot ?? lastBot ?? DEFAULT_BOT;
     return [person, { name: '', bot: level }];
   });
   const [x01, setX01] = useState<X01Config>(props.prefs.x01);

@@ -21,7 +21,7 @@ import { X01Screen } from './screens/X01Screen';
 
 type View =
   | { name: 'home'; tab?: Tab }
-  | { name: 'setup'; mode: Mode; vsBot?: boolean }
+  | { name: 'setup'; mode: Mode; vsBot?: boolean; together?: boolean }
   | { name: 'bull'; match: Match }
   | { name: 'match' }
   | { name: 'result'; id: string; from?: Tab };
@@ -140,6 +140,7 @@ export function App() {
       <Setup
         mode={view.mode}
         vsBot={view.vsBot}
+        together={view.together}
         prefs={prefs}
         history={history}
         onBack={() => setView({ name: 'home' })}
@@ -261,6 +262,7 @@ export function App() {
       onStop={() => setCurrent(null)}
       onSetup={(mode) => setView({ name: 'setup', mode })}
       onVsBot={() => setView({ name: 'setup', mode: 'x01', vsBot: true })}
+      onTogether={() => setView({ name: 'setup', mode: 'x01', together: true })}
       onStats={() => goTab('stats')}
       onProfile={() => goTab('profile')}
       onHideInstallTip={() => setPrefs((p) => ({ ...p, hideInstallTip: true }))}
