@@ -144,22 +144,6 @@ export function Profile(props: {
 
           <div className="setting">
             <span className="setting__text">
-              <span className="setting__title">Pijlen op de dubbel vragen</span>
-              <span className="setting__sub">Na een beurt waarin je kon uitgooien. Zo klopt je uitgooi-percentage per pijl.</span>
-            </span>
-            <Segmented<'on' | 'off'>
-              label="Pijlen op de dubbel vragen"
-              value={settings.askDouble ? 'on' : 'off'}
-              options={[
-                { value: 'on', label: 'Aan' },
-                { value: 'off', label: 'Uit' },
-              ]}
-              onChange={(v) => props.onSettings({ ...settings, askDouble: v === 'on' })}
-            />
-          </div>
-
-          <div className="setting">
-            <span className="setting__text">
               <span className="setting__title">Tempo van de bot</span>
               <span className="setting__sub">Rustig laat elke pijl even zien. Snel houdt de vaart erin.</span>
             </span>

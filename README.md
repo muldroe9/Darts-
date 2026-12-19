@@ -11,7 +11,7 @@ Een installeerbare web-app (PWA) in de Arena-huisstijl: zwart, één felle kleur
   - Vier snelknoppen voor scores, zelf te kiezen in Profiel (standaard 180, 100, 60 en 45). "0, OK" voert een mis in.
   - Bust en onmogelijke scores (zoals 179) worden herkend. Een Bust-knop naast de invoer zet een mislukte uitgooipoging in één tik (of met de toets B).
   - Bij een finish vraagt de app met hoeveel pijlen, zodat gemiddelde en beste leg kloppen.
-  - Stond je op een finish, dan vraagt de app hoeveel pijlen er op de dubbel gingen. Zo is het uitgooipercentage per pijl. In Profiel kun je die vraag uitzetten.
+  - Stond je op een finish, dan vraagt de app hoeveel pijlen er op de dubbel gingen. Zo is het uitgooipercentage per pijl.
   - Beurtenlijst per leg: tik op een eigen beurt om een typfout te herstellen. Een wijziging die verandert wie de leg uitgooit wordt geweigerd.
   - Met drie tot zes spelers staat de stand in een raster van twee kolommen, zodat het toetsenbord altijd past.
 - **Cricket**: standaard en cut-throat, per pijl in te voeren, met enkel, dubbel en triple.

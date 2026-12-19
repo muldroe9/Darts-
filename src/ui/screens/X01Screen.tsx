@@ -153,7 +153,7 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
       return;
     }
     // Darts at the double only count where a finish was on and the player wants the question.
-    const most = settings.askDouble && state.opened[p] ? doubleChances(remaining, config.outRule) : 0;
+    const most = state.opened[p] ? doubleChances(remaining, config.outRule) : 0;
     const base = { score, darts: 3, most, before: remaining };
     if (c.finishes) {
       if (c.minDarts < 3) setAsk({ ...base, step: 'darts', finish: true, min: c.minDarts });
@@ -196,7 +196,7 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
   const bust = () => {
     if (!canBust) return;
     setInput('');
-    const most = settings.askDouble ? doubleChances(remaining, config.outRule) : 0;
+    const most = doubleChances(remaining, config.outRule);
     if (most > 0) setAsk({ score: 0, step: 'dbl', darts: 3, finish: false, min: 0, most, before: remaining, bust: true });
     else enter(0, 3, true);
   };

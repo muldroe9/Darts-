@@ -87,12 +87,10 @@ export type BotPace = 'calm' | 'quick';
 export interface Settings {
   /** The four score keys on the X01 keypad. */
   quick: number[];
-  /** Ask how many darts went at the double, for a true checkout percentage. */
-  askDouble: boolean;
   botPace: BotPace;
 }
 
-export const DEFAULT_SETTINGS: Settings = { quick: [180, 100, 60, 45], askDouble: true, botPace: 'calm' };
+export const DEFAULT_SETTINGS: Settings = { quick: [180, 100, 60, 45], botPace: 'calm' };
 
 export const DEFAULT_PREFS: Prefs = {
   name: '',
@@ -169,7 +167,6 @@ function loadSettings(s: Partial<Settings> | undefined): Settings {
       : DEFAULT_SETTINGS.quick;
   return {
     quick,
-    askDouble: typeof s?.askDouble === 'boolean' ? s.askDouble : DEFAULT_SETTINGS.askDouble,
     botPace: s?.botPace === 'quick' ? 'quick' : 'calm',
   };
 }
