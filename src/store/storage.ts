@@ -1,7 +1,13 @@
 import type { CricketConfig, CricketEvent } from '../game/cricket';
+import type { Bobs27Config, ClockConfig, GameEvent, KillerConfig, ShanghaiConfig } from '../game/party';
 import type { X01Config, X01Turn } from '../game/x01';
 
-export type Mode = 'x01' | 'cricket';
+export type Mode = 'x01' | 'cricket' | 'clock' | 'bobs27' | 'shanghai' | 'killer';
+
+/** Games played without bots and without legs: one game is the whole match. */
+export type GameMode = Exclude<Mode, 'x01' | 'cricket'>;
+export const GAME_MODES: GameMode[] = ['clock', 'bobs27', 'shanghai', 'killer'];
+export const isGameMode = (m: Mode): m is GameMode => (GAME_MODES as Mode[]).includes(m);
 
 interface MatchBase {
   id: string;
@@ -24,7 +30,43 @@ export interface CricketMatch extends MatchBase {
   events: CricketEvent[];
 }
 
-export type Match = X01Match | CricketMatch;
+export interface ClockMatch extends MatchBase {
+  mode: 'clock';
+  config: ClockConfig;
+  events: GameEvent[];
+}
+
+export interface Bobs27Match extends MatchBase {
+  mode: 'bobs27';
+  config: Bobs27Config;
+  /** Hits per visit, in the order the visits were thrown. */
+  visits: number[];
+}
+
+export interface ShanghaiMatch extends MatchBase {
+  mode: 'shanghai';
+  config: ShanghaiConfig;
+  events: GameEvent[];
+}
+
+export interface KillerMatch extends MatchBase {
+  mode: 'killer';
+  config: KillerConfig;
+  events: GameEvent[];
+}
+
+export type Match = X01Match | CricketMatch | ClockMatch | Bobs27Match | ShanghaiMatch | KillerMatch;
+
+/** What each mode is set up with. Killer's numbers are dealt when the match starts. */
+export interface Configs {
+  x01: X01Config;
+  cricket: CricketConfig;
+  clock: ClockConfig;
+  bobs27: Bobs27Config;
+  shanghai: ShanghaiConfig;
+  killer: Omit<KillerConfig, 'numbers'>;
+}
+export type AnyConfig = Configs[Mode];
 
 export interface Prefs {
   /** The person who owns this phone; their numbers are the ones on Home and in Statistiek. */
@@ -33,6 +75,10 @@ export interface Prefs {
   bots: (number | null)[];
   x01: X01Config;
   cricket: CricketConfig;
+  clock: ClockConfig;
+  bobs27: Bobs27Config;
+  shanghai: ShanghaiConfig;
+  killer: Omit<KillerConfig, 'numbers'>;
   settings: Settings;
 }
 
@@ -54,11 +100,15 @@ export const DEFAULT_PREFS: Prefs = {
   bots: [null, null],
   x01: { start: 501, inRule: 'straight', outRule: 'double', legsToWin: 3, setsToWin: 1 },
   cricket: { variant: 'standard', legsToWin: 3 },
+  clock: { hit: 'single', jumps: false, bull: true },
+  bobs27: { bull: true },
+  shanghai: { rounds: 7 },
+  killer: { lives: 3 },
   settings: DEFAULT_SETTINGS,
 };
 
 const KEYS = { current: 'oche.current.v1', history: 'oche.history.v1', prefs: 'oche.prefs.v1' };
-const HISTORY_LIMIT = 200;
+const HISTORY_LIMIT = 2000;
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -69,34 +119,48 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
-function write(key: string, value: unknown) {
+function write(key: string, value: unknown): boolean {
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
     // Storage full or unavailable: the app keeps working for this session.
+    return false;
   }
+}
+
+/** Save as many matches as fit, newest first: when storage is full the oldest go, never the whole list. */
+function writeHistory(h: Match[]) {
+  let list = h.slice(0, HISTORY_LIMIT);
+  while (!write(KEYS.history, list) && list.length > 1) list = list.slice(0, Math.floor(list.length * 0.9));
 }
 
 export const storage = {
   loadCurrent: () => read<Match | null>(KEYS.current, null),
   saveCurrent: (m: Match | null) => write(KEYS.current, m),
   loadHistory: () => read<Match[]>(KEYS.history, []),
-  saveHistory: (h: Match[]) => write(KEYS.history, h.slice(0, HISTORY_LIMIT)),
-  loadPrefs: (): Prefs => {
-    const p = read<Partial<Prefs>>(KEYS.prefs, {});
-    const players = p.players?.length ? p.players : DEFAULT_PREFS.players;
-    return {
-      name: p.name ?? '',
-      players,
-      bots: players.map((_, i) => p.bots?.[i] ?? null),
-      x01: { ...DEFAULT_PREFS.x01, ...p.x01 },
-      cricket: { ...DEFAULT_PREFS.cricket, ...p.cricket },
-      settings: loadSettings(p.settings),
-    };
-  },
+  saveHistory: writeHistory,
+  loadPrefs: (): Prefs => normalizePrefs(read<Partial<Prefs>>(KEYS.prefs, {})),
   savePrefs: (p: Prefs) => write(KEYS.prefs, p),
 };
+
+/** Fill in what is missing or out of range, so prefs from an older version or a back-up are always whole. */
+export function normalizePrefs(p: Partial<Prefs>): Prefs {
+  const players = p.players?.length ? p.players : DEFAULT_PREFS.players;
+  return {
+    name: p.name ?? '',
+    players,
+    bots: players.map((_, i) => p.bots?.[i] ?? null),
+    x01: { ...DEFAULT_PREFS.x01, ...p.x01 },
+    cricket: { ...DEFAULT_PREFS.cricket, ...p.cricket },
+    clock: { ...DEFAULT_PREFS.clock, ...p.clock },
+    bobs27: { ...DEFAULT_PREFS.bobs27, ...p.bobs27 },
+    shanghai: { ...DEFAULT_PREFS.shanghai, ...p.shanghai },
+    killer: { lives: p.killer?.lives === 5 ? 5 : 3 },
+    settings: loadSettings(p.settings),
+  };
+}
 
 function loadSettings(s: Partial<Settings> | undefined): Settings {
   const quick =

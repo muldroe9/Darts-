@@ -1,17 +1,55 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { isPossibleScore } from '../../game/checkout';
+import { makeBackup, mergeHistory, parseBackup, saveFile, stamp, toCsv } from '../../store/backup';
 import { initials } from '../../store/me';
-import type { Prefs, Settings } from '../../store/storage';
+import type { Match, Prefs, Settings } from '../../store/storage';
 import { Segmented, Sheet } from '../components/Controls';
 import { Person } from '../components/Icons';
 
 export function Profile(props: {
   prefs: Prefs;
-  matches: number;
+  history: Match[];
+  current: Match | null;
   onName: (name: string) => void;
   onSettings: (s: Settings) => void;
+  onRestore: (history: Match[], prefs: Partial<Prefs> | null) => void;
   onWipe: () => void;
 }) {
+  const matches = props.history.length;
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [restore, setRestore] = useState<{
+    history: Match[];
+    prefs: Partial<Prefs> | null;
+    added: number;
+    skipped: number;
+  } | null>(null);
+
+  const exportBackup = async () => {
+    const json = JSON.stringify(makeBackup(props.prefs, props.history, props.current));
+    const how = await saveFile(`${stamp('oche-backup')}.json`, 'application/json', json);
+    if (how !== 'cancelled')
+      setNote({
+        text: `Back-up ${how === 'shared' ? 'gedeeld' : 'gedownload'}: ${matches} ${matches === 1 ? 'wedstrijd' : 'wedstrijden'}.`,
+      });
+  };
+
+  const exportCsv = async () => {
+    const how = await saveFile(`${stamp('oche-wedstrijden')}.csv`, 'text/csv', toCsv(props.history, props.prefs.name));
+    if (how !== 'cancelled') setNote({ text: `Spreadsheet ${how === 'shared' ? 'gedeeld' : 'gedownload'}.` });
+  };
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    const parsed = parseBackup(await file.text());
+    if (!parsed.ok) {
+      setNote({ text: parsed.error, bad: true });
+      return;
+    }
+    const { added } = mergeHistory(props.history, parsed.history);
+    setRestore({ history: parsed.history, prefs: parsed.prefs, added, skipped: parsed.skipped });
+  };
+
   const [name, setName] = useState(props.prefs.name);
   const [confirm, setConfirm] = useState(false);
   const settings = props.prefs.settings;
@@ -142,9 +180,35 @@ export function Profile(props: {
             <h2 className="card__title">Je gegevens</h2>
           </div>
           <p className="hint" style={{ margin: 0 }}>
-            Alles staat alleen op dit toestel: {props.matches} {props.matches === 1 ? 'wedstrijd' : 'wedstrijden'}. Er gaat niets
-            naar een server.
+            Alles staat alleen op dit toestel: {matches} {matches === 1 ? 'wedstrijd' : 'wedstrijden'}. Er gaat niets naar een
+            server. Maak af en toe een back-up, zeker voor je van telefoon wisselt.
           </p>
+          <div className="data-actions">
+            <button type="button" className="btn btn--staal press" onClick={exportBackup}>
+              Back-up maken
+            </button>
+            <button type="button" className="btn btn--staal press" onClick={() => fileInput.current?.click()}>
+              Back-up terugzetten
+            </button>
+            <button type="button" className="btn btn--staal press" disabled={!matches} onClick={exportCsv}>
+              Naar spreadsheet (CSV)
+            </button>
+          </div>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              void pick(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          {note && (
+            <p className={note.bad ? 'setting__error' : 'hint'} role="status" style={{ margin: 0 }}>
+              {note.text}
+            </p>
+          )}
           <button
             type="button"
             className="btn btn--danger press"
@@ -158,10 +222,41 @@ export function Profile(props: {
         <p className="footnote">OCHE · Jij gooit. Wij tellen.</p>
       </div>
 
+      {restore && (
+        <Sheet
+          title={
+            restore.added ? `${restore.added} ${restore.added === 1 ? 'wedstrijd' : 'wedstrijden'} terugzetten?` : 'Niets nieuws'
+          }
+          text={
+            restore.added
+              ? `De back-up heeft ${restore.history.length} ${restore.history.length === 1 ? 'wedstrijd' : 'wedstrijden'}; ${restore.added} ${restore.added === 1 ? 'staat' : 'staan'} hier nog niet. Die komen erbij, wat er al staat blijft.${restore.skipped ? ` ${restore.skipped} onleesbare sloegen we over.` : ''}`
+              : 'Alle wedstrijden uit deze back-up staan al op dit toestel.'
+          }
+          onClose={() => setRestore(null)}
+        >
+          {restore.added > 0 && (
+            <button
+              type="button"
+              className="btn btn--volt press"
+              onClick={() => {
+                props.onRestore(restore.history, restore.prefs);
+                setNote({ text: `${restore.added} ${restore.added === 1 ? 'wedstrijd' : 'wedstrijden'} teruggezet.` });
+                setRestore(null);
+              }}
+            >
+              Terugzetten
+            </button>
+          )}
+          <button type="button" className="btn press" onClick={() => setRestore(null)}>
+            {restore.added ? 'Annuleren' : 'Sluiten'}
+          </button>
+        </Sheet>
+      )}
+
       {confirm && (
         <Sheet
           title="Alles wissen?"
-          text="Je uitslagen en cijfers verdwijnen van dit toestel. Dat kun je niet terugdraaien."
+          text="Je uitslagen en cijfers verdwijnen van dit toestel. Dat kun je niet terugdraaien, tenzij je een back-up hebt."
           onClose={() => setConfirm(false)}
         >
           <button type="button" className="btn press" onClick={() => setConfirm(false)}>

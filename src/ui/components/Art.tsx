@@ -19,11 +19,7 @@ export function BoardArt({ color, accent, className }: { color: string; accent?:
         ))}
       </g>
       {/* The treble 20 bed, lit. */}
-      <path
-        d={arc(99, 107, -9, 9)}
-        fill={accent ?? color}
-        stroke="none"
-      />
+      <path d={arc(99, 107, -9, 9)} fill={accent ?? color} stroke="none" />
       <circle r="6.35" fill={accent ?? color} />
     </svg>
   );
@@ -89,6 +85,58 @@ export function ScoreArt({ text, className }: { text: string; className?: string
       >
         {text}
       </text>
+    </svg>
+  );
+}
+
+/** Twenty ticks round a ring, the first stretch walked: Rond de klok. */
+export function ClockArt({ className }: { className?: string }) {
+  const ticks = Array.from({ length: 20 }, (_, i) => {
+    const a = (i / 20) * Math.PI * 2 - Math.PI / 2;
+    const r1 = 26;
+    const r2 = i < 7 ? 38 : 33;
+    return {
+      x1: 40 + Math.cos(a) * r1,
+      y1: 40 + Math.sin(a) * r1,
+      x2: 40 + Math.cos(a) * r2,
+      y2: 40 + Math.sin(a) * r2,
+      on: i < 7,
+    };
+  });
+  return (
+    <svg className={className} viewBox="0 0 80 80" aria-hidden>
+      <g strokeLinecap="round">
+        {ticks.map((t, i) => (
+          <line key={i} {...t} stroke="currentColor" strokeWidth={t.on ? 5 : 3} opacity={t.on ? 1 : 0.5} />
+        ))}
+      </g>
+      <circle cx="40" cy="40" r="7" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Single, double, triple as rising bars: Shanghai. */
+export function TriArt({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 80 80" aria-hidden>
+      <g fill="currentColor">
+        <rect x="8" y="50" width="16" height="22" rx="4" />
+        <rect x="32" y="32" width="16" height="40" rx="4" />
+        <rect x="56" y="10" width="16" height="62" rx="4" />
+      </g>
+    </svg>
+  );
+}
+
+/** Cross hairs: Killer. */
+export function AimArt({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 80 80" aria-hidden>
+      <g fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round">
+        <circle cx="40" cy="40" r="26" />
+        <circle cx="40" cy="40" r="10" />
+        <path d="M40 4v16M40 60v16M4 40h16M60 40h16" />
+      </g>
     </svg>
   );
 }

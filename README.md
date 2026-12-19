@@ -9,21 +9,28 @@ Een installeerbare web-app (PWA) in de Arena-huisstijl: zwart, één felle kleur
 - **X01**: 301, 501, 701 en 1001. Dubbel, master of enkel uit, direct of dubbel in. Legs of sets.
   - Uitgooiroute onder de stand, met de finishdubbel in volt.
   - Vier snelknoppen voor scores, zelf te kiezen in Profiel (standaard 180, 100, 60 en 45). "0, OK" voert een mis in.
-  - Bust en onmogelijke scores (zoals 179) worden herkend.
+  - Bust en onmogelijke scores (zoals 179) worden herkend. Een Bust-knop naast de invoer zet een mislukte uitgooipoging in één tik (of met de toets B).
   - Bij een finish vraagt de app met hoeveel pijlen, zodat gemiddelde en beste leg kloppen.
   - Stond je op een finish, dan vraagt de app hoeveel pijlen er op de dubbel gingen. Zo is het uitgooipercentage per pijl. In Profiel kun je die vraag uitzetten.
   - Beurtenlijst per leg: tik op een eigen beurt om een typfout te herstellen. Een wijziging die verandert wie de leg uitgooit wordt geweigerd.
   - Met drie tot zes spelers staat de stand in een raster van twee kolommen, zodat het toetsenbord altijd past.
 - **Cricket**: standaard en cut-throat, per pijl in te voeren, met enkel, dubbel en triple.
 - **Tegen de computer**: voeg in Instellen een bot toe, niveau 1 (gemiddelde rond 20) tot 10 (rond 110). De bot gooit echt: elke pijl wordt op een dartbord met de echte maten gesimuleerd, gericht op T20 of op de uitgooiroute, met een afwijking die bij het niveau hoort. Je ziet zijn pijlen een voor een, rustig of snel (in te stellen in Profiel). Terugdraaien gaat terug naar je eigen laatste beurt, en de bot gooit daarna precies hetzelfde: zijn pijlen hangen af van de wedstrijd en de beurt, niet van het toeval van dat moment. Bij Cricket staat per niveau de marks per ronde.
+- **Oefenen en feest**, alleen of met twee tot zes spelers (zonder bot):
+  - **Rond de klok**: 1 tot 20 op volgorde, op alles, alleen dubbels of alleen triples. Met sprongen (dubbel twee verder, triple drie) en afsluiten op de bull als je wilt.
+  - **Bob's 27**: begin met 27, drie pijlen per dubbel van D1 tot D20 (en de bull). Raak telt erbij, niets raak gaat eraf, onder nul ligt eruit.
+  - **Shanghai**: 7, 10 of 20 rondes. Enkel, dubbel en triple in één beurt wint direct; bij gelijke stand beslist de bull.
+  - **Killer**: iedereen krijgt een nummer. Eerst je eigen dubbel voor killer, daarna kost elke dubbel van een ander die een leven (je eigen dubbel kost jezelf er een). 3 of 5 levens.
+  - Een balk met alle nummers laat zien waar je bent.
 - **Terugdraaien**: elke beurt of pijl, ook na de winnende.
 - **Uitslag**: vanuit jouw kant (Gewonnen of Verloren, jouw kolom gemarkeerd). Gemiddelde, eerste 9, uitgooipercentage, hoogste finish, beste leg, 180's, en een overzicht per leg. Met Revanche start je dezelfde wedstrijd opnieuw, met een andere beginner.
-- **Start, Statistiek en Profiel**: een tabbalk onderin. Op Start zie je je eigen gemiddelde en kies je samen spelen of tegen de bot. Statistiek toont je cijfers per spel (X01 of Cricket) en periode (alles, 30 of 7 dagen): gemiddelde, eerste 9, uitgooi, scoreverdeling per leg, marks per ronde, een grafiek per wedstrijd en je wedstrijden met winst of verlies. In Profiel zet je je naam, zodat de app weet welke speler jij bent.
-- **Bewaren**: alles blijft op het toestel staan. Een lopende wedstrijd overleeft het sluiten van de app.
+- **Start, Statistiek en Profiel**: een tabbalk onderin. Op Start zie je je eigen gemiddelde en kies je samen spelen of tegen de bot. Statistiek toont je cijfers per spel (X01, Cricket of Oefenen) en periode (alles, 30 of 7 dagen): gemiddelde, eerste 9, uitgooi, scoreverdeling per leg, je finishes per bereik en welke je het vaakst uitgooit, marks per ronde, een grafiek per wedstrijd en je wedstrijden met winst of verlies. Bij Oefenen per spel je beste en gemiddelde resultaat en je raakpercentage. In Profiel zet je je naam, zodat de app weet welke speler jij bent.
+- **Bewaren**: alles blijft op het toestel staan, er is geen account en geen server. Een lopende wedstrijd overleeft het sluiten van de app. Raakt het geheugen vol, dan vallen alleen de oudste wedstrijden weg.
+- **Je gegevens** (in Profiel): maak een back-up als JSON-bestand (via het deelmenu naar Bestanden, mail of een cloudmap) en zet die op een ander toestel terug; wedstrijden die er al staan worden niet dubbel toegevoegd. Of exporteer alles als CSV voor Excel of Numbers, één regel per speler per wedstrijd.
 - **Tijdens het spelen**: het scherm blijft aan en je voelt een korte tik bij elke invoer.
-- **Toetsenbord**: werkt ook. Cijfers, Enter, Backspace, en U om terug te draaien.
+- **Toetsenbord**: werkt ook. Cijfers, Enter, Backspace, B voor bust en U om terug te draaien.
 
-Binnenkort: rond de klok, Shanghai, Killer, Bob's 27, trainingen en statistiek over tijd.
+Nog niet: een eigen naam (OCHE is een werktitel), een caller met stem en een groot scherm voor de tv.
 
 ## Ontwikkelen
 
@@ -41,9 +48,10 @@ node scripts/icons.mjs   # app-iconen opnieuw maken uit public/icon.svg (Playwri
 - `src/game/`: spelregels zonder UI.
   - `checkout.ts`: uitgooiroutes.
   - `x01.ts` en `cricket.ts`: telling.
+  - `party.ts`: Rond de klok, Bob's 27, Shanghai en Killer.
   - `stats.ts`: cijfers.
   - `board.ts` en `bot.ts`: het dartbord, het werpmodel en hoe de bot mikt. De niveaus zijn geijkt met simulaties van 501-legs.
   - Een wedstrijd is een lijst beurten of pijlen. De stand wordt daar telkens opnieuw uit berekend, dus terugdraaien is gewoon het laatste item weghalen.
-- `src/store/`: opslag in localStorage en hulpfuncties per wedstrijd.
-- `src/ui/`: schermen (Home, Instellen, X01, Cricket, Uitslag) en onderdelen.
+- `src/store/`: opslag in localStorage, hulpfuncties per wedstrijd, en `backup.ts` voor back-up, terugzetten en CSV.
+- `src/ui/`: schermen (Home, Instellen, X01, Cricket, de vier spellen in `Games.tsx`, Uitslag, Statistiek, Profiel) en onderdelen.
 - `src/styles/app.css`: de huisstijl als CSS-variabelen.

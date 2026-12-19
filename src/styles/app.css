@@ -2733,3 +2733,299 @@ button.visits__cell:active {
   background: var(--staal);
   color: var(--grijs);
 }
+
+/* ---------- Bust key in the X01 entry row ---------- */
+
+.entry {
+  gap: 10px;
+}
+
+.entry:not(.entry--bot) .entry__label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.entry__bust {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--bust);
+  color: var(--bust);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  flex: none;
+}
+
+.entry__bust:active {
+  background: rgb(255 90 78 / 0.14);
+}
+
+/* ---------- Practice and party games ---------- */
+
+.keys--game .key {
+  height: calc(var(--key) + 12px);
+  font-size: 20px;
+}
+
+.key--two {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.key__sub {
+  font-family: var(--text);
+  font-stretch: 100%;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--grijs);
+  max-width: 100%;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.key--ok .key__sub {
+  color: rgb(11 11 12 / 0.64);
+}
+
+.key:disabled .key__sub {
+  color: var(--lijn);
+}
+
+.target {
+  color: var(--volt);
+  font-weight: 900;
+  font-size: 19px;
+  margin-left: 2px;
+}
+
+.msg__hint {
+  color: var(--dim);
+}
+
+.pad__ask {
+  margin: 0;
+  font-size: 14px;
+  color: var(--grijs);
+  text-align: center;
+}
+
+.prow--out {
+  opacity: 0.42;
+}
+
+.slot--miss {
+  color: var(--grijs);
+}
+
+/* Home: the practice and party games as a 2 × 2 grid. */
+.ptiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ptile {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 128px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #1c1c20, #131315);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  padding: 14px 14px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  color: var(--wit);
+}
+
+.ptile__art {
+  position: absolute;
+  z-index: -1;
+  right: 12px;
+  top: 12px;
+  width: 52px;
+  height: 52px;
+  color: rgb(204 255 51 / 0.32);
+  pointer-events: none;
+}
+
+.ptile__art--text {
+  width: 86px;
+  height: 40px;
+  top: 14px;
+}
+
+.ptile__title {
+  font-weight: 900;
+  font-size: 17px;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.ptile__sub {
+  font-size: 12px;
+  color: var(--grijs);
+}
+
+.tiles--game .tile {
+  height: 80px;
+  background: var(--staal);
+}
+
+.tiles--game .tile__value {
+  font-size: 24px;
+}
+
+.track {
+  list-style: none;
+  margin: 4px 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  flex: none;
+}
+
+.track__cell {
+  position: relative;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--grafiet);
+  color: var(--dim);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+  transition:
+    background 200ms ease,
+    color 200ms ease;
+}
+
+.track__cell--done {
+  background: rgb(204 255 51 / 0.14);
+  color: var(--volt);
+}
+
+.track__cell--blank {
+  color: var(--grijs);
+  text-decoration: line-through;
+}
+
+.track__cell--now {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--volt);
+  color: var(--wit);
+}
+
+.track__note {
+  position: absolute;
+  bottom: 2px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  line-height: 1;
+}
+
+@media (max-height: 600px) {
+  .track {
+    display: none;
+  }
+}
+
+.data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.data-actions .btn {
+  flex: 1 1 auto;
+  height: 44px;
+  font-size: 14px;
+}
+
+/* Statistiek: finishes by range and the most common ones. */
+.bands {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bands__row {
+  display: grid;
+  grid-template-columns: 64px 1fr 32px;
+  align-items: center;
+  gap: 10px;
+}
+
+.bands__label {
+  font-size: 13px;
+  color: var(--grijs);
+}
+
+.bands__bar {
+  margin: 0;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--staal);
+  overflow: hidden;
+}
+
+.bands__bar span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: 5px;
+  background: var(--volt);
+}
+
+.bands__n {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.fchips {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fchip {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  background: var(--staal);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.fchip__n {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--volt);
+}

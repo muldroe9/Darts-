@@ -17,7 +17,16 @@ type Msg = { text: string; tone: 'bust' | 'volt' | 'plain' } | null;
 const layout = (q: string[]) => ['1', '2', '3', q[0], '4', '5', '6', q[1], '7', '8', '9', q[2], '⌫', '0', 'OK', q[3]];
 
 /** A question after a visit: darts used for an early finish, then darts at the double. */
-type Ask = { score: number; step: 'darts' | 'dbl'; darts: number; finish: boolean; min: number; most: number; before: number };
+type Ask = {
+  score: number;
+  step: 'darts' | 'dbl';
+  darts: number;
+  finish: boolean;
+  min: number;
+  most: number;
+  before: number;
+  bust?: boolean;
+};
 
 const range = (a: number, b: number) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
 
@@ -178,8 +187,18 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
     if (ask.step === 'darts') afterDarts(ask, n);
     else {
       setAsk(null);
-      enter(ask.score, ask.darts, false, n);
+      enter(ask.score, ask.darts, ask.bust === true, n);
     }
+  };
+
+  /** One tap for a bust: no score to work out. Asks about the double when a finish was on. */
+  const canBust = !over && !botTurn && state.opened[p] && remaining <= 180;
+  const bust = () => {
+    if (!canBust) return;
+    setInput('');
+    const most = settings.askDouble ? doubleChances(remaining, config.outRule) : 0;
+    if (most > 0) setAsk({ score: 0, step: 'dbl', darts: 3, finish: false, min: 0, most, before: remaining, bust: true });
+    else enter(0, 3, true);
   };
 
   const press = (k: string) => {
@@ -222,6 +241,7 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
       else if (e.key === 'Enter') press('OK');
       else if (e.key === 'Backspace') press('⌫');
       else if (e.key === 'u' || e.key === 'U') undo();
+      else if (e.key === 'b' || e.key === 'B') bust();
       else return;
       e.preventDefault();
     };
@@ -395,6 +415,11 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
         ) : (
           <div className={`entry${shake ? ' shake' : ''}`} key={shake}>
             <span className="entry__label">{over ? 'Wedstrijd voorbij' : `${players[p]} gooit`}</span>
+            {canBust && (
+              <button type="button" className="entry__bust press" onClick={bust}>
+                Bust
+              </button>
+            )}
             <span className={`entry__value x num${typed === null ? ' entry__value--empty' : ''}`} aria-live="polite">
               {typed ?? 0}
             </span>
@@ -438,7 +463,9 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
               ? `${ask.score} uit. Met hoeveel pijlen?`
               : ask.finish
                 ? 'Hoeveel pijlen op de dubbel?'
-                : `Pijlen op de dubbel?`
+                : ask.bust
+                  ? 'Bust. Pijlen op de dubbel?'
+                  : 'Pijlen op de dubbel?'
           }
           text={
             ask.step === 'darts'

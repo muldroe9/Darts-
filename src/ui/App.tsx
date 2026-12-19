@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { CricketConfig } from '../game/cricket';
-import type { X01Config } from '../game/x01';
+import { mergeHistory } from '../store/backup';
 import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
-import { storage, type Match, type Mode, type Prefs } from '../store/storage';
+import { isGameMode, normalizePrefs, storage, type AnyConfig, type Match, type Mode, type Prefs } from '../store/storage';
 import { Sheet } from './components/Controls';
 import { TabBar, type Tab } from './components/TabBar';
 import { CricketScreen } from './screens/CricketScreen';
+import { BobsScreen, ClockScreen, KillerScreen, ShanghaiScreen } from './screens/Games';
 import { Home } from './screens/Home';
 import { Profile } from './screens/Profile';
 import { Result } from './screens/Result';
@@ -91,12 +91,9 @@ export function App() {
     }
   }, [current, setView]);
 
-  const saveSetup = (mode: Mode, players: string[], config: X01Config | CricketConfig, bots: (number | null)[]) => {
-    setPrefs((p) =>
-      mode === 'x01'
-        ? { ...p, players, bots, x01: config as X01Config }
-        : { ...p, players, bots, cricket: config as CricketConfig },
-    );
+  const saveSetup = (mode: Mode, players: string[], config: AnyConfig, bots: (number | null)[]) => {
+    // The party games have no bots: the bots picked for X01 and Cricket stay in the prefs for next time.
+    setPrefs((p) => ({ ...p, players, ...(isGameMode(mode) ? {} : { bots }), [mode]: config }));
     start(createMatch(mode, players, config, bots));
   };
 
@@ -106,12 +103,28 @@ export function App() {
       <Setup mode={view.mode} vsBot={view.vsBot} prefs={prefs} onBack={() => setView({ name: 'home' })} onStart={saveSetup} />
     );
   } else if (view.name === 'match' && current) {
-    screen =
-      current.mode === 'x01' ? (
-        <X01Screen match={current} settings={prefs.settings} onChange={update} onLeave={leaveMatch} />
-      ) : (
-        <CricketScreen match={current} settings={prefs.settings} onChange={update} onLeave={leaveMatch} />
-      );
+    const m = current;
+    const common = { onChange: update, onLeave: leaveMatch };
+    switch (m.mode) {
+      case 'x01':
+        screen = <X01Screen match={m} settings={prefs.settings} {...common} />;
+        break;
+      case 'cricket':
+        screen = <CricketScreen match={m} settings={prefs.settings} {...common} />;
+        break;
+      case 'clock':
+        screen = <ClockScreen match={m} {...common} />;
+        break;
+      case 'bobs27':
+        screen = <BobsScreen match={m} {...common} />;
+        break;
+      case 'shanghai':
+        screen = <ShanghaiScreen match={m} {...common} />;
+        break;
+      case 'killer':
+        screen = <KillerScreen match={m} {...common} />;
+        break;
+    }
   } else if (view.name === 'result') {
     const m = history.find((x) => x.id === view.id);
     screen = m ? (
@@ -133,9 +146,17 @@ export function App() {
     screen = (
       <Profile
         prefs={prefs}
-        matches={history.length}
+        history={history}
+        current={current}
         onName={(name) => setPrefs((p) => ({ ...p, name }))}
         onSettings={(settings) => setPrefs((p) => ({ ...p, settings }))}
+        onRestore={(incoming, saved) => {
+          setHistory((h) => mergeHistory(h, incoming).history);
+          // A new phone has no name or settings yet: take them from the back-up.
+          if (saved && !prefs.name.trim()) {
+            setPrefs((p) => normalizePrefs({ ...p, ...saved }));
+          }
+        }}
         onWipe={() => {
           setHistory([]);
           setCurrent(null);

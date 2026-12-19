@@ -1,6 +1,6 @@
 import { marksPerRound } from '../../game/cricket';
 import { fmt2, fmtPct, x01Stats } from '../../game/stats';
-import { matchScore, modeLine, modeTitle, replay, shortDate } from '../../store/match';
+import { headline, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
 import { ownerIndex } from '../../store/me';
 import type { Match } from '../../store/storage';
 import { Back } from '../components/Icons';
@@ -9,12 +9,12 @@ type Row = { label: string; values: string[] };
 
 export function Result(props: { match: Match; name: string; onHome: () => void; onRematch: () => void }) {
   const { match: m } = props;
-  const score = matchScore(m);
-  const winner = m.mode === 'x01' ? replay(m).winner : replay(m).winner;
+  const winner = winnerOf(m);
+  const solo = m.players.length === 1;
   // Told from the owner's side when we know who they are; otherwise a neutral "Winnaar".
   const me = ownerIndex(m, props.name);
-  const outcome = me === null || winner === null ? null : winner === me ? 'won' : 'lost';
-  const unit = m.mode === 'x01' && m.config.setsToWin > 1 ? 'sets' : 'legs';
+  const outcome = solo || me === null || winner === null ? null : winner === me ? 'won' : 'lost';
+  const unit = m.mode === 'x01' && m.config.setsToWin > 1 ? 'sets' : m.mode === 'x01' || m.mode === 'cricket' ? 'legs' : '';
 
   let rows: Row[];
   let legs: { who: string; detail: string }[];
@@ -40,7 +40,7 @@ export function Result(props: { match: Match; name: string; onHome: () => void; 
       const darts = s.history.filter((t) => t.leg === leg && t.player === w).reduce((n, t) => n + t.darts, 0);
       return { who: m.players[w], detail: `${darts}` };
     });
-  } else {
+  } else if (m.mode === 'cricket') {
     const s = replay(m);
     rows = [
       { label: 'Marks per ronde', values: m.players.map((_, i) => fmt2(marksPerRound(s, i))) },
@@ -48,9 +48,43 @@ export function Result(props: { match: Match; name: string; onHome: () => void; 
       { label: 'Legs', values: s.legs.map(String) },
     ];
     legs = s.legWinners.map((w) => ({ who: m.players[w], detail: '' }));
+  } else if (m.mode === 'clock') {
+    const s = replay(m);
+    rows = [
+      { label: 'Pijlen', values: s.darts.map(String) },
+      { label: 'Raak', values: s.hits.map((h, i) => fmtPct(h, s.darts[i])) },
+      { label: 'Nummers rond', values: s.target.map(String) },
+    ];
+    legs = [];
+  } else if (m.mode === 'bobs27') {
+    const s = replay(m);
+    rows = [
+      { label: 'Score', values: s.score.map(String) },
+      { label: 'Dubbels raak', values: s.hits.map((h, i) => `${h}/${s.thrown[i]}`) },
+      { label: 'Raak', values: s.hits.map((h, i) => fmtPct(h, s.thrown[i])) },
+      { label: 'Uitgespeeld', values: s.out.map((o) => (o ? 'nee, eruit' : 'ja')) },
+    ];
+    legs = [];
+  } else if (m.mode === 'shanghai') {
+    const s = replay(m);
+    rows = [
+      { label: 'Punten', values: s.points.map(String) },
+      { label: 'Raak', values: s.hits.map((h, i) => fmtPct(h, s.darts[i])) },
+      { label: 'Pijlen', values: s.darts.map(String) },
+    ];
+    legs = [];
+  } else {
+    const s = replay(m);
+    rows = [
+      { label: 'Levens over', values: s.lives.map((l) => String(Math.max(0, l))) },
+      { label: 'Levens gepakt', values: s.taken.map(String) },
+      { label: 'Nummer', values: m.config.numbers.map(String) },
+      { label: 'Pijlen', values: s.darts.map(String) },
+    ];
+    legs = [];
   }
 
-  const scoreText = m.players.length === 2 ? `${score[0]}–${score[1]}` : String(winner !== null ? score[winner] : '');
+  const scoreText = headline(m);
 
   return (
     <main className="screen">
@@ -64,11 +98,13 @@ export function Result(props: { match: Match; name: string; onHome: () => void; 
 
       <div className="result">
         <section className={`winner${outcome === 'lost' ? ' winner--lost' : ''}`} aria-label="Uitslag">
-          <span className="winner__kicker">{outcome === 'won' ? 'Gewonnen' : outcome === 'lost' ? 'Verloren' : 'Winnaar'}</span>
-          <span className="winner__name x">
-            {winner === null ? '–' : outcome ? `${m.players[winner]} wint` : m.players[winner]}
+          <span className="winner__kicker">
+            {solo ? 'Training' : outcome === 'won' ? 'Gewonnen' : outcome === 'lost' ? 'Verloren' : 'Winnaar'}
           </span>
-          <span className="winner__score x num" aria-label={`${scoreText} in ${unit}`}>
+          <span className="winner__name x">
+            {winner === null ? '–' : outcome && !solo ? `${m.players[winner]} wint` : m.players[winner]}
+          </span>
+          <span className="winner__score x num" aria-label={unit ? `${scoreText} in ${unit}` : scoreText}>
             {scoreText}
           </span>
           <span className="winner__meta">
@@ -141,7 +177,7 @@ export function Result(props: { match: Match; name: string; onHome: () => void; 
             Naar start
           </button>
           <button type="button" className="btn btn--volt press" onClick={props.onRematch}>
-            Revanche
+            {solo ? 'Opnieuw' : 'Revanche'}
           </button>
         </div>
       </div>

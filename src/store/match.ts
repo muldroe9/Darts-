@@ -1,54 +1,201 @@
-import { replayCricket } from '../game/cricket';
+import { replayCricket, type CricketConfig } from '../game/cricket';
+import {
+  bobsRounds,
+  clockLast,
+  dealNumbers,
+  replayBobs27,
+  replayClock,
+  replayKiller,
+  replayShanghai,
+  type Bobs27Config,
+  type ClockConfig,
+  type KillerConfig,
+  type ShanghaiConfig,
+} from '../game/party';
 import { OUT_LABEL, replayX01, type X01Config } from '../game/x01';
-import type { CricketConfig } from '../game/cricket';
-import { newId, type CricketMatch, type Match, type Mode, type X01Match } from './storage';
+import {
+  isGameMode,
+  newId,
+  type AnyConfig,
+  type Bobs27Match,
+  type ClockMatch,
+  type CricketMatch,
+  type KillerMatch,
+  type Match,
+  type Mode,
+  type ShanghaiMatch,
+  type X01Match,
+} from './storage';
 
-export function createMatch(mode: Mode, players: string[], config: X01Config | CricketConfig, bots?: (number | null)[]): Match {
-  const base = { id: newId(), players, bots: players.map((_, i) => bots?.[i] ?? null), startedAt: Date.now() };
-  return mode === 'x01'
-    ? { ...base, mode, config: config as X01Config, turns: [] }
-    : { ...base, mode, config: config as CricketConfig, events: [] };
+export const MODE_NAME: Record<Mode, string> = {
+  x01: 'X01',
+  cricket: 'Cricket',
+  clock: 'Rond de klok',
+  bobs27: "Bob's 27",
+  shanghai: 'Shanghai',
+  killer: 'Killer',
+};
+
+export function createMatch(mode: Mode, players: string[], config: AnyConfig, bots?: (number | null)[]): Match {
+  // Only X01 and Cricket have bots.
+  const withBots = !isGameMode(mode);
+  const base = {
+    id: newId(),
+    players,
+    bots: players.map((_, i) => (withBots ? (bots?.[i] ?? null) : null)),
+    startedAt: Date.now(),
+  };
+  switch (mode) {
+    case 'x01':
+      return { ...base, mode, config: config as X01Config, turns: [] };
+    case 'cricket':
+      return { ...base, mode, config: config as CricketConfig, events: [] };
+    case 'clock':
+      return { ...base, mode, config: config as ClockConfig, events: [] };
+    case 'bobs27':
+      return { ...base, mode, config: config as Bobs27Config, visits: [] };
+    case 'shanghai':
+      return { ...base, mode, config: config as ShanghaiConfig, events: [] };
+    case 'killer':
+      // Fresh numbers every match, a rematch included.
+      return {
+        ...base,
+        mode,
+        config: { lives: (config as KillerConfig).lives, numbers: dealNumbers(players.length) },
+        events: [],
+      };
+  }
 }
 
 export function replay(m: X01Match): ReturnType<typeof replayX01>;
 export function replay(m: CricketMatch): ReturnType<typeof replayCricket>;
+export function replay(m: ClockMatch): ReturnType<typeof replayClock>;
+export function replay(m: Bobs27Match): ReturnType<typeof replayBobs27>;
+export function replay(m: ShanghaiMatch): ReturnType<typeof replayShanghai>;
+export function replay(m: KillerMatch): ReturnType<typeof replayKiller>;
 export function replay(m: Match) {
-  return m.mode === 'x01' ? replayX01(m.config, m.players.length, m.turns) : replayCricket(m.config, m.players.length, m.events);
+  const n = m.players.length;
+  switch (m.mode) {
+    case 'x01':
+      return replayX01(m.config, n, m.turns);
+    case 'cricket':
+      return replayCricket(m.config, n, m.events);
+    case 'clock':
+      return replayClock(m.config, n, m.events);
+    case 'bobs27':
+      return replayBobs27(m.config, n, m.visits);
+    case 'shanghai':
+      return replayShanghai(m.config, n, m.events);
+    case 'killer':
+      return replayKiller(m.config, n, m.events);
+  }
 }
 
 export function winnerOf(m: Match): number | null {
-  return m.mode === 'x01' ? replay(m).winner : replay(m).winner;
+  switch (m.mode) {
+    case 'x01':
+      return replay(m).winner;
+    case 'cricket':
+      return replay(m).winner;
+    case 'clock':
+      return replay(m).winner;
+    case 'bobs27':
+      return replay(m).winner;
+    case 'shanghai':
+      return replay(m).winner;
+    case 'killer':
+      return replay(m).winner;
+  }
 }
 
-/** The score that decides the match: sets when sets are played, else legs. */
+/**
+ * The number per player that decides the match: sets or legs in X01 and Cricket; for the other games
+ * their own count (numbers done, points, lives).
+ */
 export function matchScore(m: Match): number[] {
-  if (m.mode === 'x01') {
-    const s = replay(m);
-    return m.config.setsToWin > 1 ? s.sets : s.legs;
+  switch (m.mode) {
+    case 'x01': {
+      const s = replay(m);
+      return m.config.setsToWin > 1 ? s.sets : s.legs;
+    }
+    case 'cricket':
+      return replay(m).legs;
+    case 'clock':
+      return replay(m).target;
+    case 'bobs27':
+      return replay(m).score;
+    case 'shanghai':
+      return replay(m).points;
+    case 'killer':
+      return replay(m).lives;
   }
-  return replay(m).legs;
+}
+
+/** The big line on the result card. */
+export function headline(m: Match): string {
+  const w = winnerOf(m);
+  const score = matchScore(m);
+  if (!isGameMode(m.mode)) return m.players.length === 2 ? `${score[0]}–${score[1]}` : String(w !== null ? score[w] : '');
+  if (w === null) return '–';
+  switch (m.mode) {
+    case 'clock': {
+      const darts = replay(m as ClockMatch).darts[w];
+      return `${darts} pijlen`;
+    }
+    case 'bobs27':
+      return String(score[w]);
+    case 'shanghai':
+      return replay(m as ShanghaiMatch).shanghai === w ? 'Shanghai' : `${score[w]} punten`;
+    case 'killer':
+      return `${score[w]} ${score[w] === 1 ? 'leven' : 'levens'} over`;
+    default:
+      return '';
+  }
 }
 
 export function firstTo(m: Match): string {
   if (m.mode === 'x01' && m.config.setsToWin > 1) return `tot ${m.config.setsToWin} sets`;
-  const n = m.config.legsToWin;
-  return `tot ${n} ${n === 1 ? 'leg' : 'legs'}`;
+  if (m.mode === 'x01' || m.mode === 'cricket') {
+    const n = m.config.legsToWin;
+    return `tot ${n} ${n === 1 ? 'leg' : 'legs'}`;
+  }
+  return '';
 }
 
 export function modeTitle(m: Match): string {
   if (m.mode === 'x01') return String(m.config.start);
-  return m.config.variant === 'cutthroat' ? 'Cut-throat' : 'Cricket';
+  if (m.mode === 'cricket') return m.config.variant === 'cutthroat' ? 'Cut-throat' : 'Cricket';
+  return MODE_NAME[m.mode];
 }
 
 export function modeLine(m: Match): string {
-  if (m.mode === 'x01') {
-    const parts = [OUT_LABEL[m.config.outRule]];
-    if (m.config.inRule === 'double') parts.unshift('dubbel in');
-    parts.push(firstTo(m));
-    if (m.config.setsToWin > 1) parts.push(`${m.config.legsToWin} legs per set`);
-    return parts.join(' · ');
+  switch (m.mode) {
+    case 'x01': {
+      const parts = [OUT_LABEL[m.config.outRule]];
+      if (m.config.inRule === 'double') parts.unshift('dubbel in');
+      parts.push(firstTo(m));
+      if (m.config.setsToWin > 1) parts.push(`${m.config.legsToWin} legs per set`);
+      return parts.join(' · ');
+    }
+    case 'cricket':
+      return firstTo(m);
+    case 'clock': {
+      const ring = { single: 'enkel', double: 'dubbels', triple: 'triples' }[m.config.hit];
+      return [
+        ring,
+        m.config.jumps && m.config.hit === 'single' ? 'met sprongen' : '',
+        clockLast(m.config) === 20 ? 'tot de bull' : 'tot 20',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    }
+    case 'bobs27':
+      return bobsRounds(m.config) === 21 ? 'D1 tot de bull' : 'D1 tot D20';
+    case 'shanghai':
+      return `${m.config.rounds} rondes`;
+    case 'killer':
+      return `${m.config.lives} levens`;
   }
-  return firstTo(m);
 }
 
 /** Rotate the order so somebody else throws first. */
@@ -58,7 +205,9 @@ export function rematch(m: Match): Match {
 }
 
 export function hasProgress(m: Match): boolean {
-  return m.mode === 'x01' ? m.turns.length > 0 : m.events.length > 0;
+  if (m.mode === 'x01') return m.turns.length > 0;
+  if (m.mode === 'bobs27') return m.visits.length > 0;
+  return m.events.length > 0;
 }
 
 const dateFmt = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' });

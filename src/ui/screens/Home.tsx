@@ -4,7 +4,7 @@ import { OUT_LABEL } from '../../game/x01';
 import { matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
 import { greeting, initials, myX01, totals } from '../../store/me';
 import type { Match, Mode, Prefs } from '../../store/storage';
-import { BoardArt, BotArt, MarksArt, ScoreArt } from '../components/Art';
+import { AimArt, BoardArt, BotArt, ClockArt, MarksArt, ScoreArt, TriArt } from '../components/Art';
 import { Sheet } from '../components/Controls';
 import { Arrow, Chart, Logo, Person, Play } from '../components/Icons';
 
@@ -165,6 +165,36 @@ export function Home(props: {
           </button>
         </section>
 
+        <section className="section" aria-labelledby="party-title">
+          <div className="section__head">
+            <h2 className="section__title x" id="party-title">
+              Oefenen en feest
+            </h2>
+          </div>
+          <div className="ptiles">
+            <button type="button" className="ptile press" onClick={() => props.onSetup('clock')}>
+              <ClockArt className="ptile__art" />
+              <span className="ptile__title x">Rond de klok</span>
+              <span className="ptile__sub">1 tot 20 op volgorde</span>
+            </button>
+            <button type="button" className="ptile press" onClick={() => props.onSetup('bobs27')}>
+              <ScoreArt text="27" className="ptile__art ptile__art--text" />
+              <span className="ptile__title x">Bob's 27</span>
+              <span className="ptile__sub">Dubbels trainen</span>
+            </button>
+            <button type="button" className="ptile press" onClick={() => props.onSetup('shanghai')}>
+              <TriArt className="ptile__art" />
+              <span className="ptile__title x">Shanghai</span>
+              <span className="ptile__sub">Enkel, dubbel, triple</span>
+            </button>
+            <button type="button" className="ptile press" onClick={() => props.onSetup('killer')}>
+              <AimArt className="ptile__art" />
+              <span className="ptile__title x">Killer</span>
+              <span className="ptile__sub">Met de groep, 2 tot 6</span>
+            </button>
+          </div>
+        </section>
+
         <button type="button" className="row-card press" onClick={props.onStats}>
           <span className="row-card__icon">
             <Chart size={24} />
@@ -206,6 +236,7 @@ export function Home(props: {
 
 function scoreLine(m: Match): string {
   const score = matchScore(m);
+  if (m.players.length === 1) return `${m.players[0]} ${score[0]}`;
   if (m.players.length === 2) return `${m.players[0]} ${score[0]}–${score[1]} ${m.players[1]}`;
   return m.players.map((p, i) => `${p} ${score[i]}`).join(' · ');
 }

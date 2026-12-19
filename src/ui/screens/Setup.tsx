@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { fmt2 } from '../../game/stats';
 import { BOT_LEVELS, MAX_LEVEL, MIN_LEVEL, botName } from '../../game/bot';
 import type { CricketConfig } from '../../game/cricket';
+import type { Bobs27Config, ClockConfig, KillerConfig, ShanghaiConfig } from '../../game/party';
 import type { X01Config } from '../../game/x01';
-import type { Mode, Prefs } from '../../store/storage';
+import { MODE_NAME } from '../../store/match';
+import { isGameMode, type AnyConfig, type Configs, type Mode, type Prefs } from '../../store/storage';
 import { Segmented, Stepper } from '../components/Controls';
 import { Arrow, Back, Bot, Close, Minus, Plus, Shuffle } from '../components/Icons';
 
@@ -18,14 +20,20 @@ export function Setup(props: {
   vsBot?: boolean;
   prefs: Prefs;
   onBack: () => void;
-  onStart: (mode: Mode, players: string[], config: X01Config | CricketConfig, bots: (number | null)[]) => void;
+  onStart: (mode: Mode, players: string[], config: AnyConfig, bots: (number | null)[]) => void;
 }) {
   const { mode } = props;
+  const game = isGameMode(mode);
   const [entries, setEntries] = useState<Entry[]>(() => {
-    const saved = props.prefs.players.map((name, i) => {
+    let saved = props.prefs.players.map((name, i) => {
       const bot = props.prefs.bots[i] ?? null;
       return { name: bot === null ? name : '', bot };
     });
+    // The practice and party games are for people at the board only.
+    if (game) {
+      saved = saved.filter((e) => e.bot === null);
+      if (!saved.length) saved = [{ name: '', bot: null }];
+    }
     // The owner throws first under their own name, unless a real name is already there.
     const me = props.prefs.name.trim();
     const first = saved.findIndex((e) => e.bot === null);
@@ -44,9 +52,15 @@ export function Setup(props: {
   const [x01, setX01] = useState<X01Config>(props.prefs.x01);
   const [cricket, setCricket] = useState<CricketConfig>(props.prefs.cricket);
   const [useSets, setUseSets] = useState(props.prefs.x01.setsToWin > 1);
+  const [clock, setClock] = useState<ClockConfig>(props.prefs.clock);
+  const [bobs, setBobs] = useState<Bobs27Config>(props.prefs.bobs27);
+  const [shanghai, setShanghai] = useState<ShanghaiConfig>(props.prefs.shanghai);
+  const [killer, setKiller] = useState<Configs['killer']>(props.prefs.killer);
 
   const names = entries.map((e, i) => (e.bot !== null ? botName(e.bot) : e.name.trim() || `Speler ${i + 1}`));
   const hasPerson = entries.some((e) => e.bot === null);
+  const needTwo = mode === 'killer' && entries.length < 2;
+  const ready = hasPerson && !needTwo;
   const full = entries.length >= MAX_PLAYERS;
 
   const patch = (i: number, e: Partial<Entry>) => setEntries((es) => es.map((x, j) => (j === i ? { ...x, ...e } : x)));
@@ -56,10 +70,17 @@ export function Setup(props: {
   const rotate = () => setEntries((es) => [...es.slice(1), es[0]]);
 
   const start = () => {
-    if (!hasPerson) return;
+    if (!ready) return;
     const bots = entries.map((e) => e.bot);
-    if (mode === 'x01') props.onStart(mode, names, { ...x01, setsToWin: useSets ? Math.max(2, x01.setsToWin) : 1 }, bots);
-    else props.onStart(mode, names, cricket, bots);
+    const config: Record<Mode, AnyConfig> = {
+      x01: { ...x01, setsToWin: useSets ? Math.max(2, x01.setsToWin) : 1 },
+      cricket,
+      clock,
+      bobs27: bobs,
+      shanghai,
+      killer,
+    };
+    props.onStart(mode, names, config[mode], bots);
   };
 
   return (
@@ -68,12 +89,12 @@ export function Setup(props: {
         <button type="button" className="round-btn press" aria-label="Terug" onClick={props.onBack}>
           <Back />
         </button>
-        <span className="topbar__title x">Nieuwe wedstrijd</span>
+        <span className="topbar__title x">{game ? 'Nieuw spel' : 'Nieuwe wedstrijd'}</span>
         <span />
       </header>
 
       <div className="setup">
-        <h1 className="setup__title x">{mode === 'x01' ? 'X01' : 'Cricket'}</h1>
+        <h1 className="setup__title x">{MODE_NAME[mode]}</h1>
 
         <div className="field">
           <span className="label" id="players-label">
@@ -149,21 +170,134 @@ export function Setup(props: {
             <button type="button" className="btn btn--staal press" disabled={full} onClick={addPerson}>
               <Plus size={16} /> Speler
             </button>
-            <button type="button" className="btn btn--staal press" disabled={full} onClick={addBot}>
-              <Bot size={18} /> Bot
-            </button>
+            {!game && (
+              <button type="button" className="btn btn--staal press" disabled={full} onClick={addBot}>
+                <Bot size={18} /> Bot
+              </button>
+            )}
             <button type="button" className="btn btn--staal press" disabled={entries.length < 2} onClick={rotate}>
               <Shuffle size={16} /> Begint
             </button>
           </div>
           <p className="hint">
-            {hasPerson
-              ? `${names[0]} gooit de eerste leg. Daarna begint steeds de volgende.`
-              : 'Voeg minstens één speler toe die zelf gooit.'}
+            {!hasPerson
+              ? 'Voeg minstens één speler toe die zelf gooit.'
+              : needTwo
+                ? 'Killer speel je met minstens twee spelers.'
+                : game
+                  ? entries.length === 1
+                    ? 'Alleen oefenen kan ook: je speelt tegen je eigen score.'
+                    : `${names[0]} begint.`
+                  : `${names[0]} gooit de eerste leg. Daarna begint steeds de volgende.`}
           </p>
         </div>
 
-        {mode === 'x01' ? (
+        {mode === 'clock' && (
+          <>
+            <div className="field">
+              <span className="label">Wat telt</span>
+              <Segmented
+                label="Wat telt als raak"
+                value={clock.hit}
+                options={[
+                  { value: 'single', label: 'Alles' },
+                  { value: 'double', label: 'Dubbels' },
+                  { value: 'triple', label: 'Triples' },
+                ]}
+                onChange={(hit) => setClock({ ...clock, hit })}
+              />
+              <p className="hint">
+                {clock.hit === 'single'
+                  ? 'Gooi 1 tot en met 20 op volgorde. Elk vak van het nummer telt.'
+                  : clock.hit === 'double'
+                    ? 'Gooi de dubbels op volgorde, van D1 tot D20.'
+                    : 'Gooi de triples op volgorde, van T1 tot T20. Zwaar, maar goed voor je scoren.'}{' '}
+                Wie het eerst rond is, wint.
+              </p>
+            </div>
+            {clock.hit === 'single' && (
+              <div className="field">
+                <span className="label">Sprongen</span>
+                <Segmented
+                  label="Sprongen"
+                  value={clock.jumps ? 'ja' : 'nee'}
+                  options={[
+                    { value: 'nee', label: 'Uit' },
+                    { value: 'ja', label: 'Aan' },
+                  ]}
+                  onChange={(v) => setClock({ ...clock, jumps: v === 'ja' })}
+                />
+                <p className="hint">Met sprongen schuif je met een dubbel twee nummers op en met een triple drie.</p>
+              </div>
+            )}
+            {clock.hit !== 'triple' && (
+              <div className="field">
+                <span className="label">Afsluiten</span>
+                <Segmented
+                  label="Afsluiten"
+                  value={clock.bull ? 'bull' : '20'}
+                  options={[
+                    { value: '20', label: 'Na de 20' },
+                    { value: 'bull', label: 'Op de bull' },
+                  ]}
+                  onChange={(v) => setClock({ ...clock, bull: v === 'bull' })}
+                />
+              </div>
+            )}
+          </>
+        )}
+        {mode === 'bobs27' && (
+          <div className="field">
+            <span className="label">Rondes</span>
+            <Segmented
+              label="Rondes"
+              value={bobs.bull ? 'bull' : '20'}
+              options={[
+                { value: '20', label: 'D1 tot D20' },
+                { value: 'bull', label: 'Met de bull' },
+              ]}
+              onChange={(v) => setBobs({ bull: v === 'bull' })}
+            />
+            <p className="hint">
+              Je begint met 27 punten. Elke ronde drie pijlen op één dubbel: raak telt de dubbel erbij, niets raak gaat die eraf.
+              Onder nul en je ligt eruit. Het oefenspel van de profs voor je dubbels.
+            </p>
+          </div>
+        )}
+        {mode === 'shanghai' && (
+          <div className="field">
+            <span className="label">Rondes</span>
+            <Segmented
+              label="Rondes"
+              display
+              value={shanghai.rounds}
+              options={[7, 10, 20].map((n) => ({ value: n as ShanghaiConfig['rounds'], label: String(n) }))}
+              onChange={(rounds) => setShanghai({ rounds })}
+            />
+            <p className="hint">
+              Ronde 1 op de 1, ronde 2 op de 2, enzovoort. Enkel, dubbel en triple tellen 1, 2 en 3 keer. Raak je ze alle drie in
+              één beurt, dan is het Shanghai en win je meteen.
+            </p>
+          </div>
+        )}
+        {mode === 'killer' && (
+          <div className="field">
+            <span className="label">Levens</span>
+            <Segmented
+              label="Levens"
+              display
+              value={killer.lives}
+              options={[3, 5].map((n) => ({ value: n as KillerConfig['lives'], label: String(n) }))}
+              onChange={(lives) => setKiller({ lives })}
+            />
+            <p className="hint">
+              Iedereen krijgt een nummer. Raak eerst je eigen dubbel om killer te worden. Daarna kost elke dubbel van een ander
+              die een leven, maar pas op: je eigen dubbel kost jezelf er ook een. Wie als laatste overblijft, wint.
+            </p>
+          </div>
+        )}
+
+        {game ? null : mode === 'x01' ? (
           <>
             <div className="field">
               <span className="label">Startscore</span>
@@ -266,7 +400,7 @@ export function Setup(props: {
       </div>
 
       <div className="dock">
-        <button type="button" className="cta press" disabled={!hasPerson} onClick={start}>
+        <button type="button" className="cta press" disabled={!ready} onClick={start}>
           Start
           <span className="cta__arrow">
             <Arrow />
