@@ -1,25 +1,39 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { Hit } from '../../game/board';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { rngFor, type Hit } from '../../game/board';
 import { botX01Visit, sigmaFor } from '../../game/bot';
-import { checkoutRoute } from '../../game/checkout';
+import { checkoutRoute, doubleChances } from '../../game/checkout';
 import { fmt2, x01Stats } from '../../game/stats';
-import { checkTurn, onFinish, replayX01 } from '../../game/x01';
+import { checkTurn, editTurn, onFinish, replayX01, type X01Turn } from '../../game/x01';
 import { botLevel, isBot } from '../../store/match';
-import type { X01Match } from '../../store/storage';
+import type { Settings, X01Match } from '../../store/storage';
 import { Sheet } from '../components/Controls';
-import { Close, Undo } from '../components/Icons';
+import { Close, List, Undo } from '../components/Icons';
 import { Count, LegDots, Moment, type MomentData } from '../components/Live';
 import { buzz, useWakeLock } from '../device';
 
 type Msg = { text: string; tone: 'bust' | 'volt' | 'plain' } | null;
 
-const LAYOUT = ['1', '2', '3', '180', '4', '5', '6', '140', '7', '8', '9', '100', '⌫', '0', 'OK', '60'];
-const QUICK = new Set(['180', '140', '100', '60']);
+/** The keypad: digits on the left, the player's four score keys down the right. */
+const layout = (q: string[]) => ['1', '2', '3', q[0], '4', '5', '6', q[1], '7', '8', '9', q[2], '⌫', '0', 'OK', q[3]];
+
+/** A question after a visit: darts used for an early finish, then darts at the double. */
+type Ask = { score: number; step: 'darts' | 'dbl'; darts: number; finish: boolean; min: number; most: number; before: number };
+
+const range = (a: number, b: number) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
+
+function askOptions(a: Ask): number[] {
+  if (a.step === 'darts') return range(a.min, 3);
+  return a.finish ? range(1, Math.min(a.most, a.darts - (a.min - 1))) : range(0, a.most);
+}
 
 let momentId = 0;
 
-export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => void; onLeave: () => void }) {
-  const { match } = props;
+export function X01Screen(props: { match: X01Match; settings: Settings; onChange: (m: X01Match) => void; onLeave: () => void }) {
+  const { match, settings } = props;
+  const quickKeys = settings.quick.map(String);
+  const QUICK = new Set(quickKeys);
+  const LAYOUT = layout(quickKeys);
+  const fast = settings.botPace === 'quick';
   const { config, players } = match;
   const state = replayX01(config, players.length, match.turns);
   const over = state.winner !== null;
@@ -30,7 +44,9 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
   const [input, setInput] = useState('');
   const [msg, setMsg] = useState<Msg>(null);
   const [shake, setShake] = useState(0);
-  const [askDarts, setAskDarts] = useState<{ score: number; min: number } | null>(null);
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const [visits, setVisits] = useState(false);
+  const [editing, setEditing] = useState<{ index: number; value: string; error?: string } | null>(null);
   const [botHits, setBotHits] = useState<Hit[]>([]);
   const [moment, setMoment] = useState<MomentData | null>(null);
   const [bustRow, setBustRow] = useState<{ player: number; id: number } | null>(null);
@@ -49,8 +65,11 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
   }, [bustRow]);
 
   // Clear typing when the player changes (after undo, for instance).
+  const standings = useRef<HTMLElement>(null);
   useEffect(() => {
     setInput('');
+    // With many players the list can scroll: keep whoever is at the board in view.
+    standings.current?.querySelector('.prow--on')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [p, state.leg]);
 
   // A message stays a few seconds, then the checkout route comes back.
@@ -60,9 +79,12 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
     return () => window.clearTimeout(t);
   }, [msg, over]);
 
-  const enter = (score: number, darts: number, bust = false) => {
+  const enter = (score: number, darts: number, bust = false, dbl?: number) => {
     const before = replayX01(config, players.length, match.turns);
-    const turns = [...match.turns, bust ? { player: before.current, score, darts, bust } : { player: before.current, score, darts }];
+    const turn: X01Turn = { player: before.current, score, darts };
+    if (bust) turn.bust = true;
+    if (dbl !== undefined) turn.dbl = dbl;
+    const turns = [...match.turns, turn];
     const after = replayX01(config, players.length, turns);
     const r = after.history[after.history.length - 1];
     const name = players[r.player];
@@ -90,17 +112,20 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
   // The bot throws its visit dart by dart, then enters it like a person would.
   useEffect(() => {
     if (!botTurn || level === null) return;
-    const visit = botX01Visit(remaining, state.opened[p], config, sigmaFor(level));
+    const visit = botX01Visit(remaining, state.opened[p], config, sigmaFor(level), rngFor(match.id, match.turns.length));
     const last = state.history[state.history.length - 1];
     const newLeg = !last || last.leg !== state.leg;
-    const wait = newLeg && state.history.length ? 2200 : 900;
-    const step = 650;
+    const wait = newLeg && state.history.length ? (fast ? 1200 : 2200) : fast ? 350 : 900;
+    const step = fast ? 300 : 650;
     const timers = visit.hits.map((_, i) => window.setTimeout(() => setBotHits(visit.hits.slice(0, i + 1)), wait + i * step));
     timers.push(
-      window.setTimeout(() => {
-        setBotHits([]);
-        enter(visit.score, visit.darts, visit.bust);
-      }, wait + visit.hits.length * step + 550),
+      window.setTimeout(
+        () => {
+          setBotHits([]);
+          enter(visit.score, visit.darts, visit.bust, visit.dbl);
+        },
+        wait + visit.hits.length * step + (fast ? 250 : 550),
+      ),
     );
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
@@ -118,11 +143,43 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
       buzz([40, 40, 40]);
       return;
     }
-    if (c.finishes && c.minDarts < 3) {
-      setAskDarts({ score, min: c.minDarts });
+    // Darts at the double only count where a finish was on and the player wants the question.
+    const most = settings.askDouble && state.opened[p] ? doubleChances(remaining, config.outRule) : 0;
+    const base = { score, darts: 3, most, before: remaining };
+    if (c.finishes) {
+      if (c.minDarts < 3) setAsk({ ...base, step: 'darts', finish: true, min: c.minDarts });
+      else afterDarts({ ...base, step: 'darts', finish: true, min: c.minDarts }, 3);
+    } else if (most > 0) {
+      setAsk({ ...base, step: 'dbl', finish: false, min: 0 });
+    } else {
+      enter(score, 3);
+    }
+  };
+
+  /** After the darts for a finish are known: ask about the double only when there is a real choice. */
+  const afterDarts = (a: Ask, darts: number) => {
+    const next: Ask = { ...a, step: 'dbl', darts };
+    if (a.most === 0) {
+      setAsk(null);
+      enter(a.score, darts);
       return;
     }
-    enter(score, 3);
+    const opts = askOptions(next);
+    if (opts.length <= 1) {
+      setAsk(null);
+      enter(a.score, darts, false, opts[0] ?? 1);
+      return;
+    }
+    setAsk(next);
+  };
+
+  const answer = (n: number) => {
+    if (!ask) return;
+    if (ask.step === 'darts') afterDarts(ask, n);
+    else {
+      setAsk(null);
+      enter(ask.score, ask.darts, false, n);
+    }
   };
 
   const press = (k: string) => {
@@ -139,8 +196,9 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
       if (input === '') submit(parseInt(k, 10));
       return;
     }
-    const next = input + k;
-    if (next === '0' || next.length > 3 || parseInt(next, 10) > 180) {
+    // A lone 0 means "no score"; a digit after it replaces it.
+    const next = input === '0' ? k : input + k;
+    if (next === input || next.length > 3 || parseInt(next, 10) > 180) {
       setShake((n) => n + 1);
       return;
     }
@@ -151,7 +209,15 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
   // Hardware keyboards: digits, Enter, Backspace, and U for undo.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (askDarts || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || visits || editing) return;
+      if (ask) {
+        const n = Number(e.key);
+        if (/^[0-3]$/.test(e.key) && askOptions(ask).includes(n)) {
+          e.preventDefault();
+          answer(n);
+        }
+        return;
+      }
       if (/^[0-9]$/.test(e.key)) press(e.key);
       else if (e.key === 'Enter') press('OK');
       else if (e.key === 'Backspace') press('⌫');
@@ -188,21 +254,57 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
   const head = sets ? `Set ${state.set} · Leg ${state.legInSet}` : `Leg ${state.leg + 1}`;
   const many = players.length > 2;
 
+  // The visits of the leg at the board, with their place in the match so they can be edited.
+  const legTurns = state.history.map((t, i) => ({ t, i })).filter((x) => x.t.leg === state.leg);
+  const rounds = legTurns.reduce((n, x) => Math.max(n, x.t.visit + 1), 0);
+
+  const closeAsk = useCallback(() => setAsk(null), []);
+  const closeVisits = useCallback(() => setVisits(false), []);
+  const closeEdit = useCallback(() => setEditing(null), []);
+
+  const saveEdit = () => {
+    if (!editing) return;
+    const score = editing.value === '' ? NaN : parseInt(editing.value, 10);
+    if (Number.isNaN(score)) {
+      setEditing({ ...editing, error: 'Vul een score in.' });
+      return;
+    }
+    const res = editTurn(config, players.length, match.turns, editing.index, score);
+    if (!res.ok) {
+      setEditing({ ...editing, error: res.reason });
+      buzz([40, 40, 40]);
+      return;
+    }
+    setEditing(null);
+    setMsg({ text: 'Beurt aangepast.', tone: 'plain' });
+    buzz();
+    props.onChange({ ...match, turns: res.turns });
+  };
+
   return (
     <main className="screen screen--fixed">
-      <header className="topbar">
+      <header className="topbar topbar--wide">
         <button type="button" className="round-btn press" aria-label="Naar start" onClick={props.onLeave}>
           <Close />
         </button>
-        <span className="topbar__title x num">
-          {head} · {config.start}
+        <span className="topbar__title x num">{sets ? head : `${head} · ${config.start}`}</span>
+        <span className="topbar__end">
+          <button type="button" className="round-btn press" aria-label="Beurten van deze leg" onClick={() => setVisits(true)}>
+            <List />
+          </button>
+          <button
+            type="button"
+            className="round-btn press"
+            aria-label="Laatste beurt terugdraaien"
+            disabled={!canUndo}
+            onClick={undo}
+          >
+            <Undo />
+          </button>
         </span>
-        <button type="button" className="round-btn press" aria-label="Laatste beurt terugdraaien" disabled={!canUndo} onClick={undo}>
-          <Undo />
-        </button>
       </header>
 
-      <section aria-label="Stand" className={`standings${many ? ' standings--many' : ''}`}>
+      <section ref={standings} aria-label="Stand" className={`standings${many ? ' standings--many' : ''}`}>
         {players.map((name, i) => {
           const on = i === p && !over;
           const st = x01Stats(state.history, i, config.outRule);
@@ -299,13 +401,22 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
           </div>
         )}
         <div className={`keys${botTurn || over ? ' keys--idle' : ''}`} {...(botTurn || over ? { inert: '' } : {})}>
-          {LAYOUT.map((k) => {
+          {LAYOUT.map((k, ki) => {
             const quick = QUICK.has(k);
             const cls = k === 'OK' ? 'key--ok' : k === '⌫' ? 'key--plain' : quick ? 'key--quick' : '';
-            const aria = k === 'OK' ? (input ? `${input} invoeren` : 'Geen score invoeren') : k === '⌫' ? 'Wissen' : quick ? `${k} invoeren` : k;
+            const aria =
+              k === 'OK'
+                ? input
+                  ? `${input} invoeren`
+                  : 'Geen score invoeren'
+                : k === '⌫'
+                  ? 'Wissen'
+                  : quick
+                    ? `${k} invoeren`
+                    : k;
             return (
               <button
-                key={k}
+                key={`${k}-${ki}`}
                 type="button"
                 className={`key press ${cls}${quick && input !== '' ? ' key--muted' : ''}`}
                 aria-label={aria}
@@ -320,26 +431,125 @@ export function X01Screen(props: { match: X01Match; onChange: (m: X01Match) => v
 
       <Moment m={moment} onDone={clearMoment} />
 
-      {askDarts && (
-        <Sheet title={`${askDarts.score} uit. Met hoeveel pijlen?`} text="Zo klopt je gemiddelde en je beste leg." onClose={() => setAskDarts(null)}>
+      {ask && (
+        <Sheet
+          title={
+            ask.step === 'darts'
+              ? `${ask.score} uit. Met hoeveel pijlen?`
+              : ask.finish
+                ? 'Hoeveel pijlen op de dubbel?'
+                : `Pijlen op de dubbel?`
+          }
+          text={
+            ask.step === 'darts'
+              ? 'Zo klopt je gemiddelde en je beste leg.'
+              : ask.finish
+                ? 'Zo klopt je uitgooi-percentage.'
+                : `Je stond op ${ask.before}. Zo klopt je uitgooi-percentage.`
+          }
+          onClose={closeAsk}
+        >
           <div className="sheet__choices">
-            {[1, 2, 3]
-              .filter((n) => n >= askDarts.min)
-              .map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className="btn btn--staal press"
-                  onClick={() => {
-                    const s = askDarts.score;
-                    setAskDarts(null);
-                    enter(s, n);
-                  }}
-                >
-                  {n}
-                </button>
-              ))}
+            {askOptions(ask).map((n) => (
+              <button key={n} type="button" className="btn btn--staal press" onClick={() => answer(n)}>
+                {n}
+              </button>
+            ))}
           </div>
+        </Sheet>
+      )}
+
+      {visits && !editing && (
+        <Sheet
+          title={`Beurten · ${head}`}
+          text={legTurns.length ? 'Tik op een beurt om hem aan te passen.' : 'Nog geen beurten in deze leg.'}
+          onClose={closeVisits}
+        >
+          {legTurns.length > 0 && (
+            <div className="visits" style={{ gridTemplateColumns: `28px repeat(${players.length}, minmax(0, 1fr))` }}>
+              <span />
+              {players.map((name, i) => (
+                <span key={i} className="visits__head">
+                  {name}
+                </span>
+              ))}
+              {range(0, rounds - 1).map((r) => [
+                <span key={`r${r}`} className="visits__round num">
+                  {r + 1}
+                </span>,
+                ...players.map((_, pi) => {
+                  const v = legTurns.find((x) => x.t.player === pi && x.t.visit === r);
+                  if (!v) return <span key={`${r}-${pi}`} />;
+                  const human = !isBot(match, pi);
+                  const value = v.t.bust ? 'bust' : v.t.scored;
+                  const cls = `visits__cell${v.t.bust ? ' visits__cell--bust' : ''}${v.t.checkout ? ' visits__cell--out' : ''}`;
+                  const body = (
+                    <>
+                      <span className="visits__score x num">{value}</span>
+                      <span className="visits__left num">{v.t.after}</span>
+                    </>
+                  );
+                  return human && !over ? (
+                    <button
+                      key={`${r}-${pi}`}
+                      type="button"
+                      className={`${cls} press`}
+                      aria-label={`${players[pi]}, beurt ${r + 1}: ${value}. Aanpassen`}
+                      onClick={() => setEditing({ index: v.i, value: String(v.t.entered) })}
+                    >
+                      {body}
+                    </button>
+                  ) : (
+                    <span key={`${r}-${pi}`} className={cls}>
+                      {body}
+                    </span>
+                  );
+                }),
+              ])}
+            </div>
+          )}
+          <button type="button" className="btn btn--staal press" onClick={closeVisits}>
+            Sluiten
+          </button>
+        </Sheet>
+      )}
+
+      {editing && (
+        <Sheet
+          title={`Beurt ${state.history[editing.index].visit + 1} van ${players[state.history[editing.index].player]}`}
+          text={`Ingevoerd: ${state.history[editing.index].entered}. Wat had het moeten zijn?`}
+          onClose={closeEdit}
+        >
+          <form
+            className="edit"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveEdit();
+            }}
+          >
+            <input
+              className="text-input x num edit__input"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={3}
+              aria-label="Nieuwe score"
+              value={editing.value}
+              onChange={(e) => setEditing({ ...editing, value: e.target.value.replace(/\D/g, ''), error: undefined })}
+            />
+            {editing.error && (
+              <p className="edit__error" role="alert">
+                {editing.error}
+              </p>
+            )}
+            <div className="sheet__choices sheet__choices--two">
+              <button type="button" className="btn btn--staal press" onClick={closeEdit}>
+                Annuleren
+              </button>
+              <button type="submit" className="btn btn--volt press">
+                Opslaan
+              </button>
+            </div>
+          </form>
         </Sheet>
       )}
     </main>

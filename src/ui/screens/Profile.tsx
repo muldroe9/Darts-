@@ -1,12 +1,36 @@
 import { useState } from 'react';
+import { isPossibleScore } from '../../game/checkout';
 import { initials } from '../../store/me';
-import type { Prefs } from '../../store/storage';
-import { Sheet } from '../components/Controls';
+import type { Prefs, Settings } from '../../store/storage';
+import { Segmented, Sheet } from '../components/Controls';
 import { Person } from '../components/Icons';
 
-export function Profile(props: { prefs: Prefs; matches: number; onName: (name: string) => void; onWipe: () => void }) {
+export function Profile(props: {
+  prefs: Prefs;
+  matches: number;
+  onName: (name: string) => void;
+  onSettings: (s: Settings) => void;
+  onWipe: () => void;
+}) {
   const [name, setName] = useState(props.prefs.name);
   const [confirm, setConfirm] = useState(false);
+  const settings = props.prefs.settings;
+  const [quick, setQuick] = useState(settings.quick.map(String));
+  const [quickError, setQuickError] = useState<string | null>(null);
+
+  /** A score key must be a real three-dart score of two or three digits, so it never clashes with the digit keys. */
+  const saveQuick = (i: number) => {
+    const n = parseInt(quick[i], 10);
+    if (!Number.isInteger(n) || n < 10 || !isPossibleScore(n)) {
+      setQuickError(`${quick[i] || 'Leeg'} kan niet als snelknop: kies een score van 10 tot 180 die met drie pijlen kan.`);
+      setQuick(settings.quick.map(String));
+      return;
+    }
+    setQuickError(null);
+    const next = [...settings.quick];
+    next[i] = n;
+    props.onSettings({ ...settings, quick: next });
+  };
 
   return (
     <main className="screen screen--tabs">
@@ -44,13 +68,89 @@ export function Profile(props: { prefs: Prefs; matches: number; onName: (name: s
 
         <section className="card">
           <div className="card__head">
+            <h2 className="card__title">Instellingen</h2>
+          </div>
+
+          <div className="setting">
+            <span className="setting__text">
+              <span className="setting__title" id="quick-title">
+                Snelknoppen bij X01
+              </span>
+              <span className="setting__sub">De vier scores rechts op het toetsenbord. Kies wat jij vaak gooit.</span>
+            </span>
+            <div className="quick-edit" role="group" aria-labelledby="quick-title">
+              {quick.map((v, i) => (
+                <input
+                  key={i}
+                  className="text-input x num quick-edit__input"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={3}
+                  aria-label={`Snelknop ${i + 1}`}
+                  value={v}
+                  enterKeyHint="done"
+                  onChange={(e) => setQuick(quick.map((q, j) => (j === i ? e.target.value.replace(/\D/g, '') : q)))}
+                  onBlur={() => saveQuick(i)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                  }}
+                />
+              ))}
+            </div>
+            {quickError && (
+              <p className="setting__error" role="alert">
+                {quickError}
+              </p>
+            )}
+          </div>
+
+          <div className="setting">
+            <span className="setting__text">
+              <span className="setting__title">Pijlen op de dubbel vragen</span>
+              <span className="setting__sub">Na een beurt waarin je kon uitgooien. Zo klopt je uitgooi-percentage per pijl.</span>
+            </span>
+            <Segmented<'on' | 'off'>
+              label="Pijlen op de dubbel vragen"
+              value={settings.askDouble ? 'on' : 'off'}
+              options={[
+                { value: 'on', label: 'Aan' },
+                { value: 'off', label: 'Uit' },
+              ]}
+              onChange={(v) => props.onSettings({ ...settings, askDouble: v === 'on' })}
+            />
+          </div>
+
+          <div className="setting">
+            <span className="setting__text">
+              <span className="setting__title">Tempo van de bot</span>
+              <span className="setting__sub">Rustig laat elke pijl even zien. Snel houdt de vaart erin.</span>
+            </span>
+            <Segmented<'calm' | 'quick'>
+              label="Tempo van de bot"
+              value={settings.botPace}
+              options={[
+                { value: 'calm', label: 'Rustig' },
+                { value: 'quick', label: 'Snel' },
+              ]}
+              onChange={(v) => props.onSettings({ ...settings, botPace: v })}
+            />
+          </div>
+        </section>
+
+        <section className="card">
+          <div className="card__head">
             <h2 className="card__title">Je gegevens</h2>
           </div>
           <p className="hint" style={{ margin: 0 }}>
             Alles staat alleen op dit toestel: {props.matches} {props.matches === 1 ? 'wedstrijd' : 'wedstrijden'}. Er gaat niets
             naar een server.
           </p>
-          <button type="button" className="btn btn--danger press" style={{ alignSelf: 'flex-start', paddingLeft: 0 }} onClick={() => setConfirm(true)}>
+          <button
+            type="button"
+            className="btn btn--danger press"
+            style={{ alignSelf: 'flex-start', paddingLeft: 0 }}
+            onClick={() => setConfirm(true)}
+          >
             Alle wedstrijden wissen
           </button>
         </section>
@@ -59,7 +159,11 @@ export function Profile(props: { prefs: Prefs; matches: number; onName: (name: s
       </div>
 
       {confirm && (
-        <Sheet title="Alles wissen?" text="Je uitslagen en cijfers verdwijnen van dit toestel. Dat kun je niet terugdraaien." onClose={() => setConfirm(false)}>
+        <Sheet
+          title="Alles wissen?"
+          text="Je uitslagen en cijfers verdwijnen van dit toestel. Dat kun je niet terugdraaien."
+          onClose={() => setConfirm(false)}
+        >
           <button type="button" className="btn press" onClick={() => setConfirm(false)}>
             Bewaren
           </button>

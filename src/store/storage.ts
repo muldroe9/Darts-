@@ -33,7 +33,20 @@ export interface Prefs {
   bots: (number | null)[];
   x01: X01Config;
   cricket: CricketConfig;
+  settings: Settings;
 }
+
+export type BotPace = 'calm' | 'quick';
+
+export interface Settings {
+  /** The four score keys on the X01 keypad. */
+  quick: number[];
+  /** Ask how many darts went at the double, for a true checkout percentage. */
+  askDouble: boolean;
+  botPace: BotPace;
+}
+
+export const DEFAULT_SETTINGS: Settings = { quick: [180, 100, 60, 45], askDouble: true, botPace: 'calm' };
 
 export const DEFAULT_PREFS: Prefs = {
   name: '',
@@ -41,6 +54,7 @@ export const DEFAULT_PREFS: Prefs = {
   bots: [null, null],
   x01: { start: 501, inRule: 'straight', outRule: 'double', legsToWin: 3, setsToWin: 1 },
   cricket: { variant: 'standard', legsToWin: 3 },
+  settings: DEFAULT_SETTINGS,
 };
 
 const KEYS = { current: 'oche.current.v1', history: 'oche.history.v1', prefs: 'oche.prefs.v1' };
@@ -78,10 +92,23 @@ export const storage = {
       bots: players.map((_, i) => p.bots?.[i] ?? null),
       x01: { ...DEFAULT_PREFS.x01, ...p.x01 },
       cricket: { ...DEFAULT_PREFS.cricket, ...p.cricket },
+      settings: loadSettings(p.settings),
     };
   },
   savePrefs: (p: Prefs) => write(KEYS.prefs, p),
 };
+
+function loadSettings(s: Partial<Settings> | undefined): Settings {
+  const quick =
+    Array.isArray(s?.quick) && s.quick.length === 4 && s.quick.every((n) => Number.isInteger(n))
+      ? s.quick
+      : DEFAULT_SETTINGS.quick;
+  return {
+    quick,
+    askDouble: typeof s?.askDouble === 'boolean' ? s.askDouble : DEFAULT_SETTINGS.askDouble,
+    botPace: s?.botPace === 'quick' ? 'quick' : 'calm',
+  };
+}
 
 export function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;

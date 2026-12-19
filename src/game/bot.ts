@@ -7,17 +7,18 @@ import type { InRule } from './x01';
  * Computer opponents. Each level has a throwing error in millimetres,
  * calibrated so its 501 match average lands near the advertised number.
  */
+/** Average is the 501 three-dart average; mpr the Cricket marks per round, both measured by simulation. */
 export const BOT_LEVELS = [
-  { level: 1, average: 20, sigma: 37.2 },
-  { level: 2, average: 30, sigma: 25.9 },
-  { level: 3, average: 40, sigma: 19.9 },
-  { level: 4, average: 50, sigma: 16.0 },
-  { level: 5, average: 60, sigma: 13.15 },
-  { level: 6, average: 70, sigma: 11.05 },
-  { level: 7, average: 80, sigma: 9.35 },
-  { level: 8, average: 90, sigma: 7.75 },
-  { level: 9, average: 100, sigma: 6.4 },
-  { level: 10, average: 110, sigma: 5.35 },
+  { level: 1, average: 20, sigma: 37.2, mpr: 1.4 },
+  { level: 2, average: 30, sigma: 25.9, mpr: 1.75 },
+  { level: 3, average: 40, sigma: 19.9, mpr: 2.15 },
+  { level: 4, average: 50, sigma: 16.0, mpr: 2.65 },
+  { level: 5, average: 60, sigma: 13.15, mpr: 3.25 },
+  { level: 6, average: 70, sigma: 11.05, mpr: 3.75 },
+  { level: 7, average: 80, sigma: 9.35, mpr: 4.25 },
+  { level: 8, average: 90, sigma: 7.75, mpr: 4.8 },
+  { level: 9, average: 100, sigma: 6.4, mpr: 5.3 },
+  { level: 10, average: 110, sigma: 5.35, mpr: 5.8 },
 ];
 
 export const MIN_LEVEL = 1;
@@ -40,6 +41,8 @@ export interface BotVisit {
   darts: number;
   bust: boolean;
   finished: boolean;
+  /** Darts thrown at a finishing double (not counted for single out). */
+  dbl?: number;
 }
 
 function finishes(hit: Hit, rule: OutRule): boolean {
@@ -69,6 +72,8 @@ export function botX01Visit(
   let rem = remaining;
   let score = 0;
   let open = opened;
+  let dbl = 0;
+  const done = (v: Omit<BotVisit, 'hits' | 'dbl'>): BotVisit => ({ hits, ...v, ...(rules.outRule === 'single' ? {} : { dbl }) });
   for (let d = 0; d < 3; d++) {
     if (!open) {
       const hit = throwAt('D20', sigma, rng);
@@ -80,16 +85,17 @@ export function botX01Visit(
       score += hit.value;
       continue;
     }
+    if (rules.outRule !== 'single' && checkoutRoute(rem, rules.outRule, 1)) dbl++;
     const hit = throwAt(x01Aim(rem, 3 - d, rules.outRule), sigma, rng);
     hits.push(hit);
     const after = rem - hit.value;
     const bust = after < 0 || (after === 1 && rules.outRule !== 'single') || (after === 0 && !finishes(hit, rules.outRule));
-    if (bust) return { hits, score: score + hit.value, darts: 3, bust: true, finished: false };
+    if (bust) return done({ score: score + hit.value, darts: 3, bust: true, finished: false });
     rem = after;
     score += hit.value;
-    if (rem === 0) return { hits, score, darts: d + 1, bust: false, finished: true };
+    if (rem === 0) return done({ score, darts: d + 1, bust: false, finished: true });
   }
-  return { hits, score, darts: 3, bust: false, finished: false };
+  return done({ score, darts: 3, bust: false, finished: false });
 }
 
 /* ---------- Cricket ---------- */
@@ -123,6 +129,12 @@ export function hitToCricket(hit: Hit): CricketEvent {
   return { kind: 'dart', target: t, mult: hit.mult as 1 | 2 | 3 };
 }
 
-export function botCricketDart(state: CricketState, me: number, variant: CricketVariant, sigma: number, rng: Rng = Math.random): CricketEvent {
+export function botCricketDart(
+  state: CricketState,
+  me: number,
+  variant: CricketVariant,
+  sigma: number,
+  rng: Rng = Math.random,
+): CricketEvent {
   return hitToCricket(throwAt(cricketAim(state, me, variant), sigma, rng));
 }

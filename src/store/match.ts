@@ -30,9 +30,9 @@ export function matchScore(m: Match): number[] {
 }
 
 export function firstTo(m: Match): string {
-  if (m.mode === 'x01' && m.config.setsToWin > 1) return `first to ${m.config.setsToWin} sets`;
+  if (m.mode === 'x01' && m.config.setsToWin > 1) return `tot ${m.config.setsToWin} sets`;
   const n = m.config.legsToWin;
-  return `first to ${n} ${n === 1 ? 'leg' : 'legs'}`;
+  return `tot ${n} ${n === 1 ? 'leg' : 'legs'}`;
 }
 
 export function modeTitle(m: Match): string {
@@ -53,7 +53,7 @@ export function modeLine(m: Match): string {
 
 /** Rotate the order so somebody else throws first. */
 export function rematch(m: Match): Match {
-  const rot = <T,>(a: T[]) => [...a.slice(1), a[0]];
+  const rot = <T>(a: T[]) => [...a.slice(1), a[0]];
   return createMatch(m.mode, rot(m.players), m.config, m.bots && rot(m.bots));
 }
 

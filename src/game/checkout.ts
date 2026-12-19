@@ -133,3 +133,13 @@ const IMPOSSIBLE = new Set([163, 166, 169, 172, 173, 175, 176, 178, 179]);
 export function isPossibleScore(score: number): boolean {
   return Number.isInteger(score) && score >= 0 && score <= 180 && !IMPOSSIBLE.has(score);
 }
+
+/**
+ * The most darts a player can have thrown at a finishing double in one visit that starts on `remaining`:
+ * 0 when no finish was on, 3 when it was a one-dart finish. Single out has no finishing double: always 0.
+ */
+export function doubleChances(remaining: number, rule: OutRule = 'double'): number {
+  if (rule === 'single') return 0;
+  const d = minDartsToFinish(remaining, rule);
+  return d === null ? 0 : 4 - d;
+}

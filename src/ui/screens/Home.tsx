@@ -35,7 +35,7 @@ export function Home(props: {
 
   const x = prefs.x01;
   const quickWho = prefs.players.join(' tegen ');
-  const quickLine = `${x.start} · ${OUT_LABEL[x.outRule]} · ${x.setsToWin > 1 ? `first to ${x.setsToWin} sets` : `first to ${x.legsToWin}`}`;
+  const quickLine = `${x.start} · ${OUT_LABEL[x.outRule]} · ${x.setsToWin > 1 ? `tot ${x.setsToWin} sets` : `tot ${x.legsToWin} ${x.legsToWin === 1 ? 'leg' : 'legs'}`}`;
 
   return (
     <main className="screen screen--tabs">
@@ -66,7 +66,9 @@ export function Home(props: {
               </>
             ) : (
               <span className="muted">
-                {name ? 'Gooi je eerste wedstrijd en je cijfers staan hier.' : 'Zet je naam in je profiel, dan houden we jouw cijfers bij.'}
+                {name
+                  ? 'Gooi je eerste wedstrijd en je cijfers staan hier.'
+                  : 'Zet je naam in je profiel, dan houden we jouw cijfers bij.'}
               </span>
             )}
           </span>
@@ -127,7 +129,9 @@ export function Home(props: {
             <span className="quick__text">
               <span className="quick__title">Snel starten</span>
               <span className="quick__sub">
-                {quickWho} · {quickLine}
+                {quickWho}
+                <br />
+                {quickLine}
               </span>
             </span>
           </button>

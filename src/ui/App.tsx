@@ -28,9 +28,13 @@ export function App() {
 
   /** Change screen with a view transition where the browser has one. */
   const setView = useCallback((v: View) => {
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    type Transition = { ready: Promise<void>; finished: Promise<void> };
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => Transition };
     if (doc.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      doc.startViewTransition(() => flushSync(() => setViewNow(v)));
+      const t = doc.startViewTransition(() => flushSync(() => setViewNow(v)));
+      // A skipped animation (a rotation, say) is fine: the screen has changed either way.
+      t.ready.catch(() => {});
+      t.finished.catch(() => {});
     } else {
       setViewNow(v);
     }
@@ -50,10 +54,13 @@ export function App() {
     window.scrollTo(0, 0);
   }, [view]);
 
-  const begin = useCallback((m: Match) => {
-    setCurrent(m);
-    setView({ name: 'match' });
-  }, [setView]);
+  const begin = useCallback(
+    (m: Match) => {
+      setCurrent(m);
+      setView({ name: 'match' });
+    },
+    [setView],
+  );
 
   /** Starting a new match while one is unfinished asks first. */
   const start = useCallback(
@@ -86,25 +93,34 @@ export function App() {
 
   const saveSetup = (mode: Mode, players: string[], config: X01Config | CricketConfig, bots: (number | null)[]) => {
     setPrefs((p) =>
-      mode === 'x01' ? { ...p, players, bots, x01: config as X01Config } : { ...p, players, bots, cricket: config as CricketConfig },
+      mode === 'x01'
+        ? { ...p, players, bots, x01: config as X01Config }
+        : { ...p, players, bots, cricket: config as CricketConfig },
     );
     start(createMatch(mode, players, config, bots));
   };
 
   let screen;
   if (view.name === 'setup') {
-    screen = <Setup mode={view.mode} vsBot={view.vsBot} prefs={prefs} onBack={() => setView({ name: 'home' })} onStart={saveSetup} />;
+    screen = (
+      <Setup mode={view.mode} vsBot={view.vsBot} prefs={prefs} onBack={() => setView({ name: 'home' })} onStart={saveSetup} />
+    );
   } else if (view.name === 'match' && current) {
     screen =
       current.mode === 'x01' ? (
-        <X01Screen match={current} onChange={update} onLeave={leaveMatch} />
+        <X01Screen match={current} settings={prefs.settings} onChange={update} onLeave={leaveMatch} />
       ) : (
-        <CricketScreen match={current} onChange={update} onLeave={leaveMatch} />
+        <CricketScreen match={current} settings={prefs.settings} onChange={update} onLeave={leaveMatch} />
       );
   } else if (view.name === 'result') {
     const m = history.find((x) => x.id === view.id);
     screen = m ? (
-      <Result match={m} onHome={() => setView({ name: 'home', tab: view.from })} onRematch={() => start(rematch(m))} />
+      <Result
+        match={m}
+        name={prefs.name}
+        onHome={() => setView({ name: 'home', tab: view.from })}
+        onRematch={() => start(rematch(m))}
+      />
     ) : null;
   }
 
@@ -119,6 +135,7 @@ export function App() {
         prefs={prefs}
         matches={history.length}
         onName={(name) => setPrefs((p) => ({ ...p, name }))}
+        onSettings={(settings) => setPrefs((p) => ({ ...p, settings }))}
         onWipe={() => {
           setHistory([]);
           setCurrent(null);

@@ -12,6 +12,9 @@ export interface X01Stats {
   s180: number;
   s140: number;
   s100: number;
+  s60: number;
+  /** Legs this player played in. */
+  legs: number;
   darts: number;
 }
 
@@ -23,7 +26,9 @@ export function x01Stats(history: ResolvedTurn[], player: number, outRule: OutRu
   const darts = mine.reduce((n, t) => n + t.darts, 0);
   const nine = mine.filter((t) => t.visit < 3);
 
-  const chances = mine.filter((t) => t.before <= maxCheckout(outRule) && checkoutRoute(t.before, outRule) !== null);
+  // Darts at the double where the player told us; otherwise each visit on a finish counts as one chance.
+  const onFinish = (t: ResolvedTurn) => t.before <= maxCheckout(outRule) && checkoutRoute(t.before, outRule) !== null;
+  const chances = mine.reduce((n, t) => n + (t.dbl ?? (onFinish(t) ? 1 : 0)), 0);
   const finishes = mine.filter((t) => t.checkout);
 
   const legDarts = new Map<number, number>();
@@ -37,13 +42,15 @@ export function x01Stats(history: ResolvedTurn[], player: number, outRule: OutRu
       nine.reduce((n, t) => n + t.darts, 0),
     ),
     checkoutHits: finishes.length,
-    checkoutChances: chances.length,
+    checkoutChances: chances,
     highestFinish: finishes.reduce((m, t) => Math.max(m, t.before), 0),
     highestScore: mine.reduce((m, t) => Math.max(m, t.scored), 0),
     bestLeg: wonLegs.length ? Math.min(...wonLegs) : null,
     s180: mine.filter((t) => t.scored === 180).length,
     s140: mine.filter((t) => t.scored >= 140 && t.scored < 180).length,
     s100: mine.filter((t) => t.scored >= 100 && t.scored < 140).length,
+    s60: mine.filter((t) => t.scored >= 60 && t.scored < 100).length,
+    legs: new Set(mine.map((t) => t.leg)).size,
     darts,
   };
 }

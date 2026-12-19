@@ -1,15 +1,19 @@
 import { marksPerRound } from '../../game/cricket';
 import { fmt2, fmtPct, x01Stats } from '../../game/stats';
 import { matchScore, modeLine, modeTitle, replay, shortDate } from '../../store/match';
+import { ownerIndex } from '../../store/me';
 import type { Match } from '../../store/storage';
 import { Back } from '../components/Icons';
 
 type Row = { label: string; values: string[] };
 
-export function Result(props: { match: Match; onHome: () => void; onRematch: () => void }) {
+export function Result(props: { match: Match; name: string; onHome: () => void; onRematch: () => void }) {
   const { match: m } = props;
   const score = matchScore(m);
   const winner = m.mode === 'x01' ? replay(m).winner : replay(m).winner;
+  // Told from the owner's side when we know who they are; otherwise a neutral "Winnaar".
+  const me = ownerIndex(m, props.name);
+  const outcome = me === null || winner === null ? null : winner === me ? 'won' : 'lost';
   const unit = m.mode === 'x01' && m.config.setsToWin > 1 ? 'sets' : 'legs';
 
   let rows: Row[];
@@ -59,9 +63,11 @@ export function Result(props: { match: Match; onHome: () => void; onRematch: () 
       </header>
 
       <div className="result">
-        <section className="winner" aria-label="Winnaar">
-          <span className="winner__kicker">Winnaar</span>
-          <span className="winner__name x">{winner !== null ? m.players[winner] : '–'}</span>
+        <section className={`winner${outcome === 'lost' ? ' winner--lost' : ''}`} aria-label="Uitslag">
+          <span className="winner__kicker">{outcome === 'won' ? 'Gewonnen' : outcome === 'lost' ? 'Verloren' : 'Winnaar'}</span>
+          <span className="winner__name x">
+            {winner === null ? '–' : outcome ? `${m.players[winner]} wint` : m.players[winner]}
+          </span>
           <span className="winner__score x num" aria-label={`${scoreText} in ${unit}`}>
             {scoreText}
           </span>
@@ -82,8 +88,9 @@ export function Result(props: { match: Match; onHome: () => void; onRematch: () 
                     <span className="sr-only">Cijfer</span>
                   </th>
                   {m.players.map((p, i) => (
-                    <th scope="col" key={i}>
+                    <th scope="col" key={i} className={i === me ? 'stats-table__me' : undefined}>
                       {p}
+                      {i === me && <span className="stats-table__you">jij</span>}
                     </th>
                   ))}
                 </tr>

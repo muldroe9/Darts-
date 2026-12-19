@@ -42,13 +42,25 @@ export function Stepper(props: {
         <span className="stepper__title">{props.title}</span>
         {props.sub && <span className="stepper__sub">{props.sub}</span>}
       </span>
-      <button type="button" className="stepper__btn press" aria-label={`${props.title}: minder`} disabled={value <= min} onClick={() => onChange(value - 1)}>
+      <button
+        type="button"
+        className="stepper__btn press"
+        aria-label={`${props.title}: minder`}
+        disabled={value <= min}
+        onClick={() => onChange(value - 1)}
+      >
         <Minus />
       </button>
       <span className="stepper__value x num" aria-live="polite">
         {value}
       </span>
-      <button type="button" className="stepper__btn press" aria-label={`${props.title}: meer`} disabled={value >= max} onClick={() => onChange(value + 1)}>
+      <button
+        type="button"
+        className="stepper__btn press"
+        aria-label={`${props.title}: meer`}
+        disabled={value >= max}
+        onClick={() => onChange(value + 1)}
+      >
         <Plus />
       </button>
     </div>
@@ -60,7 +72,7 @@ export function Sheet(props: { title: string; text?: string; onClose?: () => voi
   const ref = useRef<HTMLDivElement>(null);
   const { onClose } = props;
   useEffect(() => {
-    const first = ref.current?.querySelector<HTMLElement>('button');
+    const first = ref.current?.querySelector<HTMLElement>('input, button');
     first?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose?.();

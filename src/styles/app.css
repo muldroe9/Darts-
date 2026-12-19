@@ -192,7 +192,9 @@ button:disabled {
 
 /* Press feedback */
 .press {
-  transition: transform 80ms ease-out, background-color 120ms ease-out;
+  transition:
+    transform 80ms ease-out,
+    background-color 120ms ease-out;
 }
 
 .press:not(:disabled):active {
@@ -383,18 +385,6 @@ button:disabled {
   padding-top: 10px;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
 .resume-actions {
   display: flex;
   justify-content: flex-end;
@@ -419,11 +409,6 @@ button:disabled {
   font-weight: 800;
   font-size: 18px;
 }
-
-
-
-
-
 
 .tiles {
   display: grid;
@@ -652,16 +637,36 @@ button:disabled {
   background: var(--lijn);
 }
 
-.meter__bar:nth-child(1) { height: 3px; }
-.meter__bar:nth-child(2) { height: 4px; }
-.meter__bar:nth-child(3) { height: 5px; }
-.meter__bar:nth-child(4) { height: 6px; }
-.meter__bar:nth-child(5) { height: 7px; }
-.meter__bar:nth-child(6) { height: 8px; }
-.meter__bar:nth-child(7) { height: 9px; }
-.meter__bar:nth-child(8) { height: 10px; }
-.meter__bar:nth-child(9) { height: 11px; }
-.meter__bar:nth-child(10) { height: 12px; }
+.meter__bar:nth-child(1) {
+  height: 3px;
+}
+.meter__bar:nth-child(2) {
+  height: 4px;
+}
+.meter__bar:nth-child(3) {
+  height: 5px;
+}
+.meter__bar:nth-child(4) {
+  height: 6px;
+}
+.meter__bar:nth-child(5) {
+  height: 7px;
+}
+.meter__bar:nth-child(6) {
+  height: 8px;
+}
+.meter__bar:nth-child(7) {
+  height: 9px;
+}
+.meter__bar:nth-child(8) {
+  height: 10px;
+}
+.meter__bar:nth-child(9) {
+  height: 11px;
+}
+.meter__bar:nth-child(10) {
+  height: 12px;
+}
 
 .meter__bar--on {
   background: var(--volt);
@@ -1012,27 +1017,72 @@ button:disabled {
   font-size: 80px;
 }
 
-/* Three or more players: tighter rows so the keypad keeps its place. */
-.standings--many .prow {
+/* Three or more players: a two-column grid of compact cards, so the keypad keeps its place.
+   The list may scroll as a last resort on very short screens. */
+.standings--many {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.standings--many .prow,
+.standings--many .prow--on {
   height: 64px;
   border-radius: 20px;
-  padding: 0 18px;
+  padding: 6px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name name'
+    'rem meta';
+  align-content: center;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 2px;
 }
 
-.standings--many .prow--on {
-  height: 84px;
-}
-
+/* Name on its own line; the score shares the second line with sets and legs. */
 .standings--many .prow__who {
-  gap: 5px;
+  display: contents;
+}
+
+.standings--many .prow__name {
+  grid-area: name;
+  min-width: 0;
+}
+
+.standings--many .prow__meta {
+  grid-area: meta;
+  justify-self: end;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
 }
 
 .standings--many .prow__rem {
-  font-size: 36px;
+  grid-area: rem;
 }
 
+.standings--many .prow:last-child:nth-child(odd) {
+  grid-column: span 2;
+}
+
+.standings--many .prow__name,
+.standings--many .prow--on .prow__name {
+  font-size: 15px;
+}
+
+.standings--many .prow__tag {
+  display: none;
+}
+
+.standings--many .prow__rem,
 .standings--many .prow--on .prow__rem {
-  font-size: 54px;
+  font-size: 32px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1221,8 +1271,8 @@ button:disabled {
 
 .moment--180 {
   background:
-    radial-gradient(circle at 50% 50%, rgb(204 255 51 / 0.16), transparent 55%), repeating-conic-gradient(from 0deg, rgb(204 255 51 / 0.04) 0 6deg, transparent 6deg 18deg),
-    rgb(11 11 12 / 0.86);
+    radial-gradient(circle at 50% 50%, rgb(204 255 51 / 0.16), transparent 55%),
+    repeating-conic-gradient(from 0deg, rgb(204 255 51 / 0.04) 0 6deg, transparent 6deg 18deg), rgb(11 11 12 / 0.86);
 }
 
 @keyframes moment-bg {
@@ -1656,18 +1706,18 @@ button:disabled {
     padding: 10px 14px;
   }
   .cpoint__foot {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
-}
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+  }
 
-.cpoint--right .cpoint__foot {
-  flex-direction: row-reverse;
-  align-self: stretch;
-}
+  .cpoint--right .cpoint__foot {
+    flex-direction: row-reverse;
+    align-self: stretch;
+  }
 
-.cpoint__pts {
+  .cpoint__pts {
     font-size: 30px;
   }
 }
@@ -1701,6 +1751,23 @@ button:disabled {
   }
   .prow--on .prow__rem {
     font-size: 50px;
+  }
+  .standings--many {
+    gap: 6px;
+  }
+  .standings--many .prow,
+  .standings--many .prow--on {
+    height: 60px;
+    padding: 6px 12px;
+    border-radius: 18px;
+  }
+  .standings--many .prow__name,
+  .standings--many .prow--on .prow__name {
+    font-size: 13px;
+  }
+  .standings--many .prow__rem,
+  .standings--many .prow--on .prow__rem {
+    font-size: 28px;
   }
   .msg {
     margin-top: 8px;
@@ -1832,8 +1899,7 @@ button:disabled {
   border-radius: 26px;
   padding: 18px 18px 16px 20px;
   background:
-    radial-gradient(120% 140% at 100% 0%, rgb(204 255 51 / 0.16), transparent 55%),
-    linear-gradient(160deg, #1d1d21, #121214);
+    radial-gradient(120% 140% at 100% 0%, rgb(204 255 51 / 0.16), transparent 55%), linear-gradient(160deg, #1d1d21, #121214);
   box-shadow: inset 0 0 0 1px rgb(204 255 51 / 0.35);
   display: flex;
   flex-direction: column;
@@ -1934,8 +2000,7 @@ button:disabled {
 
 .play__card--dark {
   background:
-    radial-gradient(90% 70% at 85% 30%, rgb(204 255 51 / 0.14), transparent 70%),
-    linear-gradient(160deg, #202025, #111113);
+    radial-gradient(90% 70% at 85% 30%, rgb(204 255 51 / 0.14), transparent 70%), linear-gradient(160deg, #202025, #111113);
   color: var(--wit);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
 }
@@ -2025,10 +2090,9 @@ button:disabled {
 
 .quick__sub {
   font-size: 13px;
+  line-height: 1.35;
   color: var(--grijs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-wrap: pretty;
 }
 
 /* Game cards */
@@ -2249,9 +2313,7 @@ button:disabled {
 }
 
 .tile--big {
-  background:
-    radial-gradient(120% 120% at 100% 0%, rgb(204 255 51 / 0.18), transparent 60%),
-    var(--grafiet);
+  background: radial-gradient(120% 120% at 100% 0%, rgb(204 255 51 / 0.18), transparent 60%), var(--grafiet);
   box-shadow: inset 0 0 0 1px rgb(204 255 51 / 0.3);
 }
 
@@ -2394,4 +2456,280 @@ button:disabled {
   font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/* ---------- Topbar with two actions on the right ---------- */
+
+.topbar--wide {
+  grid-template-columns: 44px minmax(0, 1fr) 96px;
+  gap: 4px;
+}
+
+.topbar--wide .topbar__title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 360px) {
+  .topbar--wide .topbar__title {
+    font-size: 12px;
+    letter-spacing: 0.03em;
+  }
+}
+
+.topbar__end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- Visit list (X01) ---------- */
+
+.visits {
+  display: grid;
+  gap: 6px;
+  max-height: min(52dvh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-items: stretch;
+}
+
+.visits__head {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--grijs);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: sticky;
+  top: 0;
+  background: var(--grafiet);
+  padding-bottom: 4px;
+}
+
+.visits__round {
+  font-size: 12px;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.visits__cell {
+  min-height: 48px;
+  border-radius: 12px;
+  background: var(--staal);
+  color: var(--wit);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+span.visits__cell {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--lijn);
+  color: var(--zacht);
+}
+
+button.visits__cell:active {
+  background: #303036;
+}
+
+.visits__score {
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.visits__left {
+  font-size: 11px;
+  color: var(--grijs);
+}
+
+.visits__cell--bust .visits__score {
+  color: var(--bust);
+  font-size: 14px;
+  text-transform: uppercase;
+}
+
+.visits__cell--out {
+  box-shadow: inset 0 0 0 2px var(--volt);
+}
+
+.visits__cell--out .visits__score {
+  color: var(--volt);
+}
+
+/* ---------- Edit a visit ---------- */
+
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edit__input {
+  height: 64px;
+  text-align: center;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.edit__error,
+.setting__error {
+  margin: 0;
+  color: var(--bust);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.sheet__choices--two .btn {
+  height: 54px;
+  font-family: var(--text);
+  font-stretch: 100%;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+/* ---------- Settings (Profiel) ---------- */
+
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lijn);
+}
+
+.card__head + .setting {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.setting__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.setting__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.setting__sub {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--grijs);
+}
+
+.setting .seg {
+  background: var(--zwart);
+}
+
+.quick-edit {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.quick-edit__input {
+  text-align: center;
+  color: var(--volt);
+  font-weight: 800;
+  padding: 0 6px;
+}
+
+/* ---------- Result from the owner's side ---------- */
+
+.winner--lost {
+  background: var(--grafiet);
+  color: var(--wit);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+
+.winner--lost .winner__kicker,
+.winner--lost .winner__meta {
+  color: var(--grijs);
+}
+
+.stats-table__you {
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--volt);
+  color: var(--zwart);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+/* ---------- Statistiek: filters, score spread, outcome badges ---------- */
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spread {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.spread__item {
+  border-radius: 16px;
+  background: var(--staal);
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.spread__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--grijs);
+}
+
+.spread__value {
+  margin: 0;
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.spread__sub {
+  margin: 0;
+  font-size: 11px;
+  color: var(--grijs);
+}
+
+.outcome {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 14px;
+}
+
+.outcome--won {
+  background: var(--volt);
+  color: var(--zwart);
+}
+
+.outcome--lost {
+  background: var(--staal);
+  color: var(--grijs);
 }

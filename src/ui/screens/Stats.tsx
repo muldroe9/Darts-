@@ -1,21 +1,52 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { fmt2, fmtPct } from '../../game/stats';
-import { matchScore, modeTitle, shortDate } from '../../store/match';
-import { myIndex, myX01, totals } from '../../store/me';
-import type { Match, Prefs } from '../../store/storage';
+import { matchScore, modeTitle, shortDate, winnerOf } from '../../store/match';
+import { cricketTotals, myCricket, myX01, ownerIndex, x01Totals } from '../../store/me';
+import type { Match, Mode, Prefs } from '../../store/storage';
 import { AvgChart } from '../components/AvgChart';
+import { Segmented } from '../components/Controls';
 import { Arrow } from '../components/Icons';
+
+type Period = 'all' | '30' | '7';
+
+const PERIOD_TEXT: Record<Period, string> = { all: '', '30': ' in de laatste 30 dagen', '7': ' in de laatste 7 dagen' };
+
+const when = (m: Match) => m.finishedAt ?? m.startedAt;
 
 export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: string) => void }) {
   const { prefs, history } = props;
-  const t = useMemo(() => totals(history, prefs.name), [history, prefs.name]);
-  const x = useMemo(() => myX01(history, prefs.name), [history, prefs.name]);
-  const points = x
-    .filter((r) => r.stats.darts > 0)
-    .slice(0, 20)
-    .reverse()
-    .map((r) => ({ id: r.match.id, value: r.stats.average, label: shortDate(r.match.finishedAt ?? r.match.startedAt) }));
-  const avgById = new Map(x.map((r) => [r.match.id, r.stats.average]));
+  const [mode, setMode] = useState<Mode>(() => (history.some((m) => m.mode === 'x01') || !history.length ? 'x01' : 'cricket'));
+  const [period, setPeriod] = useState<Period>('all');
+
+  const list = useMemo(() => {
+    const from = period === 'all' ? 0 : Date.now() - Number(period) * 24 * 3600 * 1000;
+    return history.filter((m) => m.mode === mode && when(m) >= from);
+  }, [history, mode, period]);
+
+  const x = useMemo(() => myX01(list, prefs.name), [list, prefs.name]);
+  const c = useMemo(() => myCricket(list, prefs.name), [list, prefs.name]);
+  const xt = useMemo(() => x01Totals(x), [x]);
+  const ct = useMemo(() => cricketTotals(c), [c]);
+
+  const points =
+    mode === 'x01'
+      ? x
+          .filter((r) => r.stats.darts > 0)
+          .slice(0, 20)
+          .reverse()
+          .map((r) => ({ id: r.match.id, value: r.stats.average, label: shortDate(when(r.match)) }))
+      : c
+          .filter((r) => r.rounds > 0)
+          .slice(0, 20)
+          .reverse()
+          .map((r) => ({ id: r.match.id, value: r.mpr, label: shortDate(when(r.match)) }));
+
+  const perMatch = new Map<string, string>([
+    ...x.map((r) => [r.match.id, `gem. ${fmt2(r.stats.average)}`] as const),
+    ...c.map((r) => [r.match.id, `${fmt2(r.mpr)} marks per ronde`] as const),
+  ]);
+
+  const perLeg = (n: number) => (xt.legs ? fmt2(n / xt.legs) : '–');
 
   return (
     <main className="screen screen--tabs">
@@ -30,54 +61,146 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
         </p>
       ) : (
         <div className="stats-page">
-          <div className="tiles tiles--stats">
-            <Tile value={t.average !== null ? fmt2(t.average) : '–'} label="Gemiddelde" big />
-            <Tile value={t.bestAverage !== null ? fmt2(t.bestAverage) : '–'} label="Beste gem." />
-            <Tile value={`${t.wins}/${t.matches}`} label="Gewonnen" />
-            <Tile value={t.highestFinish ? String(t.highestFinish) : '–'} label="Hoogste finish" />
-            <Tile value={fmtPct(t.checkoutHits, t.checkoutChances)} label="Uitgooi" />
-            <Tile value={String(t.s180)} label="180’s" />
+          <div className="filters">
+            <Segmented<Mode>
+              label="Spel"
+              value={mode}
+              options={[
+                { value: 'x01', label: 'X01' },
+                { value: 'cricket', label: 'Cricket' },
+              ]}
+              onChange={setMode}
+            />
+            <Segmented<Period>
+              label="Periode"
+              value={period}
+              options={[
+                { value: 'all', label: 'Alles' },
+                { value: '30', label: '30 dagen' },
+                { value: '7', label: '7 dagen' },
+              ]}
+              onChange={setPeriod}
+            />
           </div>
 
-          {points.length > 0 && (
+          {list.length === 0 ? (
+            <p className="empty">
+              Geen {mode === 'x01' ? 'X01' : 'Cricket'}-wedstrijden{PERIOD_TEXT[period]}.
+            </p>
+          ) : mode === 'x01' ? (
+            <>
+              <div className="tiles tiles--stats">
+                <Tile value={xt.average !== null ? fmt2(xt.average) : '–'} label="Gemiddelde" big />
+                <Tile value={xt.firstNine !== null ? fmt2(xt.firstNine) : '–'} label="Eerste 9" />
+                <Tile value={`${xt.wins}/${xt.matches}`} label="Gewonnen" />
+                <Tile
+                  value={fmtPct(xt.checkoutHits, xt.checkoutChances)}
+                  label={xt.checkoutChances ? `Uitgooi · ${xt.checkoutHits} van ${xt.checkoutChances}` : 'Uitgooi'}
+                />
+                <Tile value={xt.highestFinish ? String(xt.highestFinish) : '–'} label="Hoogste finish" />
+                <Tile value={xt.bestLeg !== null ? String(xt.bestLeg) : '–'} label="Beste leg (pijlen)" />
+              </div>
+
+              <section className="card" aria-labelledby="scores-h">
+                <div className="card__head">
+                  <h2 className="card__title" id="scores-h">
+                    Scores
+                  </h2>
+                  <span className="muted" style={{ fontSize: 13 }}>
+                    {xt.legs} {xt.legs === 1 ? 'leg' : 'legs'}
+                  </span>
+                </div>
+                <dl className="spread">
+                  {(
+                    [
+                      ['60+', xt.s60],
+                      ['100+', xt.s100],
+                      ['140+', xt.s140],
+                      ['180', xt.s180],
+                    ] as const
+                  ).map(([label, n]) => (
+                    <div key={label} className="spread__item">
+                      <dt className="spread__label">{label}</dt>
+                      <dd className="spread__value x num">{n}</dd>
+                      <dd className="spread__sub num">{perLeg(n)} per leg</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            </>
+          ) : (
+            <div className="tiles tiles--stats">
+              <Tile value={ct.mpr !== null ? fmt2(ct.mpr) : '–'} label="Marks per ronde" big />
+              <Tile value={ct.bestMpr !== null ? fmt2(ct.bestMpr) : '–'} label="Beste wedstrijd" />
+              <Tile value={`${ct.wins}/${ct.matches}`} label="Gewonnen" />
+              <Tile value={String(ct.marks)} label="Marks totaal" />
+            </div>
+          )}
+
+          {list.length > 0 && (
             <section className="card" aria-labelledby="chart-h">
               <div className="card__head">
                 <h2 className="card__title" id="chart-h">
-                  Gemiddelde per wedstrijd
+                  {mode === 'x01' ? 'Gemiddelde per wedstrijd' : 'Marks per ronde per wedstrijd'}
                 </h2>
-                <span className="muted" style={{ fontSize: 13 }}>
-                  X01 · laatste {points.length}
-                </span>
+                {points.length > 1 && (
+                  <span className="muted" style={{ fontSize: 13 }}>
+                    laatste {points.length}
+                  </span>
+                )}
               </div>
-              <AvgChart points={points} />
+              {points.length > 1 ? (
+                <AvgChart
+                  key={mode}
+                  points={points}
+                  name={mode === 'x01' ? 'Gemiddelde' : 'Marks per ronde'}
+                  minSpan={mode === 'x01' ? 10 : 1}
+                />
+              ) : (
+                <p className="hint" style={{ margin: 0 }}>
+                  Na twee wedstrijden zie je hier hoe je je ontwikkelt.
+                </p>
+              )}
             </section>
           )}
 
-          <section className="section" aria-labelledby="matches-h">
-            <h2 className="section__title x" id="matches-h" style={{ margin: '0 2px' }}>
-              Wedstrijden
-            </h2>
-            <div className="recent">
-              {history.map((m) => {
-                const me = myIndex(m, prefs.name);
-                const score = matchScore(m);
-                const avg = avgById.get(m.id);
-                return (
-                  <button key={m.id} type="button" className="recent__row press" onClick={() => props.onOpen(m.id)}>
-                    <span className="recent__main">
-                      <span className="recent__who">{m.players.join(' – ')}</span>
-                      <span className="recent__meta num">
-                        {modeTitle(m)} · {shortDate(m.finishedAt ?? m.startedAt)}
-                        {avg !== undefined && me !== null && ` · gem. ${fmt2(avg)}`}
+          {list.length > 0 && (
+            <section className="section" aria-labelledby="matches-h">
+              <h2 className="section__title x" id="matches-h" style={{ margin: '0 2px' }}>
+                Wedstrijden
+              </h2>
+              <div className="recent">
+                {list.map((m) => {
+                  const me = ownerIndex(m, prefs.name);
+                  const w = winnerOf(m);
+                  const outcome = me === null || w === null ? null : w === me ? 'won' : 'lost';
+                  const score = matchScore(m);
+                  const extra = perMatch.get(m.id);
+                  return (
+                    <button key={m.id} type="button" className="recent__row press" onClick={() => props.onOpen(m.id)}>
+                      {outcome && (
+                        <span
+                          className={`outcome outcome--${outcome} x`}
+                          aria-label={outcome === 'won' ? 'Gewonnen' : 'Verloren'}
+                        >
+                          {outcome === 'won' ? 'W' : 'V'}
+                        </span>
+                      )}
+                      <span className="recent__main">
+                        <span className="recent__who">{m.players.join(' – ')}</span>
+                        <span className="recent__meta num">
+                          {modeTitle(m)} · {shortDate(when(m))}
+                          {extra && ` · ${extra}`}
+                        </span>
                       </span>
-                    </span>
-                    <span className="recent__score x num">{score.join('–')}</span>
-                    <Arrow size={16} />
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+                      <span className="recent__score x num">{score.join('–')}</span>
+                      <Arrow size={16} />
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </div>
       )}
     </main>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { fmt2 } from '../../game/stats';
 import { BOT_LEVELS, MAX_LEVEL, MIN_LEVEL, botName } from '../../game/bot';
 import type { CricketConfig } from '../../game/cricket';
 import type { X01Config } from '../../game/x01';
@@ -28,7 +29,12 @@ export function Setup(props: {
     // The owner throws first under their own name, unless a real name is already there.
     const me = props.prefs.name.trim();
     const first = saved.findIndex((e) => e.bot === null);
-    if (me && first >= 0 && (!saved[first].name.trim() || /^Speler \d+$/.test(saved[first].name)) && !saved.some((e) => e.name === me))
+    if (
+      me &&
+      first >= 0 &&
+      (!saved[first].name.trim() || /^Speler \d+$/.test(saved[first].name)) &&
+      !saved.some((e) => e.name === me)
+    )
       saved[first] = { ...saved[first], name: me };
     if (!props.vsBot) return saved;
     const person = saved.find((e) => e.bot === null) ?? { name: me, bot: null };
@@ -101,7 +107,9 @@ export function Setup(props: {
                             <span key={l.level} className={`meter__bar${l.level <= e.bot! ? ' meter__bar--on' : ''}`} />
                           ))}
                         </span>
-                        gem. ±{BOT_LEVELS[e.bot - 1].average}
+                        {mode === 'cricket'
+                          ? `±${fmt2(BOT_LEVELS[e.bot - 1].mpr).replace(/0$/, '')} per ronde`
+                          : `gem. ±${BOT_LEVELS[e.bot - 1].average}`}
                       </span>
                     </span>
                     <button
@@ -125,7 +133,12 @@ export function Setup(props: {
                   </>
                 )}
                 {entries.length > 1 && (
-                  <button type="button" className="icon-btn press" aria-label={`${names[i]} verwijderen`} onClick={() => remove(i)}>
+                  <button
+                    type="button"
+                    className="icon-btn press"
+                    aria-label={`${names[i]} verwijderen`}
+                    onClick={() => remove(i)}
+                  >
                     <Close size={16} />
                   </button>
                 )}

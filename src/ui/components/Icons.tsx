@@ -31,6 +31,13 @@ export const Undo = ({ size = 18 }: P) => (
   </svg>
 );
 
+export const List = ({ size = 18 }: P) => (
+  <svg {...base(size)}>
+    <path d="M9 6h11M9 12h11M9 18h11" />
+    <path d="M4 6h.01M4 12h.01M4 18h.01" strokeWidth={3} />
+  </svg>
+);
+
 export const Arrow = ({ size = 20 }: P) => (
   <svg {...base(size)} strokeWidth={2.4}>
     <path d="M5 12h14M13 6l6 6-6 6" />
@@ -104,13 +111,33 @@ export function Marks({ n }: { n: number }) {
   const label = n >= 3 ? 'gesloten' : `${n} raak`;
   if (n >= 3)
     return (
-      <svg role="img" aria-label={label} width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+      <svg
+        role="img"
+        aria-label={label}
+        width="26"
+        height="26"
+        viewBox="0 0 26 26"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      >
         <circle cx="13" cy="13" r="11" />
         <path d="M17.5 7L8.5 19M8.5 7l9 12" />
       </svg>
     );
   return (
-    <svg role="img" aria-label={label} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+    <svg
+      role="img"
+      aria-label={label}
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+    >
       <path d="M17 5L7 19" />
       {n === 2 && <path d="M7 5l10 14" />}
     </svg>

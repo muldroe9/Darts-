@@ -1,4 +1,4 @@
-import { checkoutRoute, isPossibleScore, maxCheckout, minDartsToFinish, type OutRule } from './checkout';
+import { checkoutRoute, doubleChances, isPossibleScore, maxCheckout, minDartsToFinish, type OutRule } from './checkout';
 
 export type InRule = 'straight' | 'double';
 
@@ -20,6 +20,8 @@ export interface X01Turn {
   darts: number;
   /** Set when the thrower already knows it was a bust, e.g. a bot reaching 0 without a double. */
   bust?: boolean;
+  /** Darts thrown at a finishing double this visit, when known. */
+  dbl?: number;
 }
 
 /** A turn after the rules were applied to it. */
@@ -37,6 +39,8 @@ export interface ResolvedTurn {
   leg: number;
   /** 0-based number of this player's visit within the leg. */
   visit: number;
+  /** Darts thrown at a finishing double, when known. */
+  dbl?: number;
 }
 
 export interface X01State {
@@ -97,6 +101,7 @@ export function replayX01(config: X01Config, playerCount: number, turns: X01Turn
       checkout: finished,
       leg: s.leg,
       visit: visits[p],
+      dbl: t.dbl,
     });
     visits[p]++;
 
@@ -134,9 +139,7 @@ export function replayX01(config: X01Config, playerCount: number, turns: X01Turn
   return s;
 }
 
-export type TurnCheck =
-  | { ok: false; reason: string }
-  | { ok: true; finishes: boolean; bust: boolean; minDarts: number };
+export type TurnCheck = { ok: false; reason: string } | { ok: true; finishes: boolean; bust: boolean; minDarts: number };
 
 /** What a score would do for the player at the board, before it is entered. */
 export function checkTurn(config: X01Config, state: X01State, score: number): TurnCheck {
@@ -157,3 +160,47 @@ export function onFinish(config: X01Config, remaining: number): boolean {
 }
 
 export const OUT_LABEL: Record<OutRule, string> = { double: 'dubbel uit', master: 'master uit', single: 'enkel uit' };
+
+export type EditResult = { ok: true; turns: X01Turn[] } | { ok: false; reason: string };
+
+/**
+ * Change the score of one visit already entered. Allowed only when every leg still ends on the same visit
+ * with the same winner, so nothing after it has to be thrown again.
+ */
+export function editTurn(config: X01Config, playerCount: number, turns: X01Turn[], index: number, score: number): EditResult {
+  if (!isPossibleScore(score)) return { ok: false, reason: `${score} kan niet met drie pijlen.` };
+  const old = turns[index];
+  if (!old) return { ok: false, reason: 'Die beurt bestaat niet.' };
+  const was = replayX01(config, playerCount, turns);
+  const before = was.history[index].before;
+  const after = before - score;
+
+  // Keep the darts and double count only where they still make sense.
+  const min = after === 0 ? minDartsToFinish(before, config.outRule) : null;
+  const darts = min !== null ? Math.max(old.darts, min) : 3;
+  const most = doubleChances(before, config.outRule);
+  const changed: X01Turn = { player: old.player, score, darts };
+  if (old.dbl !== undefined && most > 0) {
+    const floor = min !== null ? 1 : 0;
+    const top = min !== null ? Math.min(most, darts - (min - 1)) : most;
+    changed.dbl = Math.max(floor, Math.min(old.dbl, top));
+  }
+
+  const next = [...turns.slice(0, index), changed, ...turns.slice(index + 1)];
+  const now = replayX01(config, playerCount, next);
+  const sameShape =
+    now.history.length === was.history.length &&
+    now.winner === was.winner &&
+    now.legWinners.join() === was.legWinners.join() &&
+    now.history.every((t, i) => t.player === was.history[i].player && t.checkout === was.history[i].checkout);
+  if (!sameShape) return { ok: false, reason: 'Dan verandert wie de leg uitgooit. Draai de beurten terug om dat te herstellen.' };
+  // Later visits now start from other numbers: keep their double counts within what was possible.
+  const fixed = next.map((turn, i) => {
+    if (i <= index || turn.dbl === undefined) return turn;
+    const h = now.history[i];
+    const top = doubleChances(h.before, config.outRule);
+    const dbl = Math.max(h.checkout ? 1 : 0, Math.min(turn.dbl, top));
+    return dbl === turn.dbl ? turn : { ...turn, dbl };
+  });
+  return { ok: true, turns: fixed };
+}

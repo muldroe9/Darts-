@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TARGETS, marksPerRound, replayCricket, targetLabel, type CricketEvent, type Target } from '../../game/cricket';
+import { rngFor } from '../../game/board';
 import { botCricketDart, sigmaFor } from '../../game/bot';
 import { fmt2 } from '../../game/stats';
 import { botLevel, isBot } from '../../store/match';
-import type { CricketMatch } from '../../store/storage';
+import type { CricketMatch, Settings } from '../../store/storage';
 import { Segmented } from '../components/Controls';
 import { Close, Marks, Undo } from '../components/Icons';
 import { Count, LegDots, Moment, type MomentData } from '../components/Live';
@@ -12,7 +13,12 @@ import { buzz, useWakeLock } from '../device';
 type Mult = 1 | 2 | 3;
 const KEYS: (Target | 0)[] = [20, 19, 18, 17, 16, 15, 25, 0];
 
-export function CricketScreen(props: { match: CricketMatch; onChange: (m: CricketMatch) => void; onLeave: () => void }) {
+export function CricketScreen(props: {
+  match: CricketMatch;
+  settings: Settings;
+  onChange: (m: CricketMatch) => void;
+  onLeave: () => void;
+}) {
   const { match } = props;
   const { config, players } = match;
   const n = players.length;
@@ -70,8 +76,12 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
   // The bot throws one dart at a time; a pause first so a new leg or visit is easy to follow.
   useEffect(() => {
     if (!botTurn || level === null) return;
-    const wait = state.dartsThisTurn.length ? 700 : msg ? 1800 : 1000;
-    const t = window.setTimeout(() => push(botCricketDart(state, p, config.variant, sigmaFor(level)), true), wait);
+    const fast = props.settings.botPace === 'quick';
+    const wait = state.dartsThisTurn.length ? (fast ? 320 : 700) : msg ? (fast ? 1000 : 1800) : fast ? 450 : 1000;
+    const t = window.setTimeout(
+      () => push(botCricketDart(state, p, config.variant, sigmaFor(level), rngFor(match.id, match.events.length)), true),
+      wait,
+    );
     return () => window.clearTimeout(t);
     // Re-run only when the board moves on.
   }, [match.events.length, botTurn]);
@@ -215,14 +225,14 @@ export function CricketScreen(props: { match: CricketMatch; onChange: (m: Cricke
           <button
             type="button"
             className={`btn btn--staal press${botTurn || over ? ' keys--idle' : ''}`}
-            style={{ height: 48, borderRadius: 16 }}
+            style={{ height: 48, borderRadius: 16, padding: '0 6px', whiteSpace: 'nowrap' }}
             {...(botTurn || over ? { inert: '' } : {})}
             onClick={() => push({ kind: 'end' })}
           >
-            Klaar
+            {state.dartsThisTurn.length ? 'Klaar' : 'Alles mis'}
           </button>
         </div>
-        <div className={botTurn || over ? 'keys--idle' : 'keys'} {...(botTurn || over ? { inert: '' } : {})}>
+        <div className={botTurn || over ? 'keys--idle' : undefined} {...(botTurn || over ? { inert: '' } : {})}>
           <Segmented<Mult>
             label="Vermenigvuldiger"
             value={mult}

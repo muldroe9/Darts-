@@ -10,19 +10,30 @@ export interface Point {
 const H = 168;
 const PAD = { top: 18, right: 58, bottom: 22, left: 34 };
 
-/** Nice round ticks for an average axis. */
-function ticks(min: number, max: number): number[] {
-  const span = Math.max(10, max - min);
-  const step = span > 60 ? 20 : span > 24 ? 10 : 5;
+/** Nice round ticks: about four steps over at least `minSpan`. */
+function ticks(min: number, max: number, minSpan: number): number[] {
+  // Too little spread: widen around the middle so a flat line sits mid-chart, not on an edge.
+  if (max - min < minSpan) {
+    const mid = (min + max) / 2;
+    min = Math.max(0, mid - minSpan / 2);
+    max = min + minSpan;
+  }
+  const span = max - min;
+  const step = [0.25, 0.5, 1, 2, 5, 10, 20, 50].find((s) => s >= span / 4) ?? 50;
   const lo = Math.floor(min / step) * step;
   const hi = Math.ceil(max / step) * step;
   const out: number[] = [];
-  for (let v = lo; v <= hi; v += step) out.push(v);
+  for (let v = lo; v <= hi + step / 1000; v += step) out.push(Math.round(v * 100) / 100);
   return out;
 }
 
-/** One series: your three-dart average per match, oldest left. */
-export function AvgChart({ points }: { points: Point[] }) {
+const tickText = (v: number) =>
+  Number.isInteger(v)
+    ? String(v)
+    : v.toFixed(v * 4 === Math.round(v * 4) && v * 2 !== Math.round(v * 2) ? 2 : 1).replace('.', ',');
+
+/** One series per match, oldest left: your three-dart average, or marks per round in Cricket. */
+export function AvgChart({ points, name = 'Gemiddelde', minSpan = 10 }: { points: Point[]; name?: string; minSpan?: number }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(320);
   const [active, setActive] = useState<number | null>(null);
@@ -36,7 +47,7 @@ export function AvgChart({ points }: { points: Point[] }) {
   }, []);
 
   const values = points.map((p) => p.value);
-  const t = ticks(Math.min(...values), Math.max(...values));
+  const t = ticks(Math.min(...values), Math.max(...values), minSpan);
   const yMin = t[0];
   const yMax = t[t.length - 1];
   const plotW = w - PAD.left - PAD.right;
@@ -73,7 +84,7 @@ export function AvgChart({ points }: { points: Point[] }) {
         width={w}
         height={H}
         role="img"
-        aria-label={`Gemiddelde per wedstrijd, ${points.length} wedstrijden, laatste ${fmt2(points[lastI].value)}`}
+        aria-label={`${name} per wedstrijd, ${points.length} wedstrijden, laatste ${fmt2(points[lastI].value)}`}
         tabIndex={0}
         onPointerMove={pick}
         onPointerDown={pick}
@@ -91,12 +102,14 @@ export function AvgChart({ points }: { points: Point[] }) {
           <g key={v}>
             <line x1={PAD.left} x2={w - PAD.right + 8} y1={y(v)} y2={y(v)} stroke="#2E2E33" strokeWidth="1" />
             <text x={PAD.left - 8} y={y(v) + 4} textAnchor="end" className="chart__tick">
-              {v}
+              {tickText(v)}
             </text>
           </g>
         ))}
         {points.length > 1 && <path d={area} fill="url(#avgfill)" />}
-        {points.length > 1 && <path d={line} fill="none" stroke="#CCFF33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+        {points.length > 1 && (
+          <path d={line} fill="none" stroke="#CCFF33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        )}
         <circle cx={x(lastI)} cy={y(points[lastI].value)} r="5" fill="#CCFF33" stroke="#17171A" strokeWidth="2" />
         {active !== lastI && (
           <text x={x(lastI) + 9} y={y(points[lastI].value) + 4} className="chart__direct">

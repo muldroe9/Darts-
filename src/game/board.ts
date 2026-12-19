@@ -46,7 +46,12 @@ export function aimPoint(label: string): { x: number; y: number } {
   if (label === '25') return { x: 0, y: (R.bull + R.outerBull) / 2 };
   const kind = label[0] === 'T' || label[0] === 'D' ? label[0] : 'S';
   const n = parseInt(kind === 'S' ? label : label.slice(1), 10);
-  const r = kind === 'T' ? (R.trebleIn + R.trebleOut) / 2 : kind === 'D' ? (R.doubleIn + R.doubleOut) / 2 : (R.trebleOut + R.doubleIn) / 2;
+  const r =
+    kind === 'T'
+      ? (R.trebleIn + R.trebleOut) / 2
+      : kind === 'D'
+        ? (R.doubleIn + R.doubleOut) / 2
+        : (R.trebleOut + R.doubleIn) / 2;
   const a = (ORDER.indexOf(n) * 18 * Math.PI) / 180;
   return { x: r * Math.sin(a), y: r * Math.cos(a) };
 }
@@ -75,4 +80,14 @@ export function seeded(seed: number): Rng {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/**
+ * A repeatable random source for one throw of one match. The same match and move number always give the
+ * same darts, so undoing a visit and entering it again does not hand the bot a fresh roll.
+ */
+export function rngFor(key: string, move: number): Rng {
+  let h = 2166136261;
+  for (const ch of `${key}#${move}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return seeded(h);
 }
