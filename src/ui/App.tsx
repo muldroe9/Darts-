@@ -3,11 +3,13 @@ import { flushSync } from 'react-dom';
 import { mergeHistory } from '../store/backup';
 import { askPersistent, loadHistory, saveHistory } from '../store/db';
 import { botName, MAX_LEVEL } from '../game/bot';
+import { inOrder } from '../game/bull';
 import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
 import { ownerIndex } from '../store/me';
 import { isGameMode, normalizePrefs, storage, type AnyConfig, type Match, type Mode, type Prefs } from '../store/storage';
 import { Sheet } from './components/Controls';
 import { TabBar, type Tab } from './components/TabBar';
+import { BullScreen } from './screens/BullScreen';
 import { CricketScreen } from './screens/CricketScreen';
 import { BobsScreen, ClockScreen, KillerScreen, ShanghaiScreen } from './screens/Games';
 import { Home } from './screens/Home';
@@ -20,6 +22,7 @@ import { X01Screen } from './screens/X01Screen';
 type View =
   | { name: 'home'; tab?: Tab }
   | { name: 'setup'; mode: Mode; vsBot?: boolean }
+  | { name: 'bull'; match: Match }
   | { name: 'match' }
   | { name: 'result'; id: string; from?: Tab };
 
@@ -45,7 +48,7 @@ export function App() {
       setViewNow(v);
     }
   }, []);
-  const [pending, setPending] = useState<Match | null>(null);
+  const [pending, setPending] = useState<{ match: Match; bull: boolean } | null>(null);
 
   useEffect(() => {
     storage.savePrefs(prefs);
@@ -82,8 +85,13 @@ export function App() {
     window.scrollTo(0, 0);
   }, [view]);
 
+  /** With `bull`, an X01 or Cricket match for two or more opens with bullen for who starts. */
   const begin = useCallback(
-    (m: Match) => {
+    (m: Match, bull: boolean) => {
+      if (bull && (m.mode === 'x01' || m.mode === 'cricket') && m.players.length > 1) {
+        setView({ name: 'bull', match: m });
+        return;
+      }
       setCurrent(m);
       setView({ name: 'match' });
     },
@@ -92,9 +100,9 @@ export function App() {
 
   /** Starting a new match while one is unfinished asks first. */
   const start = useCallback(
-    (m: Match) => {
-      if (current && hasProgress(current) && winnerOf(current) === null) setPending(m);
-      else begin(m);
+    (m: Match, bull: boolean) => {
+      if (current && hasProgress(current) && winnerOf(current) === null) setPending({ match: m, bull });
+      else begin(m, bull);
     },
     [current, begin],
   );
@@ -120,10 +128,10 @@ export function App() {
     }
   }, [current, setView]);
 
-  const saveSetup = (mode: Mode, players: string[], config: AnyConfig, bots: (number | null)[]) => {
+  const saveSetup = (mode: Mode, players: string[], config: AnyConfig, bots: (number | null)[], bullOff: boolean) => {
     // The party games have no bots: the bots picked for X01 and Cricket stay in the prefs for next time.
-    setPrefs((p) => ({ ...p, players, ...(isGameMode(mode) ? {} : { bots }), [mode]: config }));
-    start(createMatch(mode, players, config, bots));
+    setPrefs((p) => ({ ...p, players, ...(isGameMode(mode) ? {} : { bots, bullOff }), [mode]: config }));
+    start(createMatch(mode, players, config, bots), bullOff);
   };
 
   let screen;
@@ -136,6 +144,22 @@ export function App() {
         history={history}
         onBack={() => setView({ name: 'home' })}
         onStart={saveSetup}
+      />
+    );
+  } else if (view.name === 'bull') {
+    const m = view.match;
+    screen = (
+      <BullScreen
+        match={m}
+        settings={prefs.settings}
+        onBack={() => setView({ name: 'setup', mode: m.mode })}
+        onDone={(order) => {
+          // Killer deals numbers per seat, but only X01 and Cricket get here: their config has nothing per player.
+          begin(
+            { ...m, players: inOrder(m.players, order), bots: m.bots && inOrder(m.bots, order), startedAt: Date.now() },
+            false,
+          );
+        }}
       />
     );
   } else if (view.name === 'match' && current) {
@@ -168,7 +192,7 @@ export function App() {
         match={m}
         name={prefs.name}
         onHome={() => setView({ name: 'home', tab: view.from })}
-        onRematch={() => start(rematch(m))}
+        onRematch={() => start(rematch(m), false)}
         next={view.from ? undefined : nextStep(m)}
       />
     ) : null;
@@ -189,7 +213,7 @@ export function App() {
         const players = m.players.map((p, i) => (i === botAt[0] ? name : p));
         const bots = m.players.map((_, i) => (i === botAt[0] ? level + 1 : null));
         setPrefs((p) => ({ ...p, players, bots }));
-        start(createMatch(m.mode, players, m.config, bots));
+        start(createMatch(m.mode, players, m.config, bots), prefs.bullOff);
       },
     };
   }
@@ -232,7 +256,7 @@ export function App() {
       prefs={prefs}
       current={current}
       history={history}
-      onQuickStart={() => start(createMatch('x01', prefs.players, prefs.x01, prefs.bots))}
+      onQuickStart={() => start(createMatch('x01', prefs.players, prefs.x01, prefs.bots), prefs.bullOff)}
       onResume={() => setView({ name: 'match' })}
       onStop={() => setCurrent(null)}
       onSetup={(mode) => setView({ name: 'setup', mode })}
@@ -257,7 +281,7 @@ export function App() {
             type="button"
             className="btn btn--volt press"
             onClick={() => {
-              begin(pending);
+              begin(pending.match, pending.bull);
               setPending(null);
             }}
           >

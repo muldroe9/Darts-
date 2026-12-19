@@ -86,6 +86,8 @@ export interface Prefs {
   hideInstallTip: boolean;
   /** Names the owner gave the bots, by level. */
   botNames: Partial<Record<number, string>>;
+  /** Bullen for who starts an X01 or Cricket match, else the order as entered. */
+  bullOff: boolean;
 }
 
 export type BotPace = 'calm' | 'quick';
@@ -112,6 +114,7 @@ export const DEFAULT_PREFS: Prefs = {
   lastBackup: null,
   hideInstallTip: false,
   botNames: {},
+  bullOff: true,
 };
 
 const KEYS = { current: 'oche.current.v1', history: 'oche.history.v1', prefs: 'oche.prefs.v1' };
@@ -169,6 +172,7 @@ export function normalizePrefs(p: Partial<Prefs>): Prefs {
     lastBackup: typeof p.lastBackup === 'number' ? p.lastBackup : null,
     hideInstallTip: p.hideInstallTip === true,
     botNames: cleanBotNames(p.botNames),
+    bullOff: p.bullOff !== false,
   };
 }
 

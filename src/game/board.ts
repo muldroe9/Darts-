@@ -8,7 +8,7 @@
 /** Numbers clockwise from the top. */
 export const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 
-const R = {
+export const R = {
   bull: 6.35,
   outerBull: 15.9,
   trebleIn: 99,
@@ -65,9 +65,15 @@ function normal(rng: Rng): number {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng());
 }
 
-export function throwAt(label: string, sigma: number, rng: Rng = Math.random): Hit {
+/** Where a dart thrown at `label` lands, in millimetres from the centre (y up). */
+export function throwPoint(label: string, sigma: number, rng: Rng = Math.random): { x: number; y: number } {
   const p = aimPoint(label);
-  return hitAt(p.x + normal(rng) * sigma, p.y + normal(rng) * sigma);
+  return { x: p.x + normal(rng) * sigma, y: p.y + normal(rng) * sigma };
+}
+
+export function throwAt(label: string, sigma: number, rng: Rng = Math.random): Hit {
+  const p = throwPoint(label, sigma, rng);
+  return hitAt(p.x, p.y);
 }
 
 /** Small seeded generator for tests and calibration. */

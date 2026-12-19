@@ -3290,3 +3290,198 @@ button.notice {
     font-size: 15px;
   }
 }
+
+/* ---------- Bullen ---------- */
+
+.bull {
+  padding-bottom: calc(var(--safe-bottom) + 110px);
+}
+
+.bull__head {
+  margin-top: 6px;
+  min-height: 108px;
+}
+
+.bull__title {
+  margin: 4px 0 2px;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bull__title--volt {
+  color: var(--volt);
+}
+
+.bull__line {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--zacht);
+}
+
+.bull__board {
+  width: min(100%, max(240px, calc(100dvh - 350px)));
+  margin: 6px auto 0;
+}
+
+.bull__board--small {
+  width: min(62%, max(180px, calc(100dvh - 520px)));
+}
+
+.bull .btn--volt:disabled {
+  background: var(--staal);
+}
+
+.bull__zoom {
+  margin-top: 12px;
+}
+
+.bull__order {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bull__order li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--grafiet);
+}
+
+.bull__pos {
+  font-family: var(--display);
+  font-weight: 800;
+  color: var(--grijs);
+}
+
+.bull__name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bull__where {
+  font-size: 13px;
+  color: var(--grijs);
+  text-align: right;
+}
+
+.bull__first .bull__pos,
+.bull__first .bull__name {
+  color: var(--volt);
+}
+
+/* The board: greys for the beds, white for the bull, volt only for the dart being placed. */
+.db {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.db--live {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.db__surround {
+  fill: var(--grafiet);
+}
+
+.db__bed--single-a {
+  fill: #141416;
+}
+
+.db__bed--single-b {
+  fill: #2c2c31;
+}
+
+.db__bed--ring-a {
+  fill: #5e5e68;
+}
+
+.db__bed--ring-b {
+  fill: #404048;
+}
+
+.db__25 {
+  fill: #5e5e68;
+}
+
+.db__bull {
+  fill: var(--wit);
+}
+
+.db__wire {
+  stroke: #0b0b0c;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.db__wire * {
+  vector-effect: non-scaling-stroke;
+}
+
+.db__edge {
+  fill: none;
+  stroke: var(--lijn);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.db__num {
+  fill: var(--zacht);
+  font-family: var(--display);
+  font-weight: 800;
+}
+
+.db__dart circle {
+  stroke: var(--zwart);
+}
+
+.db__dart--now circle {
+  fill: var(--volt);
+}
+
+.db__dart--done circle {
+  fill: var(--wit);
+}
+
+.db__dart text {
+  fill: var(--wit);
+  font-family: var(--display);
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: var(--zwart);
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+.db__loupe-rim {
+  fill: none;
+  stroke: var(--wit);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.db__cross line {
+  stroke: var(--volt);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.db__cross-dot {
+  fill: var(--volt);
+}

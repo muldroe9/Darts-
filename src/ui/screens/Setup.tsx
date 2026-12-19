@@ -23,7 +23,7 @@ export function Setup(props: {
   prefs: Prefs;
   history: Match[];
   onBack: () => void;
-  onStart: (mode: Mode, players: string[], config: AnyConfig, bots: (number | null)[]) => void;
+  onStart: (mode: Mode, players: string[], config: AnyConfig, bots: (number | null)[], bullOff: boolean) => void;
 }) {
   const { mode } = props;
   const game = isGameMode(mode);
@@ -59,6 +59,7 @@ export function Setup(props: {
   const [bobs, setBobs] = useState<Bobs27Config>(props.prefs.bobs27);
   const [shanghai, setShanghai] = useState<ShanghaiConfig>(props.prefs.shanghai);
   const [killer, setKiller] = useState<Configs['killer']>(props.prefs.killer);
+  const [bull, setBull] = useState(props.prefs.bullOff);
 
   const names = entries.map((e, i) =>
     e.bot !== null ? botName(e.bot, props.prefs.botNames) : e.name.trim() || `Speler ${i + 1}`,
@@ -69,6 +70,7 @@ export function Setup(props: {
   const needTwo = mode === 'killer' && entries.length < 2;
   const ready = hasPerson && !needTwo;
   const full = entries.length >= MAX_PLAYERS;
+  const bulling = !game && bull && entries.length > 1;
 
   const patch = (i: number, e: Partial<Entry>) => setEntries((es) => es.map((x, j) => (j === i ? { ...x, ...e } : x)));
   const addPerson = () => setEntries((es) => [...es, { name: '', bot: null }].slice(0, MAX_PLAYERS));
@@ -87,7 +89,7 @@ export function Setup(props: {
       shanghai,
       killer,
     };
-    props.onStart(mode, names, config[mode], bots);
+    props.onStart(mode, names, config[mode], bots, bull);
   };
 
   return (
@@ -201,7 +203,9 @@ export function Setup(props: {
                   ? entries.length === 1
                     ? 'Alleen oefenen kan ook: je speelt tegen je eigen score.'
                     : `${names[0]} begint.`
-                  : `${names[0]} gooit de eerste leg. Daarna begint steeds de volgende.`}
+                  : bulling
+                    ? 'Wie het dichtst bij de bull gooit, begint de eerste leg. Daarna begint steeds de volgende.'
+                    : `${names[0]} gooit de eerste leg. Daarna begint steeds de volgende.`}
           </p>
         </div>
 
@@ -228,6 +232,21 @@ export function Setup(props: {
               ))}
             </span>
           </section>
+        )}
+
+        {!game && entries.length > 1 && (
+          <div className="field">
+            <span className="label">Wie begint</span>
+            <Segmented
+              label="Wie begint"
+              value={bull ? 'bull' : 'order'}
+              options={[
+                { value: 'bull', label: 'Bullen' },
+                { value: 'order', label: 'Op volgorde' },
+              ]}
+              onChange={(v) => setBull(v === 'bull')}
+            />
+          </div>
         )}
 
         {mode === 'clock' && (
