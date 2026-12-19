@@ -3,11 +3,18 @@ import { fmt2, fmtPct, x01Stats } from '../../game/stats';
 import { headline, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
 import { ownerIndex } from '../../store/me';
 import type { Match } from '../../store/storage';
-import { Back } from '../components/Icons';
+import { Arrow, Back } from '../components/Icons';
 
 type Row = { label: string; values: string[] };
 
-export function Result(props: { match: Match; name: string; onHome: () => void; onRematch: () => void }) {
+export function Result(props: {
+  match: Match;
+  name: string;
+  onHome: () => void;
+  onRematch: () => void;
+  /** Set when the owner just beat a bot that is not the last step: play the next one. */
+  next?: { name: string; onPlay: () => void };
+}) {
   const { match: m } = props;
   const winner = winnerOf(m);
   const solo = m.players.length === 1;
@@ -96,7 +103,7 @@ export function Result(props: { match: Match; name: string; onHome: () => void; 
         <span />
       </header>
 
-      <div className="result">
+      <div className={`result${props.next ? ' result--tall-dock' : ''}`}>
         <section className={`winner${outcome === 'lost' ? ' winner--lost' : ''}`} aria-label="Uitslag">
           <span className="winner__kicker">
             {solo ? 'Training' : outcome === 'won' ? 'Gewonnen' : outcome === 'lost' ? 'Verloren' : 'Winnaar'}
@@ -172,13 +179,23 @@ export function Result(props: { match: Match; name: string; onHome: () => void; 
       </div>
 
       <div className="dock">
-        <div className="dock__pair">
-          <button type="button" className="btn press" onClick={props.onHome}>
-            Naar start
-          </button>
-          <button type="button" className="btn btn--volt press" onClick={props.onRematch}>
-            {solo ? 'Opnieuw' : 'Revanche'}
-          </button>
+        <div className="dock__stack">
+          {props.next && (
+            <button type="button" className="cta press" onClick={props.next.onPlay}>
+              Volgende trede: {props.next.name}
+              <span className="cta__arrow">
+                <Arrow />
+              </span>
+            </button>
+          )}
+          <div className="dock__pair">
+            <button type="button" className="btn press" onClick={props.onHome}>
+              Naar start
+            </button>
+            <button type="button" className="btn btn--volt press" onClick={props.onRematch}>
+              {solo ? 'Opnieuw' : 'Revanche'}
+            </button>
+          </div>
         </div>
       </div>
     </main>

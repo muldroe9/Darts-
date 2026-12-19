@@ -84,6 +84,8 @@ export interface Prefs {
   lastBackup: number | null;
   /** The tip to put the app on the Home Screen was closed. */
   hideInstallTip: boolean;
+  /** Names the owner gave the bots, by level. */
+  botNames: Partial<Record<number, string>>;
 }
 
 export type BotPace = 'calm' | 'quick';
@@ -109,6 +111,7 @@ export const DEFAULT_PREFS: Prefs = {
   settings: DEFAULT_SETTINGS,
   lastBackup: null,
   hideInstallTip: false,
+  botNames: {},
 };
 
 const KEYS = { current: 'oche.current.v1', history: 'oche.history.v1', prefs: 'oche.prefs.v1' };
@@ -165,7 +168,19 @@ export function normalizePrefs(p: Partial<Prefs>): Prefs {
     settings: loadSettings(p.settings),
     lastBackup: typeof p.lastBackup === 'number' ? p.lastBackup : null,
     hideInstallTip: p.hideInstallTip === true,
+    botNames: cleanBotNames(p.botNames),
   };
+}
+
+function cleanBotNames(x: unknown): Partial<Record<number, string>> {
+  const out: Partial<Record<number, string>> = {};
+  if (!x || typeof x !== 'object') return out;
+  for (const [k, v] of Object.entries(x)) {
+    const level = Number(k);
+    if (Number.isInteger(level) && level >= 1 && level <= 10 && typeof v === 'string' && v.trim())
+      out[level] = v.trim().slice(0, 16);
+  }
+  return out;
 }
 
 function loadSettings(s: Partial<Settings> | undefined): Settings {

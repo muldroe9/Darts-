@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { mergeHistory } from '../store/backup';
 import { askPersistent, loadHistory, saveHistory } from '../store/db';
+import { botName, MAX_LEVEL } from '../game/bot';
 import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
+import { ownerIndex } from '../store/me';
 import { isGameMode, normalizePrefs, storage, type AnyConfig, type Match, type Mode, type Prefs } from '../store/storage';
 import { Sheet } from './components/Controls';
 import { TabBar, type Tab } from './components/TabBar';
@@ -127,7 +129,14 @@ export function App() {
   let screen;
   if (view.name === 'setup') {
     screen = (
-      <Setup mode={view.mode} vsBot={view.vsBot} prefs={prefs} onBack={() => setView({ name: 'home' })} onStart={saveSetup} />
+      <Setup
+        mode={view.mode}
+        vsBot={view.vsBot}
+        prefs={prefs}
+        history={history}
+        onBack={() => setView({ name: 'home' })}
+        onStart={saveSetup}
+      />
     );
   } else if (view.name === 'match' && current) {
     const m = current;
@@ -160,8 +169,29 @@ export function App() {
         name={prefs.name}
         onHome={() => setView({ name: 'home', tab: view.from })}
         onRematch={() => start(rematch(m))}
+        next={view.from ? undefined : nextStep(m)}
       />
     ) : null;
+  }
+
+  /** After beating a bot, one tap to the next step of the ladder, with the same players and rules. */
+  function nextStep(m: Match) {
+    if (m.mode !== 'x01' && m.mode !== 'cricket') return undefined;
+    const botAt = (m.bots ?? []).map((b, i) => (b === null || b === undefined ? -1 : i)).filter((i) => i >= 0);
+    if (botAt.length !== 1) return undefined;
+    const level = m.bots![botAt[0]]!;
+    const me = ownerIndex(m, prefs.name);
+    if (level >= MAX_LEVEL || me === null || winnerOf(m) !== me) return undefined;
+    const name = botName(level + 1, prefs.botNames);
+    return {
+      name,
+      onPlay: () => {
+        const players = m.players.map((p, i) => (i === botAt[0] ? name : p));
+        const bots = m.players.map((_, i) => (i === botAt[0] ? level + 1 : null));
+        setPrefs((p) => ({ ...p, players, bots }));
+        start(createMatch(m.mode, players, m.config, bots));
+      },
+    };
   }
 
   const tab: Tab = view.name === 'home' ? (view.tab ?? 'start') : 'start';
@@ -178,6 +208,7 @@ export function App() {
         onName={(name) => setPrefs((p) => ({ ...p, name }))}
         onSettings={(settings) => setPrefs((p) => ({ ...p, settings }))}
         onBackedUp={() => setPrefs((p) => ({ ...p, lastBackup: Date.now() }))}
+        onBotNames={(botNames) => setPrefs((p) => normalizePrefs({ ...p, botNames }))}
         onRestore={(incoming, saved) => {
           setHistory((h) => mergeHistory(h, incoming).history);
           // A new phone has no name or settings yet: take them from the back-up.

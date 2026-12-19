@@ -305,3 +305,34 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
   const order: GameMode[] = ['clock', 'bobs27', 'shanghai', 'killer'];
   return order.filter((m) => by.has(m)).map((m) => by.get(m)!);
 }
+
+export interface BotRecord {
+  won: number;
+  lost: number;
+}
+
+/**
+ * The owner's results against each bot level, from matches of the owner against one bot. The highest level
+ * beaten is where they stand on the ladder.
+ */
+export function botRecords(history: Match[], name: string): { records: Map<number, BotRecord>; top: number } {
+  const records = new Map<number, BotRecord>();
+  let top = 0;
+  for (const m of history) {
+    if (m.mode !== 'x01' && m.mode !== 'cricket') continue;
+    const bots = (m.bots ?? []).map((b, i) => (b === null || b === undefined ? -1 : i)).filter((i) => i >= 0);
+    if (bots.length !== 1) continue;
+    const level = m.bots![bots[0]]!;
+    const me = ownerIndex(m, name);
+    const w = winnerOf(m);
+    if (me === null || w === null) continue;
+    const r = records.get(level) ?? { won: 0, lost: 0 };
+    if (w === me) {
+      r.won++;
+      top = Math.max(top, level);
+    } else if (w === bots[0]) r.lost++;
+    else continue;
+    records.set(level, r);
+  }
+  return { records, top };
+}

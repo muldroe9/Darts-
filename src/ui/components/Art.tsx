@@ -140,3 +140,62 @@ export function AimArt({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/**
+ * A small face per bot level, in the line style of the big bot: the eyes go from round to a visor and the
+ * antennas grow as the ladder climbs. Colour comes from the parent; the top step adds a crown.
+ */
+export function BotFace({ level, size = 24 }: { level: number; size?: number }) {
+  const l = Math.min(10, Math.max(1, level));
+  const eyes =
+    l <= 2 ? (
+      <>
+        <circle cx="9" cy="13" r="1.6" fill="currentColor" />
+        <circle cx="15" cy="13" r="1.6" fill="currentColor" />
+      </>
+    ) : l <= 4 ? (
+      <>
+        <rect x="7.6" y="11" width="2.8" height="4" rx="1.4" fill="currentColor" />
+        <rect x="13.6" y="11" width="2.8" height="4" rx="1.4" fill="currentColor" />
+      </>
+    ) : l <= 6 ? (
+      <>
+        <rect x="7.4" y="11.4" width="3.2" height="3.2" rx="0.6" fill="currentColor" />
+        <rect x="13.4" y="11.4" width="3.2" height="3.2" rx="0.6" fill="currentColor" />
+      </>
+    ) : l <= 8 ? (
+      <path d="M7.5 13h3M13.5 13h3" strokeWidth="2.4" />
+    ) : (
+      <rect x="6.5" y="11.5" width="11" height="3" rx="1.5" fill="currentColor" stroke="none" />
+    );
+  const mouth = l <= 3 ? <path d="M10 16.6q2 1.4 4 0" /> : l <= 6 ? <path d="M10 17h4" /> : null;
+  const top =
+    l === 10 ? (
+      <path d="M8 6.2l1.6-3 2.4 2 2.4-2 1.6 3" />
+    ) : l >= 7 ? (
+      <path d="M9 6.5V4M15 6.5V4" />
+    ) : (
+      <>
+        <path d="M12 6.5V4.5" />
+        {l >= 4 && <circle cx="12" cy="3.4" r="1.2" fill="currentColor" stroke="none" />}
+      </>
+    );
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {top}
+      <rect x="4.5" y="6.5" width="15" height="13.5" rx="4.5" />
+      {eyes}
+      {mouth}
+    </svg>
+  );
+}

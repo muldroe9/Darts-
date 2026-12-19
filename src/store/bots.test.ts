@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { botName, PERSONAS, tier } from '../game/bot';
+import { createMatch } from './match';
+import { botRecords } from './me';
+import { DEFAULT_PREFS, type Match, type X01Match } from './storage';
+
+/** A 301 leg won outright by whoever is first or second. */
+function played(level: number, winner: 0 | 1, t: number): Match {
+  const m = createMatch('x01', ['Jasper', botName(level)], { ...DEFAULT_PREFS.x01, start: 301, legsToWin: 1 }, [
+    null,
+    level,
+  ]) as X01Match;
+  const turns =
+    winner === 0
+      ? [
+          { player: 0, score: 180, darts: 3 },
+          { player: 1, score: 60, darts: 3 },
+          { player: 0, score: 121, darts: 3 },
+        ]
+      : [
+          { player: 0, score: 60, darts: 3 },
+          { player: 1, score: 180, darts: 3 },
+          { player: 0, score: 60, darts: 3 },
+          { player: 1, score: 121, darts: 3 },
+        ];
+  return { ...m, turns, startedAt: t, finishedAt: t };
+}
+
+describe('bot personas', () => {
+  it('has ten, the last four top players', () => {
+    expect(PERSONAS).toHaveLength(10);
+    expect(PERSONAS.map((p) => p.top)).toEqual([false, false, false, false, false, false, true, true, true, true]);
+    expect(tier(1)).toBe('club');
+    expect(tier(7)).toBe('top');
+    expect(tier(10)).toBe('boss');
+  });
+
+  it('plays under the name the owner gave', () => {
+    expect(botName(10)).toBe('Bram Oosterhout');
+    expect(botName(10, { 10: 'Ome Henk' })).toBe('Ome Henk');
+    expect(botName(10, { 10: '   ' })).toBe('Bram Oosterhout');
+  });
+
+  it('keeps score per level and the highest step beaten', () => {
+    const history = [played(3, 0, 1), played(3, 1, 2), played(5, 0, 3), played(6, 1, 4)];
+    const { records, top } = botRecords(history, 'Jasper');
+    expect(top).toBe(5);
+    expect(records.get(3)).toEqual({ won: 1, lost: 1 });
+    expect(records.get(6)).toEqual({ won: 0, lost: 1 });
+  });
+});

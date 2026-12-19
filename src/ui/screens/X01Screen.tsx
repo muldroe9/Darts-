@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { rngFor, type Hit } from '../../game/board';
-import { botX01Visit, sigmaFor } from '../../game/bot';
+import { botX01Visit, persona, sigmaFor } from '../../game/bot';
 import { checkoutRoute, doubleChances } from '../../game/checkout';
 import { fmt2, x01Stats } from '../../game/stats';
 import { checkTurn, editTurn, onFinish, replayX01, type X01Turn } from '../../game/x01';
@@ -105,14 +105,19 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
     } else if (r.checkout) {
       const what = after.winner !== null ? 'de wedstrijd' : sets && after.set > before.set ? 'de set' : 'de leg';
       setMsg({ text: `Game shot, en ${what} voor ${name}.`, tone: 'volt' });
-      setMoment({ id: ++momentId, kind: 'gameshot', big: 'Game shot', sub: `${r.before} uit · ${what} voor ${name}` });
+      const lvl = botLevel(match, r.player);
+      const quote = after.winner !== null && lvl !== null ? ` · “${persona(lvl).onWin}”` : '';
+      setMoment({ id: ++momentId, kind: 'gameshot', big: 'Game shot', sub: `${r.before} uit · ${what} voor ${name}${quote}` });
       buzz([20, 40, 60]);
     } else if (!before.opened[r.player] && score === 0) {
       setMsg({ text: `${name} moet nog dubbel in.`, tone: 'plain' });
       buzz();
     } else {
       setMsg(null);
-      if (r.scored === 180) setMoment({ id: ++momentId, kind: '180', big: '180', sub: name });
+      if (r.scored === 180) {
+        const lvl = botLevel(match, r.player);
+        setMoment({ id: ++momentId, kind: '180', big: '180', sub: lvl === null ? name : `${name}: “${persona(lvl).on180}”` });
+      }
       buzz();
     }
     props.onChange({ ...match, turns });

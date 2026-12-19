@@ -1264,8 +1264,11 @@ button:disabled {
 }
 
 .moment__sub {
+  max-width: 300px;
   font-size: 17px;
   font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
   color: var(--wit);
 }
 
@@ -3104,4 +3107,186 @@ button.notice {
   margin: 0;
   font-weight: 700;
   font-size: 15px;
+}
+
+/* Bots: club players in grey, top players in white, the last step in volt. */
+.tier-club {
+  --tier: var(--grijs);
+}
+
+.tier-top {
+  --tier: var(--wit);
+}
+
+.tier-boss {
+  --tier: var(--volt);
+}
+
+.player__badge--bot {
+  color: var(--tier);
+}
+
+.player__top {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--wit);
+  color: var(--zwart);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+
+.foe {
+  position: relative;
+  border-radius: 22px;
+  background: var(--grafiet);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  padding: 16px 16px 14px;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  grid-template-areas:
+    'face text'
+    'ladder ladder';
+  gap: 12px 14px;
+}
+
+.foe.tier-boss {
+  background: radial-gradient(120% 120% at 0% 0%, rgb(204 255 51 / 0.16), transparent 60%), var(--grafiet);
+  box-shadow: inset 0 0 0 1px rgb(204 255 51 / 0.3);
+}
+
+.foe__face {
+  grid-area: face;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: var(--staal);
+  color: var(--tier);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.foe__text {
+  grid-area: text;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.foe__kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tier);
+}
+
+.foe__name {
+  font-weight: 900;
+  font-size: 19px;
+  line-height: 1.1;
+}
+
+.foe__line {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--zacht);
+}
+
+.foe__record {
+  font-size: 12px;
+  color: var(--grijs);
+}
+
+.foe__ladder {
+  grid-area: ladder;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.foe__step {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--staal);
+}
+
+.foe__step--won {
+  background: rgb(204 255 51 / 0.55);
+}
+
+.foe__step--now {
+  box-shadow: 0 0 0 2px var(--wit);
+}
+
+.dock__stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.result--tall-dock {
+  padding-bottom: 220px;
+}
+
+.botnames {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.botnames__row {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  gap: 10px;
+}
+
+.botnames__input {
+  height: 44px;
+}
+
+.botnames__avg {
+  text-align: right;
+  font-size: 13px;
+  color: var(--grijs);
+}
+
+.link-btn {
+  height: 32px;
+  padding: 0 2px;
+  color: var(--volt);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.player__bot-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player__bot-sub {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+@media (max-width: 360px) {
+  .player__top,
+  .player__bot-sub .meter {
+    display: none;
+  }
+
+  .player__bot-name {
+    font-size: 15px;
+  }
 }

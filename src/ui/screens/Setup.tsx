@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { fmt2 } from '../../game/stats';
-import { BOT_LEVELS, MAX_LEVEL, MIN_LEVEL, botName } from '../../game/bot';
+import { BOT_LEVELS, MAX_LEVEL, MIN_LEVEL, botName, persona, tier } from '../../game/bot';
 import type { CricketConfig } from '../../game/cricket';
 import type { Bobs27Config, ClockConfig, KillerConfig, ShanghaiConfig } from '../../game/party';
 import type { X01Config } from '../../game/x01';
 import { MODE_NAME } from '../../store/match';
-import { isGameMode, type AnyConfig, type Configs, type Mode, type Prefs } from '../../store/storage';
+import { botRecords } from '../../store/me';
+import { isGameMode, type AnyConfig, type Configs, type Match, type Mode, type Prefs } from '../../store/storage';
+import { BotFace } from '../components/Art';
 import { Segmented, Stepper } from '../components/Controls';
 import { Arrow, Back, Bot, Close, Minus, Plus, Shuffle } from '../components/Icons';
 
@@ -19,6 +21,7 @@ export function Setup(props: {
   /** Open with one person against a bot, at the level played last. */
   vsBot?: boolean;
   prefs: Prefs;
+  history: Match[];
   onBack: () => void;
   onStart: (mode: Mode, players: string[], config: AnyConfig, bots: (number | null)[]) => void;
 }) {
@@ -57,7 +60,11 @@ export function Setup(props: {
   const [shanghai, setShanghai] = useState<ShanghaiConfig>(props.prefs.shanghai);
   const [killer, setKiller] = useState<Configs['killer']>(props.prefs.killer);
 
-  const names = entries.map((e, i) => (e.bot !== null ? botName(e.bot) : e.name.trim() || `Speler ${i + 1}`));
+  const names = entries.map((e, i) =>
+    e.bot !== null ? botName(e.bot, props.prefs.botNames) : e.name.trim() || `Speler ${i + 1}`,
+  );
+  const ladder = useMemo(() => botRecords(props.history, props.prefs.name), [props.history, props.prefs.name]);
+  const soloBot = entries.filter((e) => e.bot !== null).length === 1 ? entries.find((e) => e.bot !== null)!.bot! : null;
   const hasPerson = entries.some((e) => e.bot === null);
   const needTwo = mode === 'killer' && entries.length < 2;
   const ready = hasPerson && !needTwo;
@@ -103,8 +110,11 @@ export function Setup(props: {
           <div className="players" role="list" aria-labelledby="players-label">
             {entries.map((e, i) => (
               <div className="player" role="listitem" key={i}>
-                <span className={`player__badge${i === 0 ? ' player__badge--first' : ''}`} aria-hidden>
-                  {e.bot !== null ? <Bot size={18} /> : i + 1}
+                <span
+                  className={`player__badge${e.bot !== null ? ` player__badge--bot tier-${tier(e.bot)}` : i === 0 ? ' player__badge--first' : ''}`}
+                  aria-hidden
+                >
+                  {e.bot !== null ? <BotFace level={e.bot} size={22} /> : i + 1}
                 </span>
                 {e.bot === null ? (
                   <input
@@ -121,7 +131,10 @@ export function Setup(props: {
                 ) : (
                   <>
                     <span className="player__bot">
-                      <span className="player__bot-name">{botName(e.bot)}</span>
+                      <span className="player__bot-name">
+                        {names[i]}
+                        {persona(e.bot).top && <span className="player__top">top</span>}
+                      </span>
                       <span className="player__bot-sub num">
                         <span className="meter" aria-hidden>
                           {BOT_LEVELS.map((l) => (
@@ -191,6 +204,31 @@ export function Setup(props: {
                   : `${names[0]} gooit de eerste leg. Daarna begint steeds de volgende.`}
           </p>
         </div>
+
+        {soloBot !== null && (
+          <section className={`foe tier-${tier(soloBot)}`} aria-label="Tegenstander">
+            <span className="foe__face">
+              <BotFace level={soloBot} size={44} />
+            </span>
+            <span className="foe__text">
+              <span className="foe__kicker">
+                Trede {soloBot} van {MAX_LEVEL}
+                {persona(soloBot).top ? ' · topspeler' : ''}
+              </span>
+              <span className="foe__name x">{props.prefs.botNames[soloBot]?.trim() || persona(soloBot).full}</span>
+              <span className="foe__line">{persona(soloBot).line}</span>
+              <span className="foe__record num">{recordText(ladder.records.get(soloBot))}</span>
+            </span>
+            <span className="foe__ladder" aria-label={`Hoogste verslagen trede: ${ladder.top || 'nog geen'}`}>
+              {BOT_LEVELS.map((l) => (
+                <span
+                  key={l.level}
+                  className={`foe__step${l.level <= ladder.top ? ' foe__step--won' : ''}${l.level === soloBot ? ' foe__step--now' : ''}`}
+                />
+              ))}
+            </span>
+          </section>
+        )}
 
         {mode === 'clock' && (
           <>
@@ -409,4 +447,9 @@ export function Setup(props: {
       </div>
     </main>
   );
+}
+
+function recordText(r: { won: number; lost: number } | undefined): string {
+  if (!r || r.won + r.lost === 0) return 'Nog nooit tegen gespeeld.';
+  return `Jouw stand: ${r.won} gewonnen, ${r.lost} verloren.`;
 }

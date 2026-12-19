@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TARGETS, marksPerRound, replayCricket, targetLabel, type CricketEvent, type Target } from '../../game/cricket';
 import { rngFor } from '../../game/board';
-import { botCricketDart, sigmaFor } from '../../game/bot';
+import { botCricketDart, persona, sigmaFor } from '../../game/bot';
 import { fmt2 } from '../../game/stats';
 import { botLevel, isBot } from '../../store/match';
 import type { CricketMatch, Settings } from '../../store/storage';
@@ -52,7 +52,9 @@ export function CricketScreen(props: {
         id: Date.now(),
         kind: 'gameshot',
         big: 'Game shot',
-        sub: `de wedstrijd voor ${players[next.winner]}`,
+        sub: `de wedstrijd voor ${players[next.winner]}${
+          botLevel(match, next.winner) !== null ? ` · “${persona(botLevel(match, next.winner)!).onWin}”` : ''
+        }`,
       });
       buzz([20, 40, 60]);
     } else if (next.leg > state.leg) {

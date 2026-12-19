@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { fmt2 } from '../../game/stats';
 import { OUT_LABEL } from '../../game/x01';
 import { matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
-import { greeting, initials, myX01, totals } from '../../store/me';
+import { botRecords, greeting, initials, myX01, totals } from '../../store/me';
+import { botName } from '../../game/bot';
 import type { Match, Mode, Prefs } from '../../store/storage';
 import { AimArt, BoardArt, BotArt, ClockArt, MarksArt, ScoreArt, TriArt } from '../components/Art';
 import { Sheet } from '../components/Controls';
@@ -28,6 +29,13 @@ export function Home(props: {
   const name = prefs.name.trim();
 
   const t = useMemo(() => totals(history, prefs.name), [history, prefs.name]);
+  const ladderTop = useMemo(() => botRecords(history, prefs.name).top, [history, prefs.name]);
+  const botLine =
+    ladderTop >= 10
+      ? 'Alle tien verslagen. Petje af.'
+      : ladderTop > 0
+        ? `Trede ${ladderTop} van 10. Volgende: ${botName(ladderTop + 1, prefs.botNames)}`
+        : `Tien tegenstanders, van ${botName(1, prefs.botNames)} tot ${botName(10, prefs.botNames)}`;
   const recentAvg = useMemo(() => {
     const recent = myX01(history, prefs.name).slice(0, 10);
     const darts = recent.reduce((n, r) => n + r.stats.darts, 0);
@@ -160,7 +168,7 @@ export function Home(props: {
               <br />
               de bot
             </span>
-            <span className="play__sub">Tien niveaus, van gem. 20 tot 110</span>
+            <span className="play__sub">{botLine}</span>
           </button>
         </section>
 

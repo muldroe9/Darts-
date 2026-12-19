@@ -21,6 +21,107 @@ export const BOT_LEVELS = [
   { level: 10, average: 110, sigma: 5.35, mpr: 5.8 },
 ];
 
+export interface Persona {
+  /** The name on the scoreboard. */
+  name: string;
+  /** With a stage name, for the top players. */
+  full: string;
+  /** Who they are, in one line. */
+  line: string;
+  /** Said after their own 180 and after winning the match. */
+  on180: string;
+  onWin: string;
+  /** The last four steps of the ladder are the top players. */
+  top: boolean;
+}
+
+/**
+ * Ten made-up opponents, a ladder from the canteen to the stage. All names are invented: no real player,
+ * nickname or likeness, so the app never speaks for a real person.
+ */
+export const PERSONAS: Persona[] = [
+  {
+    name: 'Rookie Ruud',
+    full: 'Rookie Ruud',
+    line: 'Heeft net zijn eerste set pijlen gekocht.',
+    on180: 'Huh? Was dat ik?',
+    onWin: 'Beginnersgeluk, zeggen ze.',
+    top: false,
+  },
+  {
+    name: 'Kroeg-Kees',
+    full: 'Kroeg-Kees',
+    line: 'Gooit tussen twee rondjes door.',
+    on180: 'Rondje van de zaak!',
+    onWin: 'Jij haalt de volgende.',
+    top: false,
+  },
+  {
+    name: 'Tante Truus',
+    full: 'Tante Truus',
+    line: 'Dertig jaar op de zaak. Nooit snel, wel raak.',
+    on180: 'Zo doe je dat.',
+    onWin: 'Netjes afgemaakt.',
+    top: false,
+  },
+  {
+    name: 'Buurman Bas',
+    full: 'Buurman Bas',
+    line: 'Clubavond op dinsdag. Mist er nooit één.',
+    on180: 'Dat zag de hele club.',
+    onWin: 'Volgende week revanche?',
+    top: false,
+  },
+  {
+    name: 'Carla',
+    full: 'Competitie-Carla',
+    line: 'Draagt het teamshirt en telt mee in de stand.',
+    on180: 'Lekker.',
+    onWin: 'Punt voor het team.',
+    top: false,
+  },
+  {
+    name: 'Dubbel-Daan',
+    full: 'Dubbel-Daan',
+    line: 'Laat zelden een uitgooi liggen.',
+    on180: 'Nu nog een dubbel.',
+    onWin: 'Dubbel? Altijd.',
+    top: false,
+  },
+  {
+    name: 'Sanne de Wit',
+    full: 'Sanne “Staal” de Wit',
+    line: 'Geen zenuwen, geen haast. Gooit als een metronoom.',
+    on180: 'Volgende.',
+    onWin: 'Staal buigt niet.',
+    top: true,
+  },
+  {
+    name: 'Rik Brands',
+    full: 'Rik “De Rekenmeester” Brands',
+    line: 'Kent elke uitgooiroute uit zijn hoofd.',
+    on180: 'Klopt precies.',
+    onWin: 'Reken maar.',
+    top: true,
+  },
+  {
+    name: 'Mila Verbeek',
+    full: 'Mila “Maximaal” Verbeek',
+    line: 'Gooit voor de 180, niet voor de 100.',
+    on180: 'Maximaal.',
+    onWin: 'Zo hoort het.',
+    top: true,
+  },
+  {
+    name: 'Bram Oosterhout',
+    full: 'Bram “De Eindbaas” Oosterhout',
+    line: 'De laatste trede. Hier wint niemand per ongeluk.',
+    on180: 'Wen er maar aan.',
+    onWin: 'Kom terug als je klaar bent.',
+    top: true,
+  },
+];
+
 export const MIN_LEVEL = 1;
 export const MAX_LEVEL = BOT_LEVELS.length;
 
@@ -28,8 +129,20 @@ export function sigmaFor(level: number): number {
   return BOT_LEVELS[Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, level)) - 1].sigma;
 }
 
-export function botName(level: number): string {
-  return `Bot ${level}`;
+const clampLevel = (level: number) => Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, level));
+
+export function persona(level: number): Persona {
+  return PERSONAS[clampLevel(level) - 1];
+}
+
+/** Colour tier of a bot: the club players, the top players, the last step. */
+export function tier(level: number): 'club' | 'top' | 'boss' {
+  return clampLevel(level) >= MAX_LEVEL ? 'boss' : persona(level).top ? 'top' : 'club';
+}
+
+/** The name a bot plays under: the one the owner gave it, else its own. */
+export function botName(level: number, custom?: Partial<Record<number, string>>): string {
+  return custom?.[clampLevel(level)]?.trim() || persona(level).name;
 }
 
 /* ---------- X01 ---------- */
