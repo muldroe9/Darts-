@@ -11,8 +11,8 @@ export interface BoardDart extends Point {
   tag?: string;
 }
 
-/** Radius in mm shown when zoomed in on the bull, and for the whole board. */
-export const NEAR = 60;
+/** Radius in mm shown when zoomed in (just past the treble ring, so it still reads as a board), and for the whole board. */
+export const NEAR = 112;
 export const FULL = R.doubleOut;
 
 const LOUPE_ZOOM = 3;

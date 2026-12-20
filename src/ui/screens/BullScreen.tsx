@@ -187,7 +187,7 @@ export function BullScreen(props: {
             label="Zoom"
             value={radius === FULL ? 'full' : 'near'}
             options={[
-              { value: 'near', label: 'Ingezoomd', disabled: far },
+              { value: 'near', label: 'Tot de triple', disabled: far },
               { value: 'full', label: 'Heel bord' },
             ]}
             onChange={setZoom}

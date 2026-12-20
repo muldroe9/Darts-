@@ -3418,32 +3418,33 @@ button.notice {
   fill: var(--grafiet);
 }
 
+/* The real board colours, a touch muted for the dark screen: the 20 sits on black with red rings. */
 .db__bed--single-a {
   fill: #141416;
 }
 
 .db__bed--single-b {
-  fill: #2c2c31;
+  fill: #d8ceb2;
 }
 
 .db__bed--ring-a {
-  fill: #5e5e68;
+  fill: #c8372d;
 }
 
 .db__bed--ring-b {
-  fill: #404048;
+  fill: #1d7f46;
 }
 
 .db__25 {
-  fill: #5e5e68;
+  fill: #1d7f46;
 }
 
 .db__bull {
-  fill: var(--wit);
+  fill: #c8372d;
 }
 
 .db__wire {
-  stroke: #0b0b0c;
+  stroke: #8a8a90;
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
