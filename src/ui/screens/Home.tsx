@@ -222,7 +222,7 @@ export function Home(props: {
         <section className="section" aria-labelledby="party-title">
           <div className="section__head">
             <h2 className="section__title x" id="party-title">
-              Oefenen en feest
+              Trainen en feest
             </h2>
           </div>
           <div className="ptiles">

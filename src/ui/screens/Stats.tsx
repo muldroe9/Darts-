@@ -15,7 +15,7 @@ type Kind = 'x01' | 'cricket' | 'games';
 const KIND_TEXT: Record<Kind, string> = {
   x01: 'X01-wedstrijden',
   cricket: 'Cricket-wedstrijden',
-  games: 'oefen- of feestspellen',
+  games: 'train- of feestspellen',
 };
 const kindOf = (m: Match): Kind => (isGameMode(m.mode) ? 'games' : m.mode === 'x01' ? 'x01' : 'cricket');
 
@@ -88,7 +88,7 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
               options={[
                 { value: 'x01', label: 'X01' },
                 { value: 'cricket', label: 'Cricket' },
-                { value: 'games', label: 'Oefenen' },
+                { value: 'games', label: 'Trainen' },
               ]}
               onChange={(m) => {
                 setMode(m);

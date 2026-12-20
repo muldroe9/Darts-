@@ -209,7 +209,7 @@ export function Setup(props: {
                 ? 'Killer speel je met minstens twee spelers.'
                 : game
                   ? entries.length === 1
-                    ? 'Alleen oefenen kan ook: je speelt tegen je eigen score.'
+                    ? 'Alleen trainen kan ook: je speelt tegen je eigen score.'
                     : `${names[0]} begint.`
                   : bulling
                     ? 'Wie het dichtst bij de bull gooit, begint de eerste leg. Daarna begint steeds de volgende.'
@@ -327,7 +327,7 @@ export function Setup(props: {
             />
             <p className="hint">
               Je begint met 27 punten. Elke ronde drie pijlen op één dubbel: raak telt de dubbel erbij, niets raak gaat die eraf.
-              Onder nul en je ligt eruit. Het oefenspel van de profs voor je dubbels.
+              Onder nul en je ligt eruit. Het trainingsspel van de profs voor je dubbels.
             </p>
           </div>
         )}
