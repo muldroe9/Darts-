@@ -18,6 +18,7 @@ import { Result } from './screens/Result';
 import { Setup } from './screens/Setup';
 import { Stats } from './screens/Stats';
 import { X01Screen } from './screens/X01Screen';
+import { useAppUpdate } from './update';
 
 type View =
   | { name: 'home'; tab?: Tab }
@@ -49,6 +50,8 @@ export function App() {
     }
   }, []);
   const [pending, setPending] = useState<{ match: Match; bull: boolean } | null>(null);
+  // A new version loads on Home, Statistiek, Profiel or a result: never during setup, bullen or a game.
+  useAppUpdate((view.name === 'home' || view.name === 'result') && !pending);
 
   useEffect(() => {
     storage.savePrefs(prefs);

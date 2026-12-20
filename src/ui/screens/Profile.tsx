@@ -1,3 +1,4 @@
+import { BUILD } from '../update';
 import { useEffect, useRef, useState } from 'react';
 import { isPossibleScore } from '../../game/checkout';
 import { makeBackup, mergeHistory, parseBackup, saveFile, stamp, toCsv } from '../../store/backup';
@@ -274,7 +275,7 @@ export function Profile(props: {
           </button>
         </section>
 
-        <p className="footnote">OCHE · Jij gooit. Wij tellen.</p>
+        <p className="footnote">OCHE · Jij gooit. Wij tellen. · Versie {BUILD}</p>
       </div>
 
       {restore && (
