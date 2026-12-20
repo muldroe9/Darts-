@@ -1480,6 +1480,11 @@ button:disabled {
   gap: 8px;
 }
 
+/* Without the miss button the three darts take the whole width. */
+.visit--slots {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .visit .slot {
   height: 48px;
   font-size: 18px;

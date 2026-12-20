@@ -137,9 +137,9 @@ function Track(props: { cells: Cell[]; cols: number; label: string }) {
 }
 
 /** Three slots for the darts of the visit, and a button that fills the rest with misses. */
-function Visit(props: { darts: GameDart[]; label: (d: GameDart, k: number) => string; onRest: () => void; disabled: boolean }) {
+function Visit(props: { darts: GameDart[]; label: (d: GameDart, k: number) => string; onRest?: () => void; disabled: boolean }) {
   return (
-    <div className="visit">
+    <div className={`visit${props.onRest ? '' : ' visit--slots'}`}>
       {[0, 1, 2].map((i) => {
         const d = props.darts[i];
         return (
@@ -151,15 +151,17 @@ function Visit(props: { darts: GameDart[]; label: (d: GameDart, k: number) => st
           </span>
         );
       })}
-      <button
-        type="button"
-        className="btn btn--staal press"
-        style={{ height: 48, borderRadius: 16, padding: '0 6px', whiteSpace: 'nowrap' }}
-        disabled={props.disabled}
-        onClick={props.onRest}
-      >
-        {props.darts.length ? 'Rest mis' : 'Alles mis'}
-      </button>
+      {props.onRest && (
+        <button
+          type="button"
+          className="btn btn--staal press"
+          style={{ height: 48, borderRadius: 16, padding: '0 6px', whiteSpace: 'nowrap' }}
+          disabled={props.disabled}
+          onClick={props.onRest}
+        >
+          {props.darts.length ? 'Rest mis' : 'Alles mis'}
+        </button>
+      )}
     </div>
   );
 }
@@ -312,12 +314,7 @@ export function ClockScreen(props: { match: ClockMatch; onChange: (m: ClockMatch
         />
       }
     >
-      <Visit
-        darts={s.dartsThisTurn}
-        label={(_, k) => turnLabels[k]}
-        disabled={over}
-        onRest={() => d.push(misses(3 - s.dartsThisTurn.length))}
-      />
+      <Visit darts={s.dartsThisTurn} label={(_, k) => turnLabels[k]} disabled={over} />
       <Keys keys={keys} idle={over} />
     </Frame>
   );
