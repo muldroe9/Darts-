@@ -277,7 +277,9 @@ export function Setup(props: {
                   : clock.hit === 'double'
                     ? 'Gooi de dubbels op volgorde, van D1 tot D20.'
                     : 'Gooi de triples op volgorde, van T1 tot T20. Zwaar, maar goed voor je scoren.'}{' '}
-                Wie het eerst rond is, wint.
+                {entries.length > 1
+                  ? 'Is iemand rond, dan maakt de rest de ronde af. De minste pijlen wint.'
+                  : 'Rond in zo min mogelijk pijlen.'}
               </p>
             </div>
             {clock.hit === 'single' && (
@@ -297,13 +299,13 @@ export function Setup(props: {
             )}
             {clock.hit !== 'triple' && (
               <div className="field">
-                <span className="label">Afsluiten</span>
+                <span className="label">Bull</span>
                 <Segmented
-                  label="Afsluiten"
+                  label="Bull"
                   value={clock.bull ? 'bull' : '20'}
                   options={[
-                    { value: '20', label: 'Na de 20' },
-                    { value: 'bull', label: 'Op de bull' },
+                    { value: '20', label: 'Zonder bull' },
+                    { value: 'bull', label: 'Met bull' },
                   ]}
                   onChange={(v) => setClock({ ...clock, bull: v === 'bull' })}
                 />
