@@ -1,7 +1,8 @@
 import { marksPerRound } from '../game/cricket';
 import { x01Stats, type X01Stats } from '../game/stats';
+import { scoringAverage } from '../game/training';
 import { isBot, replay, winnerOf } from './match';
-import { isGameMode, type CricketMatch, type GameMode, type Match, type X01Match } from './storage';
+import { GAME_MODES, isGameMode, type CricketMatch, type GameMode, type Match, type X01Match } from './storage';
 
 /** Which player in a match is the owner: their name if it appears, else the only person playing. */
 export function myIndex(m: Match, name: string): number | null {
@@ -253,14 +254,16 @@ export interface GameTotals {
   average: number | null;
   hits: number;
   darts: number;
+  /** Scoren: the best visit. */
+  top: number;
 }
 
-/** The owner's numbers per practice and party game. */
+/** The owner's numbers per training and party game. */
 export function gameTotals(history: Match[], name: string): GameTotals[] {
   const by = new Map<GameMode, GameTotals>();
   const get = (mode: GameMode) => {
     let t = by.get(mode);
-    if (!t) by.set(mode, (t = { mode, played: 0, versus: 0, wins: 0, best: null, average: null, hits: 0, darts: 0 }));
+    if (!t) by.set(mode, (t = { mode, played: 0, versus: 0, wins: 0, best: null, average: null, hits: 0, darts: 0, top: 0 }));
     return t;
   };
   const sums = new Map<GameMode, { total: number; n: number }>();
@@ -298,6 +301,27 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         add('bobs27', s.score[me]);
         break;
       }
+      case 'checkout': {
+        // Hits are finishes, darts are attempts; the best is the highest finish.
+        const s = replay(m);
+        t.hits += s.outs[me];
+        t.darts += s.attempts[me];
+        if (s.best[me]) t.best = Math.max(t.best ?? 0, s.best[me]);
+        add('checkout', s.best[me]);
+        break;
+      }
+      case 'scoring': {
+        // The best and average are averages per visit; hits count the visits of 100 or more.
+        const s = replay(m);
+        if (!s.thrown[me]) break;
+        const avg = scoringAverage(s, me);
+        t.hits += s.s100[me] + s.s140[me] + s.s180[me];
+        t.darts += s.thrown[me];
+        t.top = Math.max(t.top, s.top[me]);
+        t.best = Math.max(t.best ?? 0, avg);
+        add('scoring', avg);
+        break;
+      }
       case 'shanghai': {
         const s = replay(m);
         t.hits += s.hits[me];
@@ -315,7 +339,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
     }
   }
   for (const [mode, x] of sums) get(mode).average = x.n ? x.total / x.n : null;
-  const order: GameMode[] = ['clock', 'bobs27', 'shanghai', 'killer'];
+  const order: GameMode[] = GAME_MODES;
   return order.filter((m) => by.has(m)).map((m) => by.get(m)!);
 }
 

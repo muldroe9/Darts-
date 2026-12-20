@@ -1,12 +1,15 @@
 import type { CricketConfig, CricketEvent } from '../game/cricket';
 import type { Bobs27Config, ClockConfig, GameEvent, KillerConfig, ShanghaiConfig } from '../game/party';
+import type { CheckoutConfig, ScoringConfig } from '../game/training';
 import type { X01Config, X01Turn } from '../game/x01';
 
-export type Mode = 'x01' | 'cricket' | 'clock' | 'bobs27' | 'shanghai' | 'killer';
+export type Mode = 'x01' | 'cricket' | 'clock' | 'bobs27' | 'checkout' | 'scoring' | 'shanghai' | 'killer';
 
 /** Games played without bots and without legs: one game is the whole match. */
 export type GameMode = Exclude<Mode, 'x01' | 'cricket'>;
-export const GAME_MODES: GameMode[] = ['clock', 'bobs27', 'shanghai', 'killer'];
+export const GAME_MODES: GameMode[] = ['clock', 'bobs27', 'checkout', 'scoring', 'shanghai', 'killer'];
+/** Training games; the rest of the game modes are party games. */
+export const TRAINING_MODES: GameMode[] = ['clock', 'bobs27', 'checkout', 'scoring'];
 export const isGameMode = (m: Mode): m is GameMode => (GAME_MODES as Mode[]).includes(m);
 
 interface MatchBase {
@@ -43,6 +46,20 @@ export interface Bobs27Match extends MatchBase {
   visits: number[];
 }
 
+export interface CheckoutMatch extends MatchBase {
+  mode: 'checkout';
+  config: CheckoutConfig;
+  /** Per attempt the visit of the finish (1 to 3), or 0 for not out. */
+  visits: number[];
+}
+
+export interface ScoringMatch extends MatchBase {
+  mode: 'scoring';
+  config: ScoringConfig;
+  /** The score of each visit. */
+  visits: number[];
+}
+
 export interface ShanghaiMatch extends MatchBase {
   mode: 'shanghai';
   config: ShanghaiConfig;
@@ -55,7 +72,15 @@ export interface KillerMatch extends MatchBase {
   events: GameEvent[];
 }
 
-export type Match = X01Match | CricketMatch | ClockMatch | Bobs27Match | ShanghaiMatch | KillerMatch;
+export type Match =
+  | X01Match
+  | CricketMatch
+  | ClockMatch
+  | Bobs27Match
+  | CheckoutMatch
+  | ScoringMatch
+  | ShanghaiMatch
+  | KillerMatch;
 
 /** What each mode is set up with. Killer's numbers are dealt when the match starts. */
 export interface Configs {
@@ -63,6 +88,8 @@ export interface Configs {
   cricket: CricketConfig;
   clock: ClockConfig;
   bobs27: Bobs27Config;
+  checkout: CheckoutConfig;
+  scoring: ScoringConfig;
   shanghai: ShanghaiConfig;
   killer: Omit<KillerConfig, 'numbers'>;
 }
@@ -77,6 +104,8 @@ export interface Prefs {
   cricket: CricketConfig;
   clock: ClockConfig;
   bobs27: Bobs27Config;
+  checkout: CheckoutConfig;
+  scoring: ScoringConfig;
   shanghai: ShanghaiConfig;
   killer: Omit<KillerConfig, 'numbers'>;
   settings: Settings;
@@ -112,6 +141,8 @@ export const DEFAULT_PREFS: Prefs = {
   cricket: { variant: 'standard', legsToWin: 3 },
   clock: { hit: 'single', jumps: false, bull: true },
   bobs27: { bull: true },
+  checkout: { start: 121, attempts: 10 },
+  scoring: { visits: 10 },
   shanghai: { rounds: 7 },
   killer: { lives: 3 },
   settings: DEFAULT_SETTINGS,
@@ -170,6 +201,11 @@ export function normalizePrefs(p: Partial<Prefs>): Prefs {
     cricket: { ...DEFAULT_PREFS.cricket, ...p.cricket },
     clock: { ...DEFAULT_PREFS.clock, ...p.clock },
     bobs27: { ...DEFAULT_PREFS.bobs27, ...p.bobs27 },
+    checkout: {
+      start: ([61, 81, 121] as const).find((x) => x === p.checkout?.start) ?? 121,
+      attempts: p.checkout?.attempts === 20 ? 20 : 10,
+    },
+    scoring: { visits: p.scoring?.visits === 20 ? 20 : 10 },
     shanghai: { ...DEFAULT_PREFS.shanghai, ...p.shanghai },
     killer: { lives: p.killer?.lives === 5 ? 5 : 3 },
     settings: loadSettings(p.settings),

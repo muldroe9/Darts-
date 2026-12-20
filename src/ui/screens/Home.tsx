@@ -219,10 +219,10 @@ export function Home(props: {
           </button>
         </section>
 
-        <section className="section" aria-labelledby="party-title">
+        <section className="section" aria-labelledby="training-title">
           <div className="section__head">
-            <h2 className="section__title x" id="party-title">
-              Trainen en feest
+            <h2 className="section__title x" id="training-title">
+              Training
             </h2>
           </div>
           <div className="ptiles">
@@ -236,6 +236,26 @@ export function Home(props: {
               <span className="ptile__title x">Bob's 27</span>
               <span className="ptile__sub">Dubbels trainen</span>
             </button>
+            <button type="button" className="ptile press" onClick={() => props.onSetup('checkout')}>
+              <ScoreArt text="121" className="ptile__art ptile__art--text" />
+              <span className="ptile__title x">121</span>
+              <span className="ptile__sub">Finishes in negen pijlen</span>
+            </button>
+            <button type="button" className="ptile press" onClick={() => props.onSetup('scoring')}>
+              <ScoreArt text="T20" className="ptile__art ptile__art--text" />
+              <span className="ptile__title x">Scoren</span>
+              <span className="ptile__sub">Je gemiddelde op de T20</span>
+            </button>
+          </div>
+        </section>
+
+        <section className="section" aria-labelledby="party-title">
+          <div className="section__head">
+            <h2 className="section__title x" id="party-title">
+              Party
+            </h2>
+          </div>
+          <div className="ptiles">
             <button type="button" className="ptile press" onClick={() => props.onSetup('shanghai')}>
               <TriArt className="ptile__art" />
               <span className="ptile__title x">Shanghai</span>

@@ -18,7 +18,7 @@ export function makeBackup(prefs: Prefs, history: Match[], current: Match | null
   return { app: 'oche', version: 1, exportedAt: Date.now(), prefs, history, current };
 }
 
-const MODES: Mode[] = ['x01', 'cricket', 'clock', 'bobs27', 'shanghai', 'killer'];
+const MODES: Mode[] = ['x01', 'cricket', 'clock', 'bobs27', 'checkout', 'scoring', 'shanghai', 'killer'];
 
 /** Only a match with the fields every screen relies on gets in; anything else in the file is left out. */
 export function isMatch(x: unknown): x is Match {
@@ -28,7 +28,8 @@ export function isMatch(x: unknown): x is Match {
   if (!MODES.includes(m.mode as Mode)) return false;
   if (!Array.isArray(m.players) || !m.players.length || !m.players.every((p) => typeof p === 'string')) return false;
   if (!m.config || typeof m.config !== 'object') return false;
-  const list = m.mode === 'x01' ? m.turns : m.mode === 'bobs27' ? m.visits : m.events;
+  const list =
+    m.mode === 'x01' ? m.turns : m.mode === 'bobs27' || m.mode === 'checkout' || m.mode === 'scoring' ? m.visits : m.events;
   if (!Array.isArray(list)) return false;
   try {
     winnerOf(m as unknown as Match);
@@ -163,6 +164,10 @@ export function toCsv(history: Match[], ownerName: string): string {
         r.Pijlen = String(replay(m).darts[i]);
       } else if (m.mode === 'bobs27') {
         r.Pijlen = String(replay(m).thrown[i]);
+      } else if (m.mode === 'checkout') {
+        r.Pijlen = String(replay(m).visits[i] * 3);
+      } else if (m.mode === 'scoring') {
+        r.Pijlen = String(replay(m).thrown[i] * 3);
       }
       rows.push(COLUMNS.map((c) => r[c]));
     });

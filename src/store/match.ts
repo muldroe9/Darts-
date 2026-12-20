@@ -12,17 +12,21 @@ import {
   type KillerConfig,
   type ShanghaiConfig,
 } from '../game/party';
+import { replayCheckout, replayScoring, scoringAverage, type CheckoutConfig, type ScoringConfig } from '../game/training';
+import { fmt2 } from '../game/stats';
 import { OUT_LABEL, replayX01, type X01Config } from '../game/x01';
 import {
   isGameMode,
   newId,
   type AnyConfig,
   type Bobs27Match,
+  type CheckoutMatch,
   type ClockMatch,
   type CricketMatch,
   type KillerMatch,
   type Match,
   type Mode,
+  type ScoringMatch,
   type ShanghaiMatch,
   type X01Match,
 } from './storage';
@@ -32,6 +36,8 @@ export const MODE_NAME: Record<Mode, string> = {
   cricket: 'Cricket',
   clock: 'Rond de klok',
   bobs27: "Bob's 27",
+  checkout: '121',
+  scoring: 'Scoren',
   shanghai: 'Shanghai',
   killer: 'Killer',
 };
@@ -54,6 +60,10 @@ export function createMatch(mode: Mode, players: string[], config: AnyConfig, bo
       return { ...base, mode, config: config as ClockConfig, events: [] };
     case 'bobs27':
       return { ...base, mode, config: config as Bobs27Config, visits: [] };
+    case 'checkout':
+      return { ...base, mode, config: config as CheckoutConfig, visits: [] };
+    case 'scoring':
+      return { ...base, mode, config: config as ScoringConfig, visits: [] };
     case 'shanghai':
       return { ...base, mode, config: config as ShanghaiConfig, events: [] };
     case 'killer':
@@ -77,6 +87,8 @@ export function replay(m: X01Match): ReturnType<typeof replayX01>;
 export function replay(m: CricketMatch): ReturnType<typeof replayCricket>;
 export function replay(m: ClockMatch): ReturnType<typeof replayClock>;
 export function replay(m: Bobs27Match): ReturnType<typeof replayBobs27>;
+export function replay(m: CheckoutMatch): ReturnType<typeof replayCheckout>;
+export function replay(m: ScoringMatch): ReturnType<typeof replayScoring>;
 export function replay(m: ShanghaiMatch): ReturnType<typeof replayShanghai>;
 export function replay(m: KillerMatch): ReturnType<typeof replayKiller>;
 export function replay(m: Match) {
@@ -97,6 +109,10 @@ function replayOnce(m: Match) {
       return replayClock(m.config, n, m.events);
     case 'bobs27':
       return replayBobs27(m.config, n, m.visits);
+    case 'checkout':
+      return replayCheckout(m.config, n, m.visits);
+    case 'scoring':
+      return replayScoring(m.config, n, m.visits);
     case 'shanghai':
       return replayShanghai(m.config, n, m.events);
     case 'killer':
@@ -113,6 +129,10 @@ export function winnerOf(m: Match): number | null {
     case 'clock':
       return replay(m).winner;
     case 'bobs27':
+      return replay(m).winner;
+    case 'checkout':
+      return replay(m).winner;
+    case 'scoring':
       return replay(m).winner;
     case 'shanghai':
       return replay(m).winner;
@@ -137,6 +157,10 @@ export function matchScore(m: Match): number[] {
       return replay(m).target;
     case 'bobs27':
       return replay(m).score;
+    case 'checkout':
+      return replay(m).outs;
+    case 'scoring':
+      return replay(m).total;
     case 'shanghai':
       return replay(m).points;
     case 'killer':
@@ -157,6 +181,12 @@ export function headline(m: Match): string {
     }
     case 'bobs27':
       return String(score[w]);
+    case 'checkout': {
+      const best = replay(m as CheckoutMatch).best[w];
+      return best ? `${best} uit` : '0 uit';
+    }
+    case 'scoring':
+      return `${fmt2(scoringAverage(replay(m as ScoringMatch), w))} gem.`;
     case 'shanghai':
       return replay(m as ShanghaiMatch).shanghai === w ? 'Shanghai' : `${score[w]} punten`;
     case 'killer':
@@ -204,6 +234,10 @@ export function modeLine(m: Match): string {
     }
     case 'bobs27':
       return bobsRounds(m.config) === 21 ? 'D1 tot de bull' : 'D1 tot D20';
+    case 'checkout':
+      return `vanaf ${m.config.start} · ${m.config.attempts} pogingen`;
+    case 'scoring':
+      return `${m.config.visits} beurten`;
     case 'shanghai':
       return `${m.config.rounds} rondes`;
     case 'killer':
@@ -219,7 +253,7 @@ export function rematch(m: Match): Match {
 
 export function hasProgress(m: Match): boolean {
   if (m.mode === 'x01') return m.turns.length > 0;
-  if (m.mode === 'bobs27') return m.visits.length > 0;
+  if (m.mode === 'bobs27' || m.mode === 'checkout' || m.mode === 'scoring') return m.visits.length > 0;
   return m.events.length > 0;
 }
 

@@ -3,6 +3,7 @@ import { fmt2 } from '../../game/stats';
 import { BOT_LEVELS, MAX_LEVEL, MIN_LEVEL, botName, persona, tier } from '../../game/bot';
 import type { CricketConfig } from '../../game/cricket';
 import type { Bobs27Config, ClockConfig, KillerConfig, ShanghaiConfig } from '../../game/party';
+import type { CheckoutConfig, ScoringConfig } from '../../game/training';
 import type { X01Config } from '../../game/x01';
 import { MODE_NAME } from '../../store/match';
 import { botRecords } from '../../store/me';
@@ -65,6 +66,8 @@ export function Setup(props: {
   const [useSets, setUseSets] = useState(props.prefs.x01.setsToWin > 1);
   const [clock, setClock] = useState<ClockConfig>(props.prefs.clock);
   const [bobs, setBobs] = useState<Bobs27Config>(props.prefs.bobs27);
+  const [checkout, setCheckout] = useState<CheckoutConfig>(props.prefs.checkout);
+  const [scoring, setScoring] = useState<ScoringConfig>(props.prefs.scoring);
   const [shanghai, setShanghai] = useState<ShanghaiConfig>(props.prefs.shanghai);
   const [killer, setKiller] = useState<Configs['killer']>(props.prefs.killer);
   const [bull, setBull] = useState(props.prefs.bullOff);
@@ -94,6 +97,8 @@ export function Setup(props: {
       cricket,
       clock,
       bobs27: bobs,
+      checkout,
+      scoring,
       shanghai,
       killer,
     };
@@ -312,6 +317,56 @@ export function Setup(props: {
               </div>
             )}
           </>
+        )}
+        {mode === 'checkout' && (
+          <>
+            <div className="field">
+              <span className="label">Begin op</span>
+              <Segmented
+                label="Begin op"
+                value={String(checkout.start)}
+                options={[
+                  { value: '61', label: '61' },
+                  { value: '81', label: '81' },
+                  { value: '121', label: '121' },
+                ]}
+                onChange={(v) => setCheckout({ ...checkout, start: Number(v) as CheckoutConfig['start'] })}
+              />
+              <p className="hint">
+                Negen pijlen om de finish uit te gooien. Gelukt, dan één hoger; niet gelukt, dan één lager, maar nooit onder je
+                begin. Hoe hoog kom je?
+              </p>
+            </div>
+            <div className="field">
+              <span className="label">Pogingen</span>
+              <Segmented
+                label="Pogingen"
+                value={String(checkout.attempts)}
+                options={[
+                  { value: '10', label: '10' },
+                  { value: '20', label: '20' },
+                ]}
+                onChange={(v) => setCheckout({ ...checkout, attempts: v === '20' ? 20 : 10 })}
+              />
+            </div>
+          </>
+        )}
+        {mode === 'scoring' && (
+          <div className="field">
+            <span className="label">Beurten</span>
+            <Segmented
+              label="Beurten"
+              value={String(scoring.visits)}
+              options={[
+                { value: '10', label: '10' },
+                { value: '20', label: '20' },
+              ]}
+              onChange={(v) => setScoring({ visits: v === '20' ? 20 : 10 })}
+            />
+            <p className="hint">
+              Gooi op de T20 en tel elke beurt van drie pijlen. Je ziet je gemiddelde en je 100+, 140+ en 180's.
+            </p>
+          </div>
         )}
         {mode === 'bobs27' && (
           <div className="field">

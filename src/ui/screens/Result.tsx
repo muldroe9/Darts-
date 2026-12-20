@@ -1,5 +1,6 @@
 import { marksPerRound } from '../../game/cricket';
 import { fmt2, fmtPct, x01Stats } from '../../game/stats';
+import { scoringAverage } from '../../game/training';
 import { headline, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
 import { ownerIndex } from '../../store/me';
 import type { Match } from '../../store/storage';
@@ -70,6 +71,27 @@ export function Result(props: {
       { label: 'Dubbels raak', values: s.hits.map((h, i) => `${h}/${s.thrown[i]}`) },
       { label: 'Raak', values: s.hits.map((h, i) => fmtPct(h, s.thrown[i])) },
       { label: 'Uitgespeeld', values: s.out.map((o) => (o ? 'nee, eruit' : 'ja')) },
+    ];
+    legs = [];
+  } else if (m.mode === 'checkout') {
+    const s = replay(m);
+    rows = [
+      { label: 'Uitgegooid', values: s.outs.map((o, i) => `${o}/${s.attempts[i]}`) },
+      { label: 'Hoogste finish', values: s.best.map((b) => (b ? String(b) : '–')) },
+      { label: 'Eindigde op', values: s.target.map(String) },
+      { label: 'Pijlen', values: s.visits.map((v) => String(v * 3)) },
+    ];
+    legs = [];
+  } else if (m.mode === 'scoring') {
+    const s = replay(m);
+    rows = [
+      { label: 'Gemiddelde', values: m.players.map((_, i) => fmt2(scoringAverage(s, i))) },
+      { label: 'Totaal', values: s.total.map(String) },
+      { label: 'Hoogste beurt', values: s.top.map(String) },
+      { label: '180', values: s.s180.map(String) },
+      { label: '140+', values: s.s140.map(String) },
+      { label: '100+', values: s.s100.map(String) },
+      { label: '60+', values: s.s60.map(String) },
     ];
     legs = [];
   } else if (m.mode === 'shanghai') {

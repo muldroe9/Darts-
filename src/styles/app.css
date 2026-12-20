@@ -2949,6 +2949,10 @@ button.visits__cell:active {
   color: var(--volt);
 }
 
+.track__cell--seen {
+  color: var(--wit);
+}
+
 .track__cell--blank {
   color: var(--grijs);
   text-decoration: line-through;

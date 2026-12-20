@@ -11,9 +11,19 @@ import {
   type GameDart,
   type GameEvent,
 } from '../../game/party';
-import { fmtPct } from '../../game/stats';
+import { checkoutRoute, isPossibleScore } from '../../game/checkout';
+import { fmt2, fmtPct } from '../../game/stats';
+import { replayCheckout, replayScoring, scoringAverage } from '../../game/training';
 import { MODE_NAME } from '../../store/match';
-import type { Bobs27Match, ClockMatch, KillerMatch, ShanghaiMatch } from '../../store/storage';
+import type {
+  Bobs27Match,
+  CheckoutMatch,
+  ClockMatch,
+  KillerMatch,
+  ScoringMatch,
+  Settings,
+  ShanghaiMatch,
+} from '../../store/storage';
 import { Close, Undo } from '../components/Icons';
 import { Count, Moment, type MomentData } from '../components/Live';
 import { buzz, useWakeLock } from '../device';
@@ -120,7 +130,8 @@ function Frame(props: {
   );
 }
 
-type Cell = { label: string; state: 'done' | 'now' | 'blank' | 'todo'; note?: string };
+/** done: hit (volt); seen: entered, nothing special; blank: missed (struck through). */
+type Cell = { label: string; state: 'done' | 'seen' | 'now' | 'blank' | 'todo'; note?: string };
 
 /** The numbers of the game in a strip: done, the one to throw at, still to come. */
 function Track(props: { cells: Cell[]; cols: number; label: string }) {
@@ -611,6 +622,293 @@ export function KillerScreen(props: { match: KillerMatch; onChange: (m: KillerMa
         onRest={() => d.push(misses(3 - s.dartsThisTurn.length))}
       />
       <Keys keys={keys} idle={over} cols={Math.min(4, keys.length)} />
+    </Frame>
+  );
+}
+
+/* ---------- Visit games: 121 and Scoren ---------- */
+
+/** Entries per visit or attempt, with undo and the closing moment. */
+function useVisits<M extends CheckoutMatch | ScoringMatch>(match: M, onChange: (m: M) => void) {
+  const [moment, setMoment] = useState<MomentData | null>(null);
+  const clearMoment = useCallback(() => setMoment(null), []);
+  const push = (v: number, end?: (next: number[]) => MomentData | null) => {
+    const visits = [...match.visits, v];
+    const m = end?.(visits) ?? null;
+    if (m) {
+      setMoment(m);
+      buzz([20, 40, 60]);
+    } else buzz();
+    onChange({ ...match, visits });
+  };
+  const undo = () => {
+    if (!match.visits.length) return;
+    setMoment(null);
+    buzz();
+    onChange({ ...match, visits: match.visits.slice(0, -1) });
+  };
+  return { moment, clearMoment, push, undo, canUndo: match.visits.length > 0 };
+}
+
+/** Which entries belong to one player, in order: players take turns, one entry each per round. */
+const entriesOf = (visits: number[], n: number, p: number) => visits.filter((_, k) => k % n === p);
+
+export function CheckoutScreen(props: { match: CheckoutMatch; onChange: (m: CheckoutMatch) => void; onLeave: () => void }) {
+  const { match } = props;
+  const { config, players } = match;
+  const n = players.length;
+  const s = replayCheckout(config, n, match.visits);
+  const p = s.current;
+  const v = useVisits(match, props.onChange);
+  const shown = s.over ? (s.winner ?? 0) : p;
+  const route = checkoutRoute(s.target[p], 'double', 3);
+
+  const enter = (visit: number) => {
+    if (s.over) return;
+    v.push(visit, (next) => {
+      const r = replayCheckout(config, n, next);
+      if (!r.over || r.winner === null) return null;
+      const w = r.winner;
+      return {
+        id: ++momentId,
+        kind: 'gameshot',
+        big: `${r.outs[w]}/${r.attempts[w]}`,
+        sub: n === 1 ? `uitgegooid · hoogste finish ${r.best[0] || '–'}` : `${players[w]} wint`,
+      };
+    });
+  };
+
+  // The finish of every attempt of the player shown, and whether it went out.
+  const tries = entriesOf(match.visits, n, shown);
+  const targets: number[] = [];
+  {
+    let t: number = config.start;
+    for (const e of tries) {
+      targets.push(t);
+      t = e ? Math.min(170, t + 1) : Math.max(config.start, t - 1);
+    }
+  }
+
+  return (
+    <Frame
+      title={`${MODE_NAME.checkout} · ${s.over ? 'klaar' : `${s.round + 1}/${config.attempts}`}`}
+      cards={players.map((name, i) => ({
+        name,
+        value: s.target[i],
+        sub: `${s.outs[i]}/${s.attempts[i]} uit · hoogste ${s.best[i] || '–'}`,
+        note: `${s.outs[i]}/${s.attempts[i]} uit`,
+        on: i === p && !s.over,
+        won: s.over && s.winner === i && n > 1,
+      }))}
+      canUndo={v.canUndo}
+      onUndo={v.undo}
+      onLeave={props.onLeave}
+      over={s.over}
+      tone={s.over ? 'volt' : 'plain'}
+      message={
+        s.over ? (
+          n === 1 ? (
+            `${s.outs[0]} van ${config.attempts} uit, hoogste finish ${s.best[0] || '–'}.`
+          ) : (
+            `${players[s.winner!]} wint met ${s.outs[s.winner!]} keer uit.`
+          )
+        ) : (
+          <>
+            {players[p]} gooit <strong className="target x">{s.target[p]}</strong> uit
+            <span className="msg__hint"> · negen pijlen{route ? ` · ${route.map((d) => d.label).join(' ')}` : ''}</span>
+          </>
+        )
+      }
+      moment={v.moment}
+      onMomentDone={v.clearMoment}
+      track={
+        <Track
+          label={`Pogingen van ${players[shown]}`}
+          cols={5}
+          cells={Array.from({ length: config.attempts }, (_, k) => {
+            const e = tries[k];
+            if (e !== undefined) return { label: String(targets[k]), state: e ? 'done' : 'blank' };
+            return k === tries.length && !s.over
+              ? { label: String(s.target[shown]), state: 'now' }
+              : { label: String(k + 1), state: 'todo' };
+          })}
+        />
+      }
+    >
+      <Keys
+        idle={s.over}
+        keys={[
+          { label: 'Mis', sub: 'niet uit', aria: 'Niet uitgegooid', onClick: () => enter(0), tone: 'plain' },
+          { label: '3', sub: 'pijlen', aria: 'Uit in de eerste beurt', onClick: () => enter(1), tone: 'volt' },
+          { label: '6', sub: 'pijlen', aria: 'Uit in de tweede beurt', onClick: () => enter(2), tone: 'volt' },
+          { label: '9', sub: 'pijlen', aria: 'Uit in de derde beurt', onClick: () => enter(3), tone: 'volt' },
+        ]}
+      />
+    </Frame>
+  );
+}
+
+const scoreLayout = (q: number[]) =>
+  ['1', '2', '3', q[0], '4', '5', '6', q[1], '7', '8', '9', q[2], '⌫', '0', 'OK', q[3]].map(String);
+
+export function ScoringScreen(props: {
+  match: ScoringMatch;
+  settings: Settings;
+  onChange: (m: ScoringMatch) => void;
+  onLeave: () => void;
+}) {
+  const { match } = props;
+  const { config, players } = match;
+  const n = players.length;
+  const s = replayScoring(config, n, match.visits);
+  const p = s.current;
+  const v = useVisits(match, props.onChange);
+  const [input, setInput] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+  const [shake, setShake] = useState(0);
+  const quick = new Set(props.settings.quick.map(String));
+  const shown = s.over ? (s.winner ?? 0) : p;
+
+  const submit = (score: number) => {
+    if (s.over) return;
+    if (!isPossibleScore(score)) {
+      setShake((k) => k + 1);
+      setNote(`${score} kan niet met drie pijlen.`);
+      setInput('');
+      return;
+    }
+    setNote(null);
+    setInput('');
+    v.push(score, (next) => {
+      const r = replayScoring(config, n, next);
+      if (!r.over || r.winner === null) return score === 180 ? { id: ++momentId, kind: '180', big: '180' } : null;
+      const w = r.winner;
+      return {
+        id: ++momentId,
+        kind: 'gameshot',
+        big: fmt2(scoringAverage(r, w)),
+        sub: n === 1 ? `gemiddeld over ${config.visits} beurten` : `${players[w]} wint`,
+      };
+    });
+  };
+
+  const press = (k: string) => {
+    if (s.over) return;
+    if (k === '⌫') return setInput((x) => x.slice(0, -1));
+    if (k === 'OK') return submit(input === '' ? 0 : parseInt(input, 10));
+    if (quick.has(k) && input === '') return submit(parseInt(k, 10));
+    if (quick.has(k)) return;
+    const next = input === '0' ? k : input + k;
+    if (next.length > 3 || parseInt(next, 10) > 180) {
+      setShake((x) => x + 1);
+      setNote(`${next} kan niet: meer dan 180.`);
+      return;
+    }
+    setNote(null);
+    setInput(next);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^[0-9]$/.test(e.key)) press(e.key);
+      else if (e.key === 'Enter') press('OK');
+      else if (e.key === 'Backspace') press('⌫');
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const mine = entriesOf(match.visits, n, shown);
+
+  return (
+    <Frame
+      title={`${MODE_NAME.scoring} · ${s.over ? 'klaar' : `${s.round + 1}/${config.visits}`}`}
+      cards={players.map((name, i) => ({
+        name,
+        value: s.total[i],
+        sub: `gem. ${fmt2(scoringAverage(s, i))} · hoogste ${s.top[i]}`,
+        note: `gem. ${fmt2(scoringAverage(s, i))}`,
+        on: i === p && !s.over,
+        won: s.over && s.winner === i && n > 1,
+      }))}
+      canUndo={v.canUndo}
+      onUndo={() => {
+        setInput('');
+        setNote(null);
+        v.undo();
+      }}
+      onLeave={props.onLeave}
+      over={s.over}
+      tone={s.over ? 'volt' : 'plain'}
+      message={
+        s.over ? (
+          n === 1 ? (
+            `Gemiddeld ${fmt2(scoringAverage(s, 0))}, hoogste beurt ${s.top[0]}.`
+          ) : (
+            `${players[s.winner!]} wint met ${s.total[s.winner!]}.`
+          )
+        ) : note ? (
+          note
+        ) : (
+          <>
+            {players[p]} gooit op <strong className="target x">T20</strong>
+            <span className="msg__hint">
+              {' '}
+              · beurt {s.round + 1} van {config.visits}
+            </span>
+          </>
+        )
+      }
+      moment={v.moment}
+      onMomentDone={v.clearMoment}
+      track={
+        <Track
+          label={`Beurten van ${players[shown]}`}
+          cols={5}
+          cells={Array.from({ length: config.visits }, (_, k) => {
+            const x = mine[k];
+            if (x !== undefined) return { label: String(x), state: x >= 100 ? 'done' : 'seen' };
+            return { label: String(k + 1), state: k === mine.length && !s.over ? 'now' : 'todo' };
+          })}
+        />
+      }
+    >
+      <div className={`entry${shake ? ' shake' : ''}`} key={shake}>
+        <span className="entry__label">{s.over ? 'Klaar' : `${players[p]} gooit`}</span>
+        <span className={`entry__value x num${input === '' ? ' entry__value--empty' : ''}`} aria-live="polite">
+          {input || 0}
+        </span>
+      </div>
+      <div className={`keys${s.over ? ' keys--idle' : ''}`} {...(s.over ? { inert: '' } : {})}>
+        {scoreLayout(props.settings.quick).map((k, ki) => {
+          const isQuick = quick.has(k) && ki % 4 === 3;
+          const cls = k === 'OK' ? 'key--ok' : k === '⌫' ? 'key--plain' : isQuick ? 'key--quick' : '';
+          return (
+            <button
+              key={`${k}-${ki}`}
+              type="button"
+              className={`key press ${cls}${isQuick && input !== '' ? ' key--muted' : ''}`}
+              aria-label={
+                k === 'OK'
+                  ? input
+                    ? `${input} invoeren`
+                    : 'Geen score invoeren'
+                  : k === '⌫'
+                    ? 'Wissen'
+                    : isQuick
+                      ? `${k} invoeren`
+                      : k
+              }
+              onClick={() => press(k)}
+            >
+              {k}
+            </button>
+          );
+        })}
+      </div>
     </Frame>
   );
 }

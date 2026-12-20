@@ -11,7 +11,7 @@ import { Sheet } from './components/Controls';
 import { TabBar, type Tab } from './components/TabBar';
 import { BullScreen } from './screens/BullScreen';
 import { CricketScreen } from './screens/CricketScreen';
-import { BobsScreen, ClockScreen, KillerScreen, ShanghaiScreen } from './screens/Games';
+import { BobsScreen, CheckoutScreen, ClockScreen, KillerScreen, ScoringScreen, ShanghaiScreen } from './screens/Games';
 import { Home } from './screens/Home';
 import { Profile } from './screens/Profile';
 import { Result } from './screens/Result';
@@ -181,6 +181,12 @@ export function App() {
         break;
       case 'bobs27':
         screen = <BobsScreen match={m} {...common} />;
+        break;
+      case 'checkout':
+        screen = <CheckoutScreen match={m} {...common} />;
+        break;
+      case 'scoring':
+        screen = <ScoringScreen match={m} settings={prefs.settings} {...common} />;
         break;
       case 'shanghai':
         screen = <ShanghaiScreen match={m} {...common} />;
