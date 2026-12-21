@@ -421,7 +421,7 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
       </section>
 
       <section className="msg" aria-live="polite">
-        {msg || over ? (
+        {(msg && !(msg.undo && plan)) || over ? (
           <div className="msg__row">
             <span className={`msg__text x msg__text--${msg?.tone ?? 'volt'}`}>
               {msg?.text ?? `${players[state.winner!]} wint de wedstrijd.`}
