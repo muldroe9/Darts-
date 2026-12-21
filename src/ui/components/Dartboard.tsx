@@ -11,8 +11,11 @@ export interface BoardDart extends Point {
   tag?: string;
 }
 
-/** Radius in mm shown when zoomed in (just past the treble ring, so it still reads as a board), and for the whole board. */
-export const NEAR = 112;
+/**
+ * Zoomed in, a square close-up of 2 × NEAR mm around the bull: the treble ring is whole and the beds run
+ * off the edges, so it reads as a close-up of a real board and not as a small board. FULL is the whole board.
+ */
+export const NEAR = 120;
 export const FULL = R.doubleOut;
 
 const LOUPE_ZOOM = 3;
@@ -75,10 +78,16 @@ const Beds = memo(function Beds() {
 export function Dartboard(props: { radius: number; darts: BoardDart[]; onMark?: (p: Point) => void; label: string }) {
   const { radius, darts, onMark } = props;
   const full = radius >= FULL;
-  // Room around the board for the numbers.
-  const half = full ? 200 : radius * 1.2;
-  const numR = full ? 186 : radius * 1.1;
-  const numSize = full ? 15 : radius * 0.085;
+  // Room around the whole board for the numbers; the close-up shows just its square.
+  const half = full ? 200 : radius;
+  const numSize = full ? 15 : radius * 0.1;
+  /** Where a number goes: in the ring round the whole board, or at the edge of the close-up on its own bed. */
+  const numAt = (t: number) => {
+    const dx = Math.sin(t);
+    const dy = -Math.cos(t);
+    const r = full ? 186 : (half - numSize * 0.85) / Math.max(Math.abs(dx), Math.abs(dy));
+    return { x: dx * r, y: dy * r };
+  };
   const dot = half * 0.028;
   const clip = useId();
   const loupeClip = useId();
@@ -136,7 +145,11 @@ export function Dartboard(props: { radius: number; darts: BoardDart[]; onMark?: 
     >
       <defs>
         <clipPath id={clip}>
-          <circle r={Math.min(radius, R.doubleOut + 0.6)} />
+          {full ? (
+            <circle r={R.doubleOut + 0.6} />
+          ) : (
+            <rect x={-half} y={-half} width={2 * half} height={2 * half} rx={half * 0.12} />
+          )}
         </clipPath>
         {loupe && (
           <clipPath id={loupeClip}>
@@ -144,16 +157,19 @@ export function Dartboard(props: { radius: number; darts: BoardDart[]; onMark?: 
           </clipPath>
         )}
       </defs>
-      <circle r={half * 0.995} className="db__surround" />
+      {full ? (
+        <circle r={half * 0.995} className="db__surround" />
+      ) : (
+        <rect x={-half} y={-half} width={2 * half} height={2 * half} rx={half * 0.12} className="db__surround" />
+      )}
       <g clipPath={`url(#${clip})`}>
         <Beds />
       </g>
-      {!full && <circle r={radius} className="db__edge" />}
-      <g className="db__num" fontSize={numSize}>
+      <g className={`db__num${full ? '' : ' db__num--near'}`} fontSize={numSize}>
         {ORDER.map((n, i) => {
-          const t = (i * 18 * Math.PI) / 180;
+          const at = numAt((i * 18 * Math.PI) / 180);
           return (
-            <text key={n} x={Math.sin(t) * numR} y={-Math.cos(t) * numR} dominantBaseline="central" textAnchor="middle">
+            <text key={n} x={at.x} y={at.y} dominantBaseline="central" textAnchor="middle">
               {n}
             </text>
           );

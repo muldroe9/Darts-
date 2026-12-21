@@ -58,7 +58,7 @@ export function BullScreen(props: {
   const fast = props.settings.botPace === 'quick';
   const [darts, setDarts] = useState<BullDart[]>([]);
   const [mark, setMark] = useState<Point | null>(null);
-  const [zoom, setZoom] = useState<'near' | 'full'>('near');
+  const [zoom, setZoom] = useState<'near' | 'full'>('full');
 
   const s = replayBull(names.length, darts);
   const round = s.rounds[s.rounds.length - 1];
@@ -73,14 +73,14 @@ export function BullScreen(props: {
     ...(mark && !s.order ? [{ ...mark, tone: 'now' as const }] : []),
   ];
   // A dart outside the close-up opens the whole board.
-  const far = boardDarts.some((d) => Math.hypot(d.x, d.y) > NEAR * 0.95);
+  const far = boardDarts.some((d) => Math.max(Math.abs(d.x), Math.abs(d.y)) > NEAR * 0.92);
   const radius = zoom === 'full' || far ? FULL : NEAR;
 
   const commit = (d: BullDart) => {
     setDarts((ds) => [...ds, d]);
     setMark(null);
-    // Every throw starts close in on the bull again.
-    setZoom('near');
+    // Every throw starts on the whole board again; zooming in is a choice per dart.
+    setZoom('full');
     buzz();
   };
 
@@ -187,7 +187,7 @@ export function BullScreen(props: {
             label="Zoom"
             value={radius === FULL ? 'full' : 'near'}
             options={[
-              { value: 'near', label: 'Tot de triple', disabled: far },
+              { value: 'near', label: 'Ingezoomd', disabled: far },
               { value: 'full', label: 'Heel bord' },
             ]}
             onChange={setZoom}
