@@ -3904,3 +3904,15 @@ button.notice {
     font-size: 12px;
   }
 }
+
+.share-app {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-app .hint {
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

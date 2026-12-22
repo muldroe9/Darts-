@@ -9,7 +9,8 @@ import { initials } from '../../store/me';
 import { BotFace } from '../components/Art';
 import type { Match, Prefs, Settings } from '../../store/storage';
 import { Segmented, Sheet } from '../components/Controls';
-import { Person } from '../components/Icons';
+import { Person, Share } from '../components/Icons';
+import { shareApp } from '../device';
 
 export function Profile(props: {
   prefs: Prefs;
@@ -46,6 +47,12 @@ export function Profile(props: {
       setNote({
         text: `Back-up ${how === 'shared' ? 'gedeeld' : 'gedownload'}: ${matches} ${matches === 1 ? 'wedstrijd' : 'wedstrijden'}.`,
       });
+  };
+
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const share = async () => {
+    const how = await shareApp();
+    setShareNote(how === 'copied' ? 'Link gekopieerd.' : typeof how === 'object' ? how.url : null);
   };
 
   const exportCsv = async () => {
@@ -278,6 +285,17 @@ export function Profile(props: {
             Alle wedstrijden wissen
           </button>
         </section>
+
+        <div className="share-app">
+          <button type="button" className="btn btn--staal press" onClick={share}>
+            <Share size={18} /> Deel de app
+          </button>
+          {shareNote && (
+            <p className="hint" role="status">
+              {shareNote}
+            </p>
+          )}
+        </div>
 
         <p className="footnote">OCHE · Versie {BUILD}</p>
       </div>

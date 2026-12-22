@@ -49,3 +49,25 @@ export function isStandalone(): boolean {
     (navigator as Navigator & { standalone?: boolean }).standalone === true
   );
 }
+
+/**
+ * Send the link of the app: through the share sheet where there is one, else to the clipboard. The link ends in
+ * index.html on purpose: chat apps drop a dash or slash at the end of a link, and then it leads nowhere.
+ */
+export async function shareApp(): Promise<'shared' | 'copied' | 'cancelled' | { url: string }> {
+  const url = new URL('index.html', window.location.href.split(/[?#]/)[0]).href;
+  if (window.matchMedia('(pointer: coarse)').matches && 'share' in navigator) {
+    try {
+      await navigator.share({ title: 'OCHE', url });
+      return 'shared';
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelled';
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    return 'copied';
+  } catch {
+    return { url };
+  }
+}
