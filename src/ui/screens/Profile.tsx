@@ -4,7 +4,7 @@ import { isPossibleScore } from '../../game/checkout';
 import { makeBackup, mergeHistory, parseBackup, saveFile, stamp, toCsv } from '../../store/backup';
 import { usage } from '../../store/db';
 import { shortDate } from '../../store/match';
-import { BOT_LEVELS, PERSONAS, rosterAt, tier } from '../../game/bot';
+import { BOT_LEVELS, rosterAt, tier } from '../../game/bot';
 import { initials } from '../../store/me';
 import { BotFace } from '../components/Art';
 import type { Match, Prefs, Settings } from '../../store/storage';
@@ -132,7 +132,7 @@ export function Profile(props: {
               <span className="setting__title" id="quick-title">
                 Snelknoppen bij X01
               </span>
-              <span className="setting__sub">De vier scores rechts op het toetsenbord. Kies wat jij vaak gooit.</span>
+              <span className="setting__sub">Kies de scores die je vaak gooit.</span>
             </span>
             <div className="quick-edit" role="group" aria-labelledby="quick-title">
               {quick.map((v, i) => (
@@ -163,7 +163,6 @@ export function Profile(props: {
           <div className="setting">
             <span className="setting__text">
               <span className="setting__title">Tempo van de bot</span>
-              <span className="setting__sub">Rustig laat elke pijl even zien. Snel houdt de vaart erin.</span>
             </span>
             <Segmented<'calm' | 'quick'>
               label="Tempo van de bot"
@@ -184,10 +183,6 @@ export function Profile(props: {
               {openBots ? 'Klaar' : 'Namen aanpassen'}
             </button>
           </div>
-          <p className="hint" style={{ margin: 0 }}>
-            {PERSONAS.length} tegenstanders op tien niveaus, van de kantine tot het podium. Geef ze een naam die jij leuk vindt,
-            bijvoorbeeld van je clubgenoten. Die naam blijft op dit toestel.
-          </p>
           {openBots && (
             <ul className="botnames">
               {BOT_LEVELS.map((l) => (
@@ -224,8 +219,7 @@ export function Profile(props: {
             <h2 className="card__title">Je gegevens</h2>
           </div>
           <p className="hint" style={{ margin: 0 }}>
-            Alles staat alleen op dit toestel, er gaat niets naar een server. Er is geen maximum aan het aantal wedstrijden. Maak
-            af en toe een back-up, zeker voor je van telefoon wisselt.
+            Alles staat alleen op dit toestel. Maak af en toe een back-up.
           </p>
           <dl className="data-facts">
             <div>
