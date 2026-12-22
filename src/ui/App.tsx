@@ -5,7 +5,7 @@ import { askPersistent, loadHistory, saveHistory } from '../store/db';
 import { BOT_LEVELS, botName, drawFoes, levelOf, MAX_LEVEL } from '../game/bot';
 import { inOrder } from '../game/bull';
 import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
-import { ownerIndex } from '../store/me';
+import { matesOf, ownerIndex } from '../store/me';
 import { normalizePrefs, storage, type AnyConfig, type Match, type Mode, type Prefs } from '../store/storage';
 import { Sheet } from './components/Controls';
 import { TabBar, type Tab } from './components/TabBar';
@@ -163,7 +163,9 @@ export function App() {
     setPrefs((p) => ({
       ...p,
       players,
-      ...(mode === 'x01' || mode === 'cricket' ? { bots, bullOff, lastMode: mode } : {}),
+      ...(mode === 'x01' || mode === 'cricket'
+        ? { bots, bullOff, lastMode: mode, mates: matesOf(players, levels) ?? p.mates }
+        : {}),
       [mode]: config,
     }));
     if (bots.some((b) => b !== null)) setView({ name: 'foe', draft: { mode, players, config, bots, bullOff } });

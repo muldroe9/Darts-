@@ -6,6 +6,7 @@ import type { Bobs27Config, ClockConfig, KillerConfig, ShanghaiConfig } from '..
 import type { CheckoutConfig, ScoringConfig } from '../../game/training';
 import type { X01Config } from '../../game/x01';
 import { MODE_NAME } from '../../store/match';
+import { lastMates } from '../../store/me';
 import { isGameMode, type AnyConfig, type Configs, type Match, type MatchMode, type Mode, type Prefs } from '../../store/storage';
 import { BotFace } from '../components/Art';
 import { Segmented, Stepper } from '../components/Controls';
@@ -46,6 +47,10 @@ export function Setup(props: {
         const bot = props.prefs.bots[i] ?? null;
         return { name: bot === null ? name : '', level: bot === null ? null : levelOf(bot) };
       });
+      if (props.together) {
+        const mates = lastMates(props.prefs.mates, props.history);
+        if (mates.length) saved = mates.map((name) => ({ name: /^Speler \d+$/.test(name) ? '' : name, level: null }));
+      }
       // The practice and party games are for people at the board only, and so is playing together.
       if (game || props.together) {
         saved = saved.filter((e) => e.level === null);

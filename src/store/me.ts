@@ -378,6 +378,22 @@ export function botRecords(history: Match[], name: string): { records: Map<numbe
   return { records, top };
 }
 
+/** The people in a match, without the bots; null when there are fewer than two. */
+export function matesOf(players: string[], bots: (number | null)[] | undefined): string[] | null {
+  const people = players.filter((_, i) => (bots?.[i] ?? null) === null);
+  return people.length > 1 ? people : null;
+}
+
+/** Who to open Samen spelen with: the people remembered, else those of the last such match in the history. */
+export function lastMates(mates: string[], history: Match[]): string[] {
+  if (mates.length > 1) return mates;
+  for (const m of history) {
+    const people = m.mode === 'x01' || m.mode === 'cricket' ? matesOf(m.players, m.bots) : null;
+    if (people) return people;
+  }
+  return [];
+}
+
 export interface LevelRecord extends BotRecord {
   level: number;
   /** The opponents met on this level, most played first. */

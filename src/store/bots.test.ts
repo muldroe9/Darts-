@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botName, PERSONAS, tier } from '../game/bot';
 import { createMatch } from './match';
-import { botRecords, levelRecords } from './me';
+import { botRecords, lastMates, levelRecords, matesOf } from './me';
 import { DEFAULT_PREFS, normalizePrefs, type Match, type X01Match } from './storage';
 
 /** A 301 leg won outright by whoever is first or second. */
@@ -75,6 +75,15 @@ describe('bot personas', () => {
     expect(normalizePrefs({}).lastMode).toBe('x01');
     expect(normalizePrefs({ lastMode: 'cricket' }).lastMode).toBe('cricket');
     expect(normalizePrefs({ lastMode: 'killer' as never }).lastMode).toBe('x01');
+  });
+
+  it('remembers who plays together through matches against a bot', () => {
+    expect(matesOf(['Jasper', 'Mr. 26'], [null, 1])).toBeNull();
+    expect(matesOf(['Jasper', 'Mr. 26', 'Sanne'], [null, 1, null])).toEqual(['Jasper', 'Sanne']);
+    const together = createMatch('cricket', ['Jasper', 'Sanne'], DEFAULT_PREFS.cricket);
+    expect(lastMates([], [played(1, 0, 2), together])).toEqual(['Jasper', 'Sanne']);
+    expect(lastMates(['Jasper', 'Pieter'], [together])).toEqual(['Jasper', 'Pieter']);
+    expect(lastMates([], [played(1, 0, 2)])).toEqual([]);
   });
 
   it('marks new matches against a bot as having a form of the day', () => {

@@ -125,6 +125,8 @@ export interface Prefs {
   bullOff: boolean;
   /** The game a match was last set up for: the setup opens on it again. */
   lastMode: MatchMode;
+  /** The people of the last match for two or more, kept through matches alone or against a bot. */
+  mates: string[];
 }
 
 export type BotPace = 'calm' | 'quick';
@@ -159,6 +161,7 @@ export const DEFAULT_PREFS: Prefs = {
   botNames: {},
   bullOff: true,
   lastMode: 'x01',
+  mates: [],
 };
 
 const KEYS = { current: 'oche.current.v1', history: 'oche.history.v1', prefs: 'oche.prefs.v1' };
@@ -223,6 +226,7 @@ export function normalizePrefs(p: Partial<Prefs>): Prefs {
     botNames: cleanBotNames(p.botNames),
     bullOff: p.bullOff !== false,
     lastMode: p.lastMode === 'cricket' ? 'cricket' : 'x01',
+    mates: Array.isArray(p.mates) ? p.mates.filter((n) => typeof n === 'string') : [],
   };
 }
 
