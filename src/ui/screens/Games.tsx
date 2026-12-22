@@ -101,7 +101,13 @@ function Frame(props: {
                 </span>
               )}
               {many && c.note && <span className="prow__last num">{c.note}</span>}
-              {!many && c.sub && <span className="prow__sub num">{c.sub}</span>}
+              {!many && c.sub && (
+                <span className="prow__sub num">
+                  {c.sub.split(' · ').map((t) => (
+                    <span key={t}>{t}</span>
+                  ))}
+                </span>
+              )}
             </span>
             <span className="prow__rem x num">{typeof c.value === 'number' ? <Count value={c.value} /> : c.value}</span>
           </div>

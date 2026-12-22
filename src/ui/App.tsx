@@ -321,7 +321,6 @@ export function App() {
       onSetup={(mode) => setView({ name: 'setup', mode })}
       onVsBot={() => setView({ name: 'setup', mode: 'x01', vsBot: true })}
       onTogether={() => setView({ name: 'setup', mode: 'x01', together: true })}
-      onStats={() => goTab('stats')}
       onProfile={() => goTab('profile')}
       onHideInstallTip={() => setPrefs((p) => ({ ...p, hideInstallTip: true }))}
     />

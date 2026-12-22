@@ -212,7 +212,7 @@ export function Result(props: {
         <div className="dock__stack">
           {props.next && (
             <button type="button" className="cta press" onClick={props.next.onPlay}>
-              Volgende trede: gemiddelde {props.next.average}
+              Volgende: gemiddelde {props.next.average}
               <span className="cta__arrow">
                 <Arrow />
               </span>

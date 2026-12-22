@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
 import { fmt2 } from '../../game/stats';
 import { matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
-import { greeting, initials, myX01, totals } from '../../store/me';
+import { greeting, initials, myX01, x01Totals, totals } from '../../store/me';
 import type { Match, Mode, Prefs } from '../../store/storage';
 import { AimArt, BoardArt, BotArt, ClockArt, MarksArt, ScoreArt, TriArt } from '../components/Art';
 import { Sheet } from '../components/Controls';
-import { Arrow, Chart, Close, Logo, Person, Play, Save, Share } from '../components/Icons';
+import { Arrow, Close, Logo, Person, Play, Save, Share } from '../components/Icons';
 import { isIos, isStandalone } from '../device';
+
+/** How many matches the average on Home is about. */
+const RECENT = 10;
 
 export function Home(props: {
   prefs: Prefs;
@@ -19,7 +22,6 @@ export function Home(props: {
   onVsBot: () => void;
   /** Samen spelen: setup with people only. */
   onTogether: () => void;
-  onStats: () => void;
   onProfile: () => void;
   onHideInstallTip: () => void;
 }) {
@@ -29,11 +31,10 @@ export function Home(props: {
   const name = prefs.name.trim();
 
   const t = useMemo(() => totals(history, prefs.name), [history, prefs.name]);
-  const recentAvg = useMemo(() => {
-    const recent = myX01(history, prefs.name).slice(0, 10);
-    const darts = recent.reduce((n, r) => n + r.stats.darts, 0);
-    const scored = recent.reduce((n, r) => n + (r.stats.average * r.stats.darts) / 3, 0);
-    return darts ? (scored / darts) * 3 : null;
+  /** The average now: over the last matches, and it says so once there are more than those. */
+  const [recentAvg, older] = useMemo(() => {
+    const mine = myX01(history, prefs.name);
+    return [x01Totals(mine.slice(0, RECENT)).average, mine.length > RECENT];
   }, [history, prefs.name]);
 
   // Safari clears the data of a site left unopened for 7 days; a Home Screen app keeps it.
@@ -72,7 +73,9 @@ export function Home(props: {
               <>
                 <span className="pill">
                   <span className="pill__dot" aria-hidden />
-                  <span className="num">gem. {fmt2(recentAvg)}</span>
+                  <span className="num">
+                    {older ? `laatste ${RECENT}: gem.` : 'gem.'} {fmt2(recentAvg)}
+                  </span>
                 </span>
                 {t.matches > 0 && (
                   <span className="muted num">
@@ -270,21 +273,6 @@ export function Home(props: {
             </button>
           </div>
         </section>
-
-        <button type="button" className="row-card press" onClick={props.onStats}>
-          <span className="row-card__icon">
-            <Chart size={24} />
-          </span>
-          <span className="row-card__text">
-            <span className="row-card__title x">Statistieken</span>
-            <span className="row-card__sub">
-              {recentAvg !== null || t.matches
-                ? `Hoogste finish ${t.highestFinish || '–'} · ${t.s180}× 180 · beste leg ${t.bestLeg ?? '–'}`
-                : 'Je gemiddelde, finishes en uitslagen, per wedstrijd'}
-            </span>
-          </span>
-          <Arrow size={18} />
-        </button>
       </div>
 
       {confirmStop && (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botName, PERSONAS, tier } from '../game/bot';
 import { createMatch } from './match';
-import { botRecords } from './me';
+import { botRecords, levelRecords } from './me';
 import { DEFAULT_PREFS, normalizePrefs, type Match, type X01Match } from './storage';
 
 /** A 301 leg won outright by whoever is first or second. */
@@ -53,6 +53,22 @@ describe('bot personas', () => {
     const more = botRecords([...history, played(34, 0, 5)], 'Jasper');
     expect(more.top).toBe(6);
     expect(more.records.get(34)).toEqual({ won: 1, lost: 0 });
+  });
+
+  it('adds the records up per level, most played opponent first', () => {
+    const history = [played(34, 0, 1), played(6, 1, 2), played(6, 0, 3), played(3, 0, 4)];
+    expect(levelRecords(botRecords(history, 'Jasper').records)).toEqual([
+      { level: 3, won: 1, lost: 0, bots: [[3, { won: 1, lost: 0 }]] },
+      {
+        level: 6,
+        won: 2,
+        lost: 1,
+        bots: [
+          [6, { won: 1, lost: 1 }],
+          [34, { won: 1, lost: 0 }],
+        ],
+      },
+    ]);
   });
 
   it('marks new matches against a bot as having a form of the day', () => {

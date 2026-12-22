@@ -377,3 +377,25 @@ export function botRecords(history: Match[], name: string): { records: Map<numbe
   }
   return { records, top };
 }
+
+export interface LevelRecord extends BotRecord {
+  level: number;
+  /** The opponents met on this level, most played first. */
+  bots: [number, BotRecord][];
+}
+
+/** The records per bot added up per level, from the bottom of the ladder up. */
+export function levelRecords(records: Map<number, BotRecord>): LevelRecord[] {
+  const by = new Map<number, LevelRecord>();
+  for (const [bot, r] of records) {
+    const level = levelOf(bot);
+    const l = by.get(level) ?? { level, won: 0, lost: 0, bots: [] };
+    l.won += r.won;
+    l.lost += r.lost;
+    l.bots.push([bot, r]);
+    by.set(level, l);
+  }
+  const played = (r: BotRecord) => r.won + r.lost;
+  for (const l of by.values()) l.bots.sort((a, b) => played(b[1]) - played(a[1]) || a[0] - b[0]);
+  return [...by.values()].sort((a, b) => a.level - b.level);
+}

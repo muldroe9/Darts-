@@ -509,7 +509,7 @@ export const PERSONAS: Persona[] = [
     level: 10,
     name: 'Phil Taylor',
     full: 'Phil “The Power” Taylor',
-    line: 'Zestien keer wereldkampioen. De laatste trede.',
+    line: 'Zestien keer wereldkampioen. Sterker wordt het niet.',
     top: true,
   },
 ];

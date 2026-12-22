@@ -64,7 +64,7 @@ export function FoeScreen(props: {
                 <span
                   className="foe__ladder"
                   role="img"
-                  aria-label={`Trede ${p.level} van ${MAX_LEVEL}, verslagen tot trede ${top}`}
+                  aria-label={`Niveau ${p.level} van ${MAX_LEVEL}, verslagen tot niveau ${top}`}
                 >
                   {BOT_LEVELS.map((l) => (
                     <span

@@ -385,11 +385,11 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
               aria-current={on ? 'true' : undefined}
             >
               <span className="prow__who">
-                <span className="prow__name">
+                <span className={`prow__name${name.length > 12 ? ' prow__name--long' : ''}`}>
                   <span className="prow__label">{name}</span>
-                  {isBot(match, i) && <span className="prow__tag">bot</span>}
                 </span>
                 <span className="prow__meta">
+                  {isBot(match, i) && <span className="prow__tag">bot</span>}
                   {sets && <span className="prow__sets num">S{state.sets[i]}</span>}
                   <LegDots won={state.legs[i]} of={config.legsToWin} label="Legs" />
                 </span>
@@ -400,8 +400,8 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
                 )}
                 {!many && (
                   <span className="prow__sub num">
-                    {st.darts ? `gem. ${fmt2(st.average)}` : 'gem. –'}
-                    {last && <> · laatste {last.bust ? 'bust' : last.scored}</>}
+                    <span>{st.darts ? `gem. ${fmt2(st.average)}` : 'gem. –'}</span>
+                    {last && <span>laatste {last.bust ? 'bust' : last.scored}</span>}
                   </span>
                 )}
               </span>

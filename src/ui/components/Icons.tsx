@@ -24,6 +24,12 @@ export const Back = ({ size = 20 }: P) => (
   </svg>
 );
 
+export const Chevron = ({ size = 16 }: P) => (
+  <svg {...base(size)}>
+    <path d="M6 9l6 6 6-6" />
+  </svg>
+);
+
 export const Undo = ({ size = 18 }: P) => (
   <svg {...base(size)}>
     <path d="M9 14L4 9l5-5" />

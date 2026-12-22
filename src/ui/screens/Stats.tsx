@@ -1,13 +1,23 @@
 import { useMemo, useState } from 'react';
 import { fmt2, fmtPct } from '../../game/stats';
 import { MODE_NAME, headline, matchScore, modeTitle, shortDate, winnerOf } from '../../store/match';
-import { botName, levelOf, persona, tier } from '../../game/bot';
-import { botRecords, cricketTotals, gameTotals, myCricket, myX01, ownerIndex, x01Totals, type GameTotals } from '../../store/me';
+import { BOT_LEVELS, botName, tier } from '../../game/bot';
+import {
+  botRecords,
+  cricketTotals,
+  gameTotals,
+  levelRecords,
+  myCricket,
+  myX01,
+  ownerIndex,
+  x01Totals,
+  type GameTotals,
+} from '../../store/me';
 import { BotFace } from '../components/Art';
 import { isGameMode, TRAINING_MODES, type Match, type Prefs } from '../../store/storage';
 import { AvgChart } from '../components/AvgChart';
 import { Segmented } from '../components/Controls';
-import { Arrow } from '../components/Icons';
+import { Arrow, Chevron } from '../components/Icons';
 
 type Period = 'all' | '30' | '7';
 type Kind = 'x01' | 'cricket' | 'training' | 'party';
@@ -24,6 +34,10 @@ const kindOf = (m: Match): Kind =>
 const PERIOD_TEXT: Record<Period, string> = { all: '', '30': ' in de laatste 30 dagen', '7': ' in de laatste 7 dagen' };
 
 const PAGE = 30;
+const DAY = 24 * 3600 * 1000;
+
+/** Fewer matches than this on either side say nothing about getting better. */
+const MIN_TREND = 3;
 
 const when = (m: Match) => m.finishedAt ?? m.startedAt;
 
@@ -37,15 +51,27 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
   // The list grows by a page at a time: thousands of rows at once would make the screen slow.
   const [shown, setShown] = useState(PAGE);
 
-  const list = useMemo(() => {
-    const from = period === 'all' ? 0 : Date.now() - Number(period) * 24 * 3600 * 1000;
-    return history.filter((m) => kindOf(m) === mode && when(m) >= from);
+  /** The matches in the period, and those in the same number of days before it. */
+  const [list, before] = useMemo(() => {
+    const kind = history.filter((m) => kindOf(m) === mode);
+    if (period === 'all') return [kind, []];
+    const from = Date.now() - Number(period) * DAY;
+    return [kind.filter((m) => when(m) >= from), kind.filter((m) => when(m) < from && when(m) >= from - Number(period) * DAY)];
   }, [history, mode, period]);
 
   const x = useMemo(() => myX01(list, prefs.name), [list, prefs.name]);
   const c = useMemo(() => myCricket(list, prefs.name), [list, prefs.name]);
   const xt = useMemo(() => x01Totals(x), [x]);
   const ct = useMemo(() => cricketTotals(c), [c]);
+  // The same totals over the period before, once both have enough matches to compare.
+  const xb = useMemo(() => {
+    const rows = myX01(before, prefs.name);
+    return rows.length >= MIN_TREND && x.length >= MIN_TREND ? x01Totals(rows) : null;
+  }, [before, prefs.name, x]);
+  const cb = useMemo(() => {
+    const rows = myCricket(before, prefs.name);
+    return rows.length >= MIN_TREND && c.length >= MIN_TREND ? cricketTotals(rows) : null;
+  }, [before, prefs.name, c]);
   const games = mode === 'training' || mode === 'party';
   const gt = useMemo(() => (games ? gameTotals(list, prefs.name) : []), [games, list, prefs.name]);
 
@@ -123,12 +149,22 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
           ) : mode === 'x01' ? (
             <>
               <div className="tiles tiles--stats">
-                <Tile value={xt.average !== null ? fmt2(xt.average) : '–'} label="Gemiddelde" big />
-                <Tile value={xt.firstNine !== null ? fmt2(xt.firstNine) : '–'} label="Eerste 9" />
+                <Tile
+                  value={xt.average !== null ? fmt2(xt.average) : '–'}
+                  label="Gemiddelde"
+                  trend={diff(xt.average, xb?.average)}
+                  big
+                />
+                <Tile
+                  value={xt.firstNine !== null ? fmt2(xt.firstNine) : '–'}
+                  label="Eerste 9"
+                  trend={diff(xt.firstNine, xb?.firstNine)}
+                />
                 <Tile value={xt.matches ? `${xt.wins}/${xt.matches}` : '–'} label="Gewonnen" />
                 <Tile
                   value={fmtPct(xt.checkoutHits, xt.checkoutChances)}
                   label={xt.checkoutChances ? `Uitgooi · ${xt.checkoutHits} van ${xt.checkoutChances}` : 'Uitgooi'}
+                  trend={diff(checkoutPct(xt), xb && checkoutPct(xb), 0, '%')}
                 />
                 <Tile value={xt.highestFinish ? String(xt.highestFinish) : '–'} label="Hoogste finish" />
                 <Tile value={xt.bestLeg !== null ? String(xt.bestLeg) : '–'} label="Beste leg (pijlen)" />
@@ -138,6 +174,7 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                   label="Pijlen per gewonnen leg"
                 />
               </div>
+              {xb && <TrendNote period={period} />}
 
               <section className="card" aria-labelledby="scores-h">
                 <div className="card__head">
@@ -168,15 +205,16 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
               {xt.finishes.size > 0 && <Finishes finishes={xt.finishes} />}
             </>
           ) : (
-            <div className="tiles tiles--stats">
-              <Tile value={ct.mpr !== null ? fmt2(ct.mpr) : '–'} label="Marks per ronde" big />
-              <Tile value={ct.bestMpr !== null ? fmt2(ct.bestMpr) : '–'} label="Beste wedstrijd" />
-              <Tile value={ct.matches ? `${ct.wins}/${ct.matches}` : '–'} label="Gewonnen" />
-              <Tile value={String(ct.marks)} label="Marks totaal" />
-            </div>
+            <>
+              <div className="tiles tiles--stats">
+                <Tile value={ct.mpr !== null ? fmt2(ct.mpr) : '–'} label="Marks per ronde" trend={diff(ct.mpr, cb?.mpr, 2)} big />
+                <Tile value={ct.bestMpr !== null ? fmt2(ct.bestMpr) : '–'} label="Beste wedstrijd" />
+                <Tile value={ct.matches ? `${ct.wins}/${ct.matches}` : '–'} label="Gewonnen" />
+                <Tile value={String(ct.marks)} label="Marks totaal" />
+              </div>
+              {cb && <TrendNote period={period} />}
+            </>
           )}
-
-          {list.length > 0 && !games && <BotTable list={list} prefs={prefs} />}
 
           {list.length > 0 && !games && (
             <section className="card" aria-labelledby="chart-h">
@@ -204,6 +242,8 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
               )}
             </section>
           )}
+
+          {list.length > 0 && !games && <BotTable list={list} prefs={prefs} />}
 
           {list.length > 0 && (
             <section className="section" aria-labelledby="matches-h">
@@ -253,11 +293,27 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
   );
 }
 
-/** Won and lost against each bot in these matches, from the bottom of the ladder up. */
+const checkoutPct = (t: { checkoutHits: number; checkoutChances: number }) =>
+  t.checkoutChances ? (t.checkoutHits / t.checkoutChances) * 100 : null;
+
+/** "+2,3" against the period before; nothing when either has no number. */
+function diff(now: number | null, then: number | null | undefined, digits = 1, unit = ''): { text: string; up: boolean } | null {
+  if (now === null || then === null || then === undefined) return null;
+  // The difference of the numbers as shown would be off by the rounding, so round once, at the end.
+  const d = Number((now - then).toFixed(digits));
+  const size = Math.abs(d).toFixed(digits).replace('.', ',');
+  return { text: `${d > 0 ? '+' : d < 0 ? '−' : ''}${size}${unit}`, up: d > 0 };
+}
+
+function TrendNote({ period }: { period: Period }) {
+  return <p className="hint trend-note">+ en − zijn het verschil met de {period} dagen ervoor.</p>;
+}
+
+/** Won and lost per average, from the bottom of the ladder up; a row opens to show who they were. */
 function BotTable({ list, prefs }: { list: Match[]; prefs: Prefs }) {
-  const { records } = useMemo(() => botRecords(list, prefs.name), [list, prefs.name]);
-  const rows = [...records.entries()].sort((a, b) => levelOf(a[0]) - levelOf(b[0]) || a[0] - b[0]);
-  if (!rows.length) return null;
+  const levels = useMemo(() => levelRecords(botRecords(list, prefs.name).records), [list, prefs.name]);
+  const [open, setOpen] = useState<number | null>(null);
+  if (!levels.length) return null;
   return (
     <section className="card" aria-labelledby="bots-h">
       <div className="card__head">
@@ -269,32 +325,57 @@ function BotTable({ list, prefs }: { list: Match[]; prefs: Prefs }) {
         </span>
       </div>
       <ul className="botrec">
-        {rows.map(([bot, r]) => (
-          <li key={bot} className="botrec__row">
-            <span className={`botrec__face tier-${tier(bot)}`} aria-hidden>
-              <BotFace bot={bot} size={22} />
-            </span>
-            <span className="botrec__name">
-              {botName(bot, prefs.botNames)}
-              <span className="botrec__step num">
-                trede {levelOf(bot)}
-                {persona(bot).top ? ' · top' : ''}
-              </span>
-            </span>
-            <span className={`botrec__score x num${r.won > r.lost ? ' botrec__score--up' : ''}`}>
-              {r.won}–{r.lost}
-            </span>
-          </li>
-        ))}
+        {levels.map((l) => {
+          const on = open === l.level;
+          return (
+            <li key={l.level} className="botrec__level">
+              <button type="button" className="botrec__row press" aria-expanded={on} onClick={() => setOpen(on ? null : l.level)}>
+                <span className="botrec__name">
+                  Gemiddelde {BOT_LEVELS[l.level - 1].average}
+                  <span className="botrec__step num">
+                    {l.bots.length === 1 ? '1 tegenstander' : `${l.bots.length} tegenstanders`}
+                  </span>
+                </span>
+                <Score r={l} />
+                <Chevron size={16} />
+              </button>
+              {on && (
+                <ul className="botrec__bots">
+                  {l.bots.map(([bot, r]) => (
+                    <li key={bot} className="botrec__bot">
+                      <span className={`botrec__face tier-${tier(bot)}`} aria-hidden>
+                        <BotFace bot={bot} size={20} />
+                      </span>
+                      <span className="botrec__name">{botName(bot, prefs.botNames)}</span>
+                      <Score r={r} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
 }
 
-function Tile({ value, label, big }: { value: string; label: string; big?: boolean }) {
+function Score({ r }: { r: { won: number; lost: number } }) {
+  return (
+    <span className={`botrec__score x num${r.won > r.lost ? ' botrec__score--up' : ''}`}>
+      {r.won}–{r.lost}
+    </span>
+  );
+}
+
+function Tile(props: { value: string; label: string; big?: boolean; trend?: { text: string; up: boolean } | null }) {
+  const { value, label, big, trend } = props;
   return (
     <div className={`tile${big ? ' tile--big' : ''}`}>
-      <span className="tile__value x num">{value}</span>
+      <span className="tile__top">
+        <span className="tile__value x num">{value}</span>
+        {trend && <span className={`tile__trend num${trend.up ? ' tile__trend--up' : ''}`}>{trend.text}</span>}
+      </span>
       <span className="tile__label">{label}</span>
     </div>
   );
