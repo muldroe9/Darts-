@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: 'OCHE',
         short_name: 'OCHE',
-        description: 'Darts scorebord. Jij gooit. Wij tellen.',
+        description: 'Darts scorebord voor je telefoon.',
         lang: 'nl',
         start_url: '.',
         display: 'standalone',

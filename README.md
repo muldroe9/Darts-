@@ -1,6 +1,6 @@
 # OCHE
 
-Darts scorebord voor je telefoon. Jij gooit. Wij tellen.
+Darts scorebord voor je telefoon.
 
 Een installeerbare web-app (PWA) in de Arena-huisstijl: zwart, één felle kleur (volt) voor wie er aan de beurt is, grote cijfers die je vanaf de oche kunt lezen.
 

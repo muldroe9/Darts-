@@ -275,7 +275,7 @@ export function Profile(props: {
           </button>
         </section>
 
-        <p className="footnote">OCHE · Jij gooit. Wij tellen. · Versie {BUILD}</p>
+        <p className="footnote">OCHE · Versie {BUILD}</p>
       </div>
 
       {restore && (

@@ -2009,7 +2009,7 @@ button:disabled {
 .play__card {
   position: relative;
   overflow: hidden;
-  height: 214px;
+  height: 178px;
   border-radius: 26px;
   padding: 18px 16px;
   display: flex;
@@ -2053,26 +2053,12 @@ button:disabled {
 
 .play__title {
   font-weight: 900;
-  font-size: 24px;
+  /* "Tegen de bot" stays on two lines on a narrow phone. */
+  font-size: min(24px, 6.2vw);
   line-height: 0.98;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   margin-top: auto;
-}
-
-.play__sub {
-  margin-top: 10px;
-  font-size: 13px;
-  line-height: 1.35;
-  font-weight: 500;
-}
-
-.play__card--volt .play__sub {
-  color: rgb(11 11 12 / 0.75);
-}
-
-.play__card--dark .play__sub {
-  color: var(--grijs);
 }
 
 /* Quick start strip */
@@ -2195,12 +2181,14 @@ button:disabled {
   right: 22px;
 }
 
+/* As high as the arrow, so the title sits level with it. */
 .game__text {
   flex: 1;
   min-width: 0;
+  min-height: 40px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  justify-content: center;
 }
 
 .game__title {
@@ -2209,11 +2197,6 @@ button:disabled {
   line-height: 1;
   letter-spacing: -0.02em;
   text-transform: uppercase;
-}
-
-.game__sub {
-  font-size: 13px;
-  color: var(--grijs);
 }
 
 .game__arrow {
@@ -2936,14 +2919,17 @@ button.visits__cell:active {
 
 .ptile__title {
   font-weight: 900;
-  font-size: 17px;
+  font-size: min(17px, 4.6vw);
   line-height: 1.05;
   letter-spacing: -0.01em;
   text-transform: uppercase;
 }
 
+/* One line in every tile, so titles and subs line up across a row. */
 .ptile__sub {
   font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
   color: var(--grijs);
 }
 
