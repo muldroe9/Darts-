@@ -537,14 +537,70 @@ button:disabled {
 
 .player {
   min-height: 60px;
-  padding: 0 4px 0 10px;
+  padding: 6px 4px 6px 10px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+}
+
+.player .icon-btn {
+  width: 36px;
 }
 
 .player + .player {
   border-top: 1px solid var(--staal);
+}
+
+/* The handle to drag a player by. It reaches under the badge, so there is enough to hold on to. */
+.player__grip {
+  position: relative;
+  width: 16px;
+  height: 44px;
+  margin: 0 -4px 0 -4px;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.player__grip::after {
+  content: '';
+  position: absolute;
+  inset: -8px -46px -8px -10px;
+}
+
+.player[data-drag='aside'] {
+  transition: transform 0.16s ease;
+}
+
+.player[data-drag='on'] {
+  position: relative;
+  z-index: 1;
+  border-radius: 16px;
+  background: var(--staal);
+  border-top-color: transparent;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.5);
+}
+
+.player[data-drag='on'] :is(.player__badge:not(.player__badge--first), .stepper__btn) {
+  background: var(--lijn);
+}
+
+.player[data-drag='on'] .player__grip {
+  color: var(--wit);
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player[data-drag='aside'] {
+    transition: none;
+  }
 }
 
 .player__badge {
@@ -594,8 +650,13 @@ button:disabled {
 
 .player-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+/* The games have no bots: one button, full width. */
+.player-actions--one {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .player-actions .btn {
@@ -621,7 +682,7 @@ button:disabled {
 .player__bot-sub {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-size: 13px;
   color: var(--grijs);
 }
@@ -629,7 +690,7 @@ button:disabled {
 .meter {
   display: inline-flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: 1px;
   height: 12px;
 }
 
@@ -3338,7 +3399,8 @@ button.notice {
 }
 
 .player__bot-name {
-  white-space: nowrap;
+  /* A long name takes two lines instead of being cut off. */
+  line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -3355,17 +3417,10 @@ button.notice {
   }
 
   .player__bot-name {
-    /* Two short lines instead of a name cut off. */
-    white-space: normal;
-    line-height: 1.15;
     font-size: 14px;
   }
 
   /* Room for the longest name part ("Kamikaze", "Negentien-") beside the keys. */
-  .player {
-    gap: 8px;
-  }
-
   .player .stepper__btn {
     width: 34px;
   }

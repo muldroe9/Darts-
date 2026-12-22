@@ -85,7 +85,7 @@ describe('bots with a style of their own', () => {
   const nico = persona(3).style;
   const daan = persona(6).style;
 
-  it('Negentien-Nico scores on the 19 but still checks out by the book', () => {
+  it('Negentien Nico scores on the 19 but still checks out by the book', () => {
     expect(nico?.score).toBe('T19');
     expect(x01Aim(501, 3, 'double', nico, 'T19')).toBe('T19');
     expect(x01Aim(100, 3, 'double', nico, 'T19')).toBe('T20');
@@ -145,7 +145,7 @@ describe('bots with a style of their own', () => {
     expect(x01Aim(40, 3, 'double', maarten)).toBe('D20');
   });
 
-  it('Showman Sjonnie and Tops-Tina go out on their own double', () => {
+  it('Showman Sjonnie and Tops Tina go out on their own double', () => {
     const last = (rem: number, id: number) => botX01Visit(rem, true, rules, 0, seeded(5), persona(id).style).hits.at(-1)?.label;
     expect(last(90, 34)).toBe('BULL');
     expect(last(60, 18)).toBe('D20');

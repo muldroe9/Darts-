@@ -62,13 +62,6 @@ export const Shuffle = ({ size = 18 }: P) => (
   </svg>
 );
 
-export const Bot = ({ size = 18 }: P) => (
-  <svg {...base(size)}>
-    <rect x="4" y="7" width="16" height="12" rx="4" />
-    <path d="M12 3v4M9 12.5v1M15 12.5v1" />
-  </svg>
-);
-
 export const Chart = ({ size = 22 }: P) => (
   <svg {...base(size)}>
     <rect x="3" y="3" width="18" height="18" rx="5" />
@@ -155,5 +148,17 @@ export const Share = ({ size = 22 }: P) => (
   <svg {...base(size)}>
     <path d="M12 3v12M8 7l4-4 4 4" />
     <path d="M6 11H5v9h14v-9h-1" />
+  </svg>
+);
+
+/** Six dots: something to drag by. */
+export const Grip = ({ size = 18 }: P) => (
+  <svg {...base(size)} fill="currentColor" stroke="none">
+    <circle cx="9" cy="5" r="1.8" />
+    <circle cx="15" cy="5" r="1.8" />
+    <circle cx="9" cy="12" r="1.8" />
+    <circle cx="15" cy="12" r="1.8" />
+    <circle cx="9" cy="19" r="1.8" />
+    <circle cx="15" cy="19" r="1.8" />
   </svg>
 );

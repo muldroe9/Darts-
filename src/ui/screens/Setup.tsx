@@ -10,13 +10,18 @@ import { botRecords } from '../../store/me';
 import { isGameMode, type AnyConfig, type Configs, type Match, type Mode, type Prefs } from '../../store/storage';
 import { BotFace } from '../components/Art';
 import { Segmented, Stepper } from '../components/Controls';
-import { Arrow, Back, Bot, Close, Minus, Plus, Shuffle } from '../components/Icons';
+import { Arrow, Back, Close, Grip, Minus, Plus, Shuffle } from '../components/Icons';
+import { useSortable } from '../useSortable';
 
 const MAX_PLAYERS = 6;
 /** Without a bot played before, the ladder starts at the bottom. */
 const FIRST_LEVEL = 1;
 
-type Entry = { name: string; bot: number | null };
+/** `key` follows a row when it is dragged to another place. */
+type Entry = { name: string; bot: number | null; key: number };
+type Seat = Omit<Entry, 'key'>;
+let nextKey = 0;
+const seat = (e: Seat): Entry => ({ ...e, key: nextKey++ });
 
 export function Setup(props: {
   mode: Mode;
@@ -35,33 +40,36 @@ export function Setup(props: {
   const lastBots = props.history.flatMap((m) => m.bots?.filter((b) => b !== null) ?? []).slice(0, 2);
   const lastLevel = lastBots.length ? levelOf(lastBots[0]) : FIRST_LEVEL;
   const [entries, setEntries] = useState<Entry[]>(() => {
-    let saved = props.prefs.players.map((name, i) => {
-      const bot = props.prefs.bots[i] ?? null;
-      return { name: bot === null ? name : '', bot };
-    });
-    // The practice and party games are for people at the board only, and so is playing together.
-    if (game || props.together) {
-      saved = saved.filter((e) => e.bot === null);
-      // A practice game does not drag along an unnamed second player: alone is the usual way to practise.
-      if (game) saved = saved.filter((e, i) => i === 0 || (e.name.trim() && !/^Speler \d+$/.test(e.name.trim())));
-      if (!saved.length) saved = [{ name: '', bot: null }];
-      if (props.together && saved.length < 2) saved = [...saved, { name: '', bot: null }];
-    }
-    // The owner throws first under their own name, unless a real name is already there.
-    const me = props.prefs.name.trim();
-    const first = saved.findIndex((e) => e.bot === null);
-    if (
-      me &&
-      first >= 0 &&
-      (!saved[first].name.trim() || /^Speler \d+$/.test(saved[first].name)) &&
-      !saved.some((e) => e.name === me)
-    )
-      saved[first] = { ...saved[first], name: me };
-    if (!props.vsBot) return saved;
-    const person = saved.find((e) => e.bot === null) ?? { name: me, bot: null };
-    const before = saved.find((e) => e.bot !== null)?.bot ?? null;
-    const level = before === null ? lastLevel : levelOf(before);
-    return [person, { name: '', bot: drawNew(level, before === null ? lastBots : [before, ...lastBots]) }];
+    const seats = (): Seat[] => {
+      let saved: Seat[] = props.prefs.players.map((name, i) => {
+        const bot = props.prefs.bots[i] ?? null;
+        return { name: bot === null ? name : '', bot };
+      });
+      // The practice and party games are for people at the board only, and so is playing together.
+      if (game || props.together) {
+        saved = saved.filter((e) => e.bot === null);
+        // A practice game does not drag along an unnamed second player: alone is the usual way to practise.
+        if (game) saved = saved.filter((e, i) => i === 0 || (e.name.trim() && !/^Speler \d+$/.test(e.name.trim())));
+        if (!saved.length) saved = [{ name: '', bot: null }];
+        if (props.together && saved.length < 2) saved = [...saved, { name: '', bot: null }];
+      }
+      // The owner throws first under their own name, unless a real name is already there.
+      const me = props.prefs.name.trim();
+      const first = saved.findIndex((e) => e.bot === null);
+      if (
+        me &&
+        first >= 0 &&
+        (!saved[first].name.trim() || /^Speler \d+$/.test(saved[first].name)) &&
+        !saved.some((e) => e.name === me)
+      )
+        saved[first] = { ...saved[first], name: me };
+      if (!props.vsBot) return saved;
+      const person = saved.find((e) => e.bot === null) ?? { name: me, bot: null };
+      const before = saved.find((e) => e.bot !== null)?.bot ?? null;
+      const level = before === null ? lastLevel : levelOf(before);
+      return [person, { name: '', bot: drawNew(level, before === null ? lastBots : [before, ...lastBots]) }];
+    };
+    return seats().map(seat);
   });
   const [x01, setX01] = useState<X01Config>(props.prefs.x01);
   const [cricket, setCricket] = useState<CricketConfig>(props.prefs.cricket);
@@ -86,12 +94,12 @@ export function Setup(props: {
   const bulling = !game && bull && entries.length > 1;
 
   const patch = (i: number, e: Partial<Entry>) => setEntries((es) => es.map((x, j) => (j === i ? { ...x, ...e } : x)));
-  const addPerson = () => setEntries((es) => [...es, { name: '', bot: null }].slice(0, MAX_PLAYERS));
+  const addPerson = () => setEntries((es) => [...es, seat({ name: '', bot: null })].slice(0, MAX_PLAYERS));
   const inPlay = (es: Entry[]) => es.flatMap((e) => (e.bot === null ? [] : [e.bot]));
   const addBot = () => {
     const taken = inPlay(entries);
     const level = taken.length ? levelOf(taken[taken.length - 1]) : lastLevel;
-    setEntries([...entries, { name: '', bot: drawBot(level, taken) }].slice(0, MAX_PLAYERS));
+    setEntries([...entries, seat({ name: '', bot: drawBot(level, taken) })].slice(0, MAX_PLAYERS));
   };
   /** Who came by in the draw already: everybody on a level gets a turn before somebody comes back. */
   const seen = useRef<number[]>([]);
@@ -109,7 +117,13 @@ export function Setup(props: {
     patch(i, { bot });
   };
   const remove = (i: number) => setEntries((es) => es.filter((_, j) => j !== i));
-  const rotate = () => setEntries((es) => [...es.slice(1), es[0]]);
+  const sort = useSortable(entries.length, (from, to) =>
+    setEntries((es) => {
+      const next = [...es];
+      next.splice(to, 0, ...next.splice(from, 1));
+      return next;
+    }),
+  );
 
   const start = () => {
     if (!ready) return;
@@ -146,12 +160,22 @@ export function Setup(props: {
           </span>
           <div className="players" role="list" aria-labelledby="players-label">
             {entries.map((e, i) => (
-              <div className="player" role="listitem" key={i}>
+              <div className="player" role="listitem" key={e.key} {...sort.row(i)}>
+                {entries.length > 1 && (
+                  <button
+                    type="button"
+                    className="player__grip"
+                    aria-label={`${names[i]}, plaats ${i + 1} van ${entries.length}. Sleep of gebruik de pijltjestoetsen.`}
+                    {...sort.handle(i)}
+                  >
+                    <Grip size={16} />
+                  </button>
+                )}
                 <span
-                  className={`player__badge${e.bot !== null ? ` player__badge--bot tier-${tier(e.bot)}` : i === 0 ? ' player__badge--first' : ''}`}
+                  className={`player__badge${e.bot !== null ? ` player__badge--bot tier-${tier(e.bot)}` : sort.placeOf(i) === 0 ? ' player__badge--first' : ''}`}
                   aria-hidden
                 >
-                  {e.bot !== null ? <BotFace bot={e.bot} size={22} /> : i + 1}
+                  {e.bot !== null ? <BotFace bot={e.bot} size={22} /> : sort.placeOf(i) + 1}
                 </span>
                 {e.bot === null ? (
                   <input
@@ -185,7 +209,7 @@ export function Setup(props: {
                           ))}
                         </span>
                         {mode === 'cricket'
-                          ? `±${fmt2(BOT_LEVELS[levelOf(e.bot) - 1].mpr).replace(/0$/, '')} per ronde`
+                          ? `±${fmt2(BOT_LEVELS[levelOf(e.bot) - 1].mpr).replace(/0$/, '')} / ronde`
                           : `gem. ±${BOT_LEVELS[levelOf(e.bot) - 1].average}`}
                       </span>
                     </button>
@@ -222,18 +246,15 @@ export function Setup(props: {
               </div>
             ))}
           </div>
-          <div className="player-actions">
+          <div className={`player-actions${game ? ' player-actions--one' : ''}`}>
             <button type="button" className="btn btn--staal press" disabled={full} onClick={addPerson}>
               <Plus size={16} /> Speler
             </button>
             {!game && (
               <button type="button" className="btn btn--staal press" disabled={full} onClick={addBot}>
-                <Bot size={18} /> Bot
+                <Plus size={16} /> Bot
               </button>
             )}
-            <button type="button" className="btn btn--staal press" disabled={entries.length < 2} onClick={rotate}>
-              <Shuffle size={16} /> Begint
-            </button>
           </div>
           <p className="hint">
             {!hasPerson

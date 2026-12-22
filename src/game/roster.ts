@@ -114,7 +114,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 13,
     level: 1,
-    name: 'Eén-pijl Eefje',
+    name: 'Eén pijl Eefje',
     line: 'De eerste pijl zit. Daarna vindt ze het wel best.',
     on180: 'Alle drie? Per ongeluk.',
     onWin: 'Eén goeie is genoeg.',
@@ -157,7 +157,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 16,
     level: 2,
-    name: 'Derde-pijl Dirk',
+    name: 'Derde pijl Dirk',
     line: 'Twee matige pijlen, en dan is de derde bijna altijd raak.',
     on180: 'Vandaag waren ze alle drie de derde.',
     onWin: 'De laatste telt.',
@@ -178,7 +178,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 18,
     level: 2,
-    name: 'Tops-Tina',
+    name: 'Tops Tina',
     line: 'Wil maar op één dubbel uit: dubbel 20.',
     on180: 'Nu tops.',
     onWin: 'Tops, natuurlijk.',
@@ -190,7 +190,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 3,
     level: 3,
-    name: 'Negentien-Nico',
+    name: 'Negentien Nico',
     line: 'Gooit op de 19, want de 20 wil bij hem toch nooit.',
     on180: 'Op de 20 nog wel!',
     onWin: 'Ik zei het toch: de 19.',
@@ -221,7 +221,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 21,
     level: 3,
-    name: 'Inhaal-Ingrid',
+    name: 'Inhaal Ingrid',
     line: 'Wordt pas wakker als ze achter staat.',
     on180: 'Ik kom eraan!',
     onWin: 'Achterstand? Welke achterstand?',
@@ -243,7 +243,7 @@ export const PERSONAS: Persona[] = [
     id: 4,
     level: 4,
     name: 'Carla',
-    full: 'Competitie-Carla',
+    full: 'Competitie Carla',
     line: 'Speelt elke vrijdag competitie en heeft nooit een slechte dag. Ook nooit een goede.',
     on180: 'Die gaat op het krijtbord.',
     onWin: 'Punt voor het team.',
@@ -252,7 +252,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 23,
     level: 4,
-    name: 'Bull-Bennie',
+    name: 'Bull Bennie',
     line: 'Scoort op de bull. De 20 is voor de rest.',
     on180: 'Waar is de bull gebleven?',
     onWin: 'Recht in het midden.',
@@ -263,7 +263,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 24,
     level: 4,
-    name: 'Diesel-Dennis',
+    name: 'Diesel Dennis',
     line: 'Begint slap en wordt elke leg beter.',
     on180: 'Hij is warm!',
     onWin: 'Ik begon net lekker te lopen.',
@@ -274,7 +274,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 25,
     level: 4,
-    name: 'Wissel-Wim',
+    name: 'Wissel Wim',
     line: 'Kan niet kiezen: de ene beurt op de 20, dan de 19, dan de 18.',
     on180: 'Dan nu de 19.',
     onWin: 'Afwisseling, dat is het.',
@@ -317,7 +317,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 27,
     level: 5,
-    name: 'Bibber-Bert',
+    name: 'Bibber Bert',
     line: 'Sterk, tot jij op een finish staat. Dan gaat hij trillen.',
     on180: 'Nu niet zenuwachtig worden.',
     onWin: 'Ik heb het gehaald!',
@@ -327,7 +327,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 28,
     level: 5,
-    name: 'Sprint-Sandra',
+    name: 'Sprint Sandra',
     line: 'Vliegt uit de startblokken en zakt daarna terug.',
     on180: 'En weg ben ik!',
     onWin: 'Snel klaar, zie je?',
@@ -348,7 +348,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 30,
     level: 5,
-    name: 'Laatste-leg Leo',
+    name: 'Laatste leg Leo',
     line: 'Doet pas echt zijn best als de laatste leg moet beslissen.',
     on180: 'Bewaar ik meestal voor later.',
     onWin: 'Op het juiste moment.',
@@ -382,7 +382,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 32,
     level: 6,
-    name: 'Finish-Frank',
+    name: 'Finish Frank',
     line: 'Scoort minder, maar gooit hoge finishes zo uit.',
     on180: 'Liever een 170.',
     onWin: 'Honderd plus, mijn favoriet.',
@@ -392,7 +392,7 @@ export const PERSONAS: Persona[] = [
   {
     id: 33,
     level: 6,
-    name: 'Wraak-Wendy',
+    name: 'Wraak Wendy',
     line: 'Verliest ze een leg, dan krijg je hem in de volgende terug.',
     on180: 'Die was voor net.',
     onWin: 'Nu staan we quitte.',

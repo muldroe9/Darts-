@@ -203,7 +203,11 @@ export function App() {
         match={m}
         name={prefs.name}
         onHome={() => setView({ name: 'home', tab: view.from })}
-        onRematch={() => start(rematch(m), false)}
+        onRematch={() => {
+          // The bots play under the name they have now.
+          const players = m.players.map((n, i) => (m.bots?.[i] ? botName(m.bots[i], prefs.botNames) : n));
+          start(rematch({ ...m, players }), false);
+        }}
         next={view.from ? undefined : nextStep(m)}
       />
     ) : null;
