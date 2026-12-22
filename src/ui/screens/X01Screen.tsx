@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { rngFor, type Hit } from '../../game/board';
-import { botX01Visit, persona, sigmaFor } from '../../game/bot';
+import { type Hit } from '../../game/board';
+import { botX01Turn, persona } from '../../game/bot';
 import { checkoutRoute, doubleChances, doubleChancesIn, routeAfter, type Dart, type RoutePlan } from '../../game/checkout';
 import { fmt2, x01Stats } from '../../game/stats';
 import { checkTurn, editTurn, onFinish, replayX01, type X01Turn } from '../../game/x01';
-import { botLevel, isBot } from '../../store/match';
+import { botAt, botForm, isBot } from '../../store/match';
 import type { Settings, X01Match } from '../../store/storage';
 import { Segmented, Sheet } from '../components/Controls';
 import { DartPicker } from '../components/DartPicker';
@@ -70,8 +70,8 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
   const [bustRow, setBustRow] = useState<{ player: number; id: number } | null>(null);
   const clearMoment = useCallback(() => setMoment(null), []);
 
-  const level = botLevel(match, p);
-  const botTurn = !over && level !== null;
+  const bot = botAt(match, p);
+  const botTurn = !over && bot !== null;
 
   useWakeLock(!over);
 
@@ -114,8 +114,8 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
     } else if (r.checkout) {
       const what = after.winner !== null ? 'de wedstrijd' : sets && after.set > before.set ? 'de set' : 'de leg';
       setMsg({ text: `Game shot, en ${what} voor ${name}.`, tone: 'volt' });
-      const lvl = botLevel(match, r.player);
-      const said = lvl === null ? undefined : persona(lvl).onWin;
+      const who = botAt(match, r.player);
+      const said = who === null ? undefined : persona(who).onWin;
       const quote = after.winner !== null && said ? ` · “${said}”` : '';
       setMoment({ id: ++momentId, kind: 'gameshot', big: 'Game shot', sub: `${r.before} uit · ${what} voor ${name}${quote}` });
       buzz([20, 40, 60]);
@@ -126,8 +126,8 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
       // Show what went in, so a typo is seen at once and taken back with one tap.
       setMsg({ text: `${name}: ${r.scored}`, tone: 'plain', undo: true, short: true });
       if (r.scored === 180) {
-        const lvl = botLevel(match, r.player);
-        const said = lvl === null ? undefined : persona(lvl).on180;
+        const who = botAt(match, r.player);
+        const said = who === null ? undefined : persona(who).on180;
         setMoment({ id: ++momentId, kind: '180', big: '180', sub: said ? `${name}: “${said}”` : name });
       }
       buzz();
@@ -137,19 +137,12 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
 
   // The bot throws its visit dart by dart, then enters it like a person would.
   useEffect(() => {
-    if (!botTurn || level === null) return;
-    const visit = botX01Visit(
-      remaining,
-      state.opened[p],
-      config,
-      sigmaFor(level),
-      rngFor(match.id, match.turns.length),
-      persona(level).style,
-    );
+    if (!botTurn || bot === null) return;
+    const visit = botX01Turn(match.id, bot, p, config, state, botForm(match, p));
     const last = state.history[state.history.length - 1];
     const newLeg = !last || last.leg !== state.leg;
     const wait = newLeg && state.history.length ? (fast ? 1200 : 2200) : fast ? 350 : 900;
-    const step = fast ? 300 : 650;
+    const step = (fast ? 300 : 650) * (persona(bot).style?.tempo ?? 1);
     const timers = visit.hits.map((_, i) => window.setTimeout(() => setBotHits(visit.hits.slice(0, i + 1)), wait + i * step));
     timers.push(
       window.setTimeout(

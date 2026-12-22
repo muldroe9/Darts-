@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { botName, PERSONAS, tier } from '../game/bot';
 import { createMatch } from './match';
 import { botRecords } from './me';
-import { DEFAULT_PREFS, type Match, type X01Match } from './storage';
+import { DEFAULT_PREFS, normalizePrefs, type Match, type X01Match } from './storage';
 
 /** A 301 leg won outright by whoever is first or second. */
 function played(level: number, winner: 0 | 1, t: number): Match {
@@ -27,9 +27,9 @@ function played(level: number, winner: 0 | 1, t: number): Match {
 }
 
 describe('bot personas', () => {
-  it('has ten, the last four top players', () => {
-    expect(PERSONAS).toHaveLength(10);
-    expect(PERSONAS.map((p) => p.top)).toEqual([false, false, false, false, false, false, true, true, true, true]);
+  it('has top players on the last four levels only', () => {
+    expect(PERSONAS.every((p) => (p.top === true) === p.level >= 7)).toBe(true);
+    expect(PERSONAS.filter((p) => !p.top).every((p) => p.on180 && p.onWin)).toBe(true);
     expect(tier(1)).toBe('club');
     expect(tier(7)).toBe('top');
     expect(tier(10)).toBe('boss');
@@ -49,6 +49,16 @@ describe('bot personas', () => {
     expect(top).toBe(5);
     expect(records.get(3)).toEqual({ won: 1, lost: 1 });
     expect(records.get(6)).toEqual({ won: 0, lost: 1 });
+    // Beating anybody on a level counts for the ladder, with a record of their own.
+    const more = botRecords([...history, played(34, 0, 5)], 'Jasper');
+    expect(more.top).toBe(6);
+    expect(more.records.get(34)).toEqual({ won: 1, lost: 0 });
+  });
+
+  it('marks new matches against a bot as having a form of the day', () => {
+    expect(played(19, 0, 1).form).toBe(true);
+    expect(createMatch('x01', ['Jasper'], DEFAULT_PREFS.x01).form).toBeUndefined();
+    expect(normalizePrefs({ botNames: { 19: ' Henk ', 99: 'Niemand' } }).botNames).toEqual({ 19: 'Henk' });
   });
 });
 

@@ -1,3 +1,5 @@
+import { levelOf, rosterAt } from '../../game/bot';
+
 /**
  * Card illustrations, drawn from the board itself: rings, wires and marks.
  * Decorative only, so hidden from screen readers.
@@ -142,11 +144,16 @@ export function AimArt({ className }: { className?: string }) {
 }
 
 /**
- * A small face per bot level, in the line style of the big bot: the eyes go from round to a visor and the
- * antennas grow as the ladder climbs. Colour comes from the parent; the top step adds a crown.
+ * A small face per bot, in the line style of the big bot. The eyes and the head show the level: round eyes to
+ * a visor, antennas that grow, a crown on the top step. The mouth and the sides tell the bots on a level
+ * apart. Colour comes from the parent.
  */
-export function BotFace({ level, size = 24 }: { level: number; size?: number }) {
-  const l = Math.min(10, Math.max(1, level));
+export function BotFace({ bot, size = 24 }: { bot: number; size?: number }) {
+  const l = levelOf(bot);
+  const v = Math.max(
+    0,
+    rosterAt(l).findIndex((p) => p.id === bot),
+  );
   const eyes =
     l <= 2 ? (
       <>
@@ -168,7 +175,21 @@ export function BotFace({ level, size = 24 }: { level: number; size?: number }) 
     ) : (
       <rect x="6.5" y="11.5" width="11" height="3" rx="1.5" fill="currentColor" stroke="none" />
     );
-  const mouth = l <= 3 ? <path d="M10 16.6q2 1.4 4 0" /> : l <= 6 ? <path d="M10 17h4" /> : null;
+  const mouth = [
+    <path d="M10 17h4" />,
+    <path d="M9.6 16.4q2.4 2 4.8 0" />,
+    <path d="M10 17.4l4-1" />,
+    <circle cx="12" cy="17" r="1" />,
+    <path d="M10 17.6q2-1.6 4 0" />,
+  ][v];
+  // Ears, headphones, eyebrows, a cap: one each, the first of a level goes without.
+  const extra = [
+    null,
+    <path d="M2.4 11.5v3.5M21.6 11.5v3.5" />,
+    <path d="M7.4 9.4l3 .7M16.6 9.4l-3 .7" strokeWidth="1.4" />,
+    <path d="M4.5 9.6h15" strokeWidth="1.4" />,
+    <path d="M2.6 12.2a1.6 1.6 0 000 3.2M21.4 12.2a1.6 1.6 0 010 3.2" />,
+  ][v];
   const top =
     l === 10 ? (
       <path d="M8 6.2l1.6-3 2.4 2 2.4-2 1.6 3" />
@@ -196,6 +217,7 @@ export function BotFace({ level, size = 24 }: { level: number; size?: number }) 
       <rect x="4.5" y="6.5" width="15" height="13.5" rx="4.5" />
       {eyes}
       {mouth}
+      {extra}
     </svg>
   );
 }

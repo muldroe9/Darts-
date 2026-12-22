@@ -1,3 +1,4 @@
+import { isBotId } from '../game/bot';
 import type { CricketConfig, CricketEvent } from '../game/cricket';
 import type { Bobs27Config, ClockConfig, GameEvent, KillerConfig, ShanghaiConfig } from '../game/party';
 import type { CheckoutConfig, ScoringConfig } from '../game/training';
@@ -15,8 +16,10 @@ export const isGameMode = (m: Mode): m is GameMode => (GAME_MODES as Mode[]).inc
 interface MatchBase {
   id: string;
   players: string[];
-  /** Bot level per player, null for a person. Missing in matches from before bots. */
+  /** Bot id per player (see roster.ts), null for a person. Missing in matches from before bots. */
   bots?: (number | null)[];
+  /** The bots had a form of the day. Missing in matches from before that. */
+  form?: true;
   startedAt: number;
   finishedAt?: number;
 }
@@ -113,7 +116,7 @@ export interface Prefs {
   lastBackup: number | null;
   /** The tip to put the app on the Home Screen was closed. */
   hideInstallTip: boolean;
-  /** Names the owner gave the bots, by level. */
+  /** Names the owner gave the bots, by bot id. */
   botNames: Partial<Record<number, string>>;
   /** Bullen for who starts an X01 or Cricket match, else the order as entered. */
   bullOff: boolean;
@@ -220,9 +223,8 @@ function cleanBotNames(x: unknown): Partial<Record<number, string>> {
   const out: Partial<Record<number, string>> = {};
   if (!x || typeof x !== 'object') return out;
   for (const [k, v] of Object.entries(x)) {
-    const level = Number(k);
-    if (Number.isInteger(level) && level >= 1 && level <= 10 && typeof v === 'string' && v.trim())
-      out[level] = v.trim().slice(0, 16);
+    const bot = Number(k);
+    if (isBotId(bot) && typeof v === 'string' && v.trim()) out[bot] = v.trim().slice(0, 16);
   }
   return out;
 }

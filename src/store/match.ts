@@ -1,3 +1,4 @@
+import { formOf } from '../game/bot';
 import { replayCricket, type CricketConfig } from '../game/cricket';
 import {
   bobsRounds,
@@ -45,10 +46,12 @@ export const MODE_NAME: Record<Mode, string> = {
 export function createMatch(mode: Mode, players: string[], config: AnyConfig, bots?: (number | null)[]): Match {
   // Only X01 and Cricket have bots.
   const withBots = !isGameMode(mode);
+  const seats = players.map((_, i) => (withBots ? (bots?.[i] ?? null) : null));
   const base = {
     id: newId(),
     players,
-    bots: players.map((_, i) => (withBots ? (bots?.[i] ?? null) : null)),
+    bots: seats,
+    ...(seats.some((b) => b !== null) ? { form: true as const } : {}),
     startedAt: Date.now(),
   };
   switch (mode) {
@@ -262,11 +265,17 @@ export function shortDate(t: number): string {
   return dateFmt.format(new Date(t));
 }
 
-/** Bot level of a player, or null for a person. */
-export function botLevel(m: Match, player: number): number | null {
+/** The factor for the form of the day of a bot in this match, 1 when there is none. */
+export function botForm(m: Match, player: number): number {
+  const bot = botAt(m, player);
+  return m.form && bot !== null ? formOf(m.id, bot) : 1;
+}
+
+/** Bot id of a player, or null for a person. */
+export function botAt(m: Match, player: number): number | null {
   return m.bots?.[player] ?? null;
 }
 
 export function isBot(m: Match, player: number): boolean {
-  return botLevel(m, player) !== null;
+  return botAt(m, player) !== null;
 }

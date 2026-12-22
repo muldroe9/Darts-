@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { fmt2 } from '../../game/stats';
-import { BOT_LEVELS, MAX_LEVEL, MIN_LEVEL, botName, persona, tier } from '../../game/bot';
+import { BOT_LEVELS, MAX_LEVEL, MIN_LEVEL, botName, drawBot, levelOf, persona, rosterAt, tier } from '../../game/bot';
 import type { CricketConfig } from '../../game/cricket';
 import type { Bobs27Config, ClockConfig, KillerConfig, ShanghaiConfig } from '../../game/party';
 import type { CheckoutConfig, ScoringConfig } from '../../game/training';
@@ -14,13 +14,13 @@ import { Arrow, Back, Bot, Close, Minus, Plus, Shuffle } from '../components/Ico
 
 const MAX_PLAYERS = 6;
 /** Without a bot played before, the ladder starts at the bottom. */
-const DEFAULT_BOT = 1;
+const FIRST_LEVEL = 1;
 
 type Entry = { name: string; bot: number | null };
 
 export function Setup(props: {
   mode: Mode;
-  /** Open with one person against a bot, at the level played last. */
+  /** Open with one person against somebody new, at the level played last. */
   vsBot?: boolean;
   /** Open for people only: the bots of last time stay out. */
   together?: boolean;
@@ -31,8 +31,9 @@ export function Setup(props: {
 }) {
   const { mode } = props;
   const game = isGameMode(mode);
-  // The level played last, also when the last match was without a bot.
-  const lastBot = props.history.find((m) => m.bots?.some((b) => b !== null))?.bots?.find((b) => b !== null) ?? null;
+  // The bots of the last matches, newest first: the level carries on, the last two stay out of the draw.
+  const lastBots = props.history.flatMap((m) => m.bots?.filter((b) => b !== null) ?? []).slice(0, 2);
+  const lastLevel = lastBots.length ? levelOf(lastBots[0]) : FIRST_LEVEL;
   const [entries, setEntries] = useState<Entry[]>(() => {
     let saved = props.prefs.players.map((name, i) => {
       const bot = props.prefs.bots[i] ?? null;
@@ -58,8 +59,9 @@ export function Setup(props: {
       saved[first] = { ...saved[first], name: me };
     if (!props.vsBot) return saved;
     const person = saved.find((e) => e.bot === null) ?? { name: me, bot: null };
-    const level = saved.find((e) => e.bot !== null)?.bot ?? lastBot ?? DEFAULT_BOT;
-    return [person, { name: '', bot: level }];
+    const before = saved.find((e) => e.bot !== null)?.bot ?? null;
+    const level = before === null ? lastLevel : levelOf(before);
+    return [person, { name: '', bot: drawNew(level, before === null ? lastBots : [before, ...lastBots]) }];
   });
   const [x01, setX01] = useState<X01Config>(props.prefs.x01);
   const [cricket, setCricket] = useState<CricketConfig>(props.prefs.cricket);
@@ -85,7 +87,27 @@ export function Setup(props: {
 
   const patch = (i: number, e: Partial<Entry>) => setEntries((es) => es.map((x, j) => (j === i ? { ...x, ...e } : x)));
   const addPerson = () => setEntries((es) => [...es, { name: '', bot: null }].slice(0, MAX_PLAYERS));
-  const addBot = () => setEntries((es) => [...es, { name: '', bot: lastBot ?? DEFAULT_BOT }].slice(0, MAX_PLAYERS));
+  const inPlay = (es: Entry[]) => es.flatMap((e) => (e.bot === null ? [] : [e.bot]));
+  const addBot = () => {
+    const taken = inPlay(entries);
+    const level = taken.length ? levelOf(taken[taken.length - 1]) : lastLevel;
+    setEntries([...entries, { name: '', bot: drawBot(level, taken) }].slice(0, MAX_PLAYERS));
+  };
+  /** Who came by in the draw already: everybody on a level gets a turn before somebody comes back. */
+  const seen = useRef<number[]>([]);
+  /** Another opponent for seat `i`, `step` levels up or down; never somebody who is already in the match. */
+  const redraw = (i: number, step = 0) => {
+    const now = entries[i].bot;
+    if (now === null) return;
+    const taken = inPlay(entries);
+    const level = levelOf(now) + step;
+    if (!rosterAt(level).some((p) => !taken.includes(p.id) && !seen.current.includes(p.id))) {
+      seen.current = seen.current.filter((b) => levelOf(b) !== level);
+    }
+    const bot = drawBot(level, [...taken, ...seen.current]);
+    seen.current = [...seen.current, now, bot];
+    patch(i, { bot });
+  };
   const remove = (i: number) => setEntries((es) => es.filter((_, j) => j !== i));
   const rotate = () => setEntries((es) => [...es.slice(1), es[0]]);
 
@@ -129,7 +151,7 @@ export function Setup(props: {
                   className={`player__badge${e.bot !== null ? ` player__badge--bot tier-${tier(e.bot)}` : i === 0 ? ' player__badge--first' : ''}`}
                   aria-hidden
                 >
-                  {e.bot !== null ? <BotFace level={e.bot} size={22} /> : i + 1}
+                  {e.bot !== null ? <BotFace bot={e.bot} size={22} /> : i + 1}
                 </span>
                 {e.bot === null ? (
                   <input
@@ -145,7 +167,13 @@ export function Setup(props: {
                   />
                 ) : (
                   <>
-                    <span className="player__bot">
+                    <button
+                      type="button"
+                      className="player__bot press"
+                      aria-label={`${names[i]}: andere tegenstander`}
+                      disabled={rosterAt(levelOf(e.bot)).length < 2}
+                      onClick={() => redraw(i)}
+                    >
                       <span className="player__bot-name">
                         {names[i]}
                         {persona(e.bot).top && <span className="player__top">top</span>}
@@ -153,20 +181,20 @@ export function Setup(props: {
                       <span className="player__bot-sub num">
                         <span className="meter" aria-hidden>
                           {BOT_LEVELS.map((l) => (
-                            <span key={l.level} className={`meter__bar${l.level <= e.bot! ? ' meter__bar--on' : ''}`} />
+                            <span key={l.level} className={`meter__bar${l.level <= levelOf(e.bot!) ? ' meter__bar--on' : ''}`} />
                           ))}
                         </span>
                         {mode === 'cricket'
-                          ? `±${fmt2(BOT_LEVELS[e.bot - 1].mpr).replace(/0$/, '')} per ronde`
-                          : `gem. ±${BOT_LEVELS[e.bot - 1].average}`}
+                          ? `±${fmt2(BOT_LEVELS[levelOf(e.bot) - 1].mpr).replace(/0$/, '')} per ronde`
+                          : `gem. ±${BOT_LEVELS[levelOf(e.bot) - 1].average}`}
                       </span>
-                    </span>
+                    </button>
                     <button
                       type="button"
                       className="stepper__btn press"
                       aria-label={`${names[i]}: makkelijker`}
-                      disabled={e.bot <= MIN_LEVEL}
-                      onClick={() => patch(i, { bot: e.bot! - 1 })}
+                      disabled={levelOf(e.bot) <= MIN_LEVEL}
+                      onClick={() => redraw(i, -1)}
                     >
                       <Minus size={16} />
                     </button>
@@ -174,8 +202,8 @@ export function Setup(props: {
                       type="button"
                       className="stepper__btn press"
                       aria-label={`${names[i]}: sterker`}
-                      disabled={e.bot >= MAX_LEVEL}
-                      onClick={() => patch(i, { bot: e.bot! + 1 })}
+                      disabled={levelOf(e.bot) >= MAX_LEVEL}
+                      onClick={() => redraw(i, 1)}
                     >
                       <Plus size={16} />
                     </button>
@@ -225,14 +253,16 @@ export function Setup(props: {
         {soloBot !== null && (
           <section className={`foe tier-${tier(soloBot)}`} aria-label="Tegenstander">
             <span className="foe__face">
-              <BotFace level={soloBot} size={44} />
+              <BotFace bot={soloBot} size={44} />
             </span>
             <span className="foe__text">
               <span className="foe__kicker">
-                Trede {soloBot} van {MAX_LEVEL}
+                Trede {levelOf(soloBot)} van {MAX_LEVEL}
                 {persona(soloBot).top ? ' · topspeler' : ''}
               </span>
-              <span className="foe__name x">{props.prefs.botNames[soloBot]?.trim() || persona(soloBot).full}</span>
+              <span className="foe__name x">
+                {props.prefs.botNames[soloBot]?.trim() || (persona(soloBot).full ?? persona(soloBot).name)}
+              </span>
               <span className="foe__line">{persona(soloBot).line}</span>
               <span className="foe__record num">{recordText(ladder.records.get(soloBot))}</span>
             </span>
@@ -240,10 +270,19 @@ export function Setup(props: {
               {BOT_LEVELS.map((l) => (
                 <span
                   key={l.level}
-                  className={`foe__step${l.level <= ladder.top ? ' foe__step--won' : ''}${l.level === soloBot ? ' foe__step--now' : ''}`}
+                  className={`foe__step${l.level <= ladder.top ? ' foe__step--won' : ''}${l.level === levelOf(soloBot) ? ' foe__step--now' : ''}`}
                 />
               ))}
             </span>
+            {rosterAt(levelOf(soloBot)).length > 1 && (
+              <button
+                type="button"
+                className="btn btn--staal foe__draw press"
+                onClick={() => redraw(entries.findIndex((e) => e.bot !== null))}
+              >
+                <Shuffle size={16} /> Andere tegenstander
+              </button>
+            )}
           </section>
         )}
 
@@ -531,6 +570,12 @@ export function Setup(props: {
       </div>
     </main>
   );
+}
+
+/** Somebody new on a level: not the ones just played, or at least not the very last. */
+function drawNew(level: number, recent: number[]): number {
+  const free = rosterAt(level).some((p) => !recent.includes(p.id));
+  return drawBot(level, free ? recent : recent.slice(0, 1));
 }
 
 function recordText(r: { won: number; lost: number } | undefined): string {

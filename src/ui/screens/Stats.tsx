@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { fmt2, fmtPct } from '../../game/stats';
 import { MODE_NAME, headline, matchScore, modeTitle, shortDate, winnerOf } from '../../store/match';
-import { botName, persona, tier } from '../../game/bot';
+import { botName, levelOf, persona, tier } from '../../game/bot';
 import { botRecords, cricketTotals, gameTotals, myCricket, myX01, ownerIndex, x01Totals, type GameTotals } from '../../store/me';
 import { BotFace } from '../components/Art';
 import { isGameMode, TRAINING_MODES, type Match, type Prefs } from '../../store/storage';
@@ -256,7 +256,7 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
 /** Won and lost against each bot in these matches, from the bottom of the ladder up. */
 function BotTable({ list, prefs }: { list: Match[]; prefs: Prefs }) {
   const { records } = useMemo(() => botRecords(list, prefs.name), [list, prefs.name]);
-  const rows = [...records.entries()].sort((a, b) => a[0] - b[0]);
+  const rows = [...records.entries()].sort((a, b) => levelOf(a[0]) - levelOf(b[0]) || a[0] - b[0]);
   if (!rows.length) return null;
   return (
     <section className="card" aria-labelledby="bots-h">
@@ -269,16 +269,16 @@ function BotTable({ list, prefs }: { list: Match[]; prefs: Prefs }) {
         </span>
       </div>
       <ul className="botrec">
-        {rows.map(([level, r]) => (
-          <li key={level} className="botrec__row">
-            <span className={`botrec__face tier-${tier(level)}`} aria-hidden>
-              <BotFace level={level} size={22} />
+        {rows.map(([bot, r]) => (
+          <li key={bot} className="botrec__row">
+            <span className={`botrec__face tier-${tier(bot)}`} aria-hidden>
+              <BotFace bot={bot} size={22} />
             </span>
             <span className="botrec__name">
-              {botName(level, prefs.botNames)}
+              {botName(bot, prefs.botNames)}
               <span className="botrec__step num">
-                trede {level}
-                {persona(level).top ? ' · top' : ''}
+                trede {levelOf(bot)}
+                {persona(bot).top ? ' · top' : ''}
               </span>
             </span>
             <span className={`botrec__score x num${r.won > r.lost ? ' botrec__score--up' : ''}`}>

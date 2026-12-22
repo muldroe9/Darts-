@@ -604,6 +604,8 @@ button:disabled {
 }
 
 .player__bot {
+  text-align: left;
+  color: inherit;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -3200,7 +3202,8 @@ button.notice {
   grid-template-columns: 64px 1fr;
   grid-template-areas:
     'face text'
-    'ladder ladder';
+    'ladder ladder'
+    'draw draw';
   gap: 12px 14px;
 }
 
@@ -3261,6 +3264,11 @@ button.notice {
   gap: 4px;
 }
 
+.foe__draw {
+  grid-area: draw;
+  width: 100%;
+}
+
 .foe__step {
   height: 6px;
   border-radius: 3px;
@@ -3295,21 +3303,30 @@ button.notice {
   gap: 8px;
 }
 
+.botnames__level {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.botnames__level + .botnames__level {
+  margin-top: 10px;
+}
+
+.botnames__head {
+  font-size: 13px;
+  color: var(--grijs);
+}
+
 .botnames__row {
   display: grid;
-  grid-template-columns: 36px 1fr 36px;
+  grid-template-columns: 36px 1fr;
   align-items: center;
   gap: 10px;
 }
 
 .botnames__input {
   height: 44px;
-}
-
-.botnames__avg {
-  text-align: right;
-  font-size: 13px;
-  color: var(--grijs);
 }
 
 .link-btn {
@@ -3338,7 +3355,23 @@ button.notice {
   }
 
   .player__bot-name {
-    font-size: 15px;
+    /* Two short lines instead of a name cut off. */
+    white-space: normal;
+    line-height: 1.15;
+    font-size: 14px;
+  }
+
+  /* Room for the longest name part ("Kamikaze", "Negentien-") beside the keys. */
+  .player {
+    gap: 8px;
+  }
+
+  .player .stepper__btn {
+    width: 34px;
+  }
+
+  .player .icon-btn {
+    width: 32px;
   }
 }
 

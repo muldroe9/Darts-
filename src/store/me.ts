@@ -1,3 +1,4 @@
+import { levelOf } from '../game/bot';
 import { marksPerRound } from '../game/cricket';
 import { x01Stats, type X01Stats } from '../game/stats';
 import { scoringAverage } from '../game/training';
@@ -352,7 +353,7 @@ export interface BotRecord {
 }
 
 /**
- * The owner's results against each bot level, from matches of the owner against one bot. The highest level
+ * The owner's results against each bot, from matches of the owner against one bot. The highest level
  * beaten is where they stand on the ladder.
  */
 export function botRecords(history: Match[], name: string): { records: Map<number, BotRecord>; top: number } {
@@ -362,17 +363,17 @@ export function botRecords(history: Match[], name: string): { records: Map<numbe
     if (m.mode !== 'x01' && m.mode !== 'cricket') continue;
     const bots = (m.bots ?? []).map((b, i) => (b === null || b === undefined ? -1 : i)).filter((i) => i >= 0);
     if (bots.length !== 1) continue;
-    const level = m.bots![bots[0]]!;
+    const bot = m.bots![bots[0]]!;
     const me = ownerIndex(m, name);
     const w = winnerOf(m);
     if (me === null || w === null) continue;
-    const r = records.get(level) ?? { won: 0, lost: 0 };
+    const r = records.get(bot) ?? { won: 0, lost: 0 };
     if (w === me) {
       r.won++;
-      top = Math.max(top, level);
+      top = Math.max(top, levelOf(bot));
     } else if (w === bots[0]) r.lost++;
     else continue;
-    records.set(level, r);
+    records.set(bot, r);
   }
   return { records, top };
 }

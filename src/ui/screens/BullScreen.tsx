@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { hitAt, rngFor, throwPoint } from '../../game/board';
-import { sigmaFor } from '../../game/bot';
+import { bullSigmaFor } from '../../game/bot';
 import { bestOf, distance, replayBull, zone, type BullDart } from '../../game/bull';
 import type { Match, Settings } from '../../store/storage';
 import { Segmented } from '../components/Controls';
@@ -63,8 +63,8 @@ export function BullScreen(props: {
   const s = replayBull(names.length, darts);
   const round = s.rounds[s.rounds.length - 1];
   const thrower = s.next;
-  const level = thrower === null ? null : (match.bots?.[thrower] ?? null);
-  const botTurn = level !== null;
+  const bot = thrower === null ? null : (match.bots?.[thrower] ?? null);
+  const botTurn = bot !== null;
   const rethrow = s.rounds.length > 1;
   const prev = rethrow ? s.rounds[s.rounds.length - 2] : null;
 
@@ -86,8 +86,8 @@ export function BullScreen(props: {
 
   // A bot throws its dart, shows where it landed, then it counts.
   useEffect(() => {
-    if (!botTurn || level === null) return;
-    const p = throwPoint('BULL', sigmaFor(level), rngFor(`${match.id}:bull`, darts.length));
+    if (!botTurn || bot === null) return;
+    const p = throwPoint('BULL', bullSigmaFor(bot), rngFor(`${match.id}:bull`, darts.length));
     const t1 = window.setTimeout(() => setMark(p), fast ? 450 : 1000);
     const t2 = window.setTimeout(() => commit(p), fast ? 1100 : 2200);
     return () => {

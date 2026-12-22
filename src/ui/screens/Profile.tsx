@@ -4,7 +4,7 @@ import { isPossibleScore } from '../../game/checkout';
 import { makeBackup, mergeHistory, parseBackup, saveFile, stamp, toCsv } from '../../store/backup';
 import { usage } from '../../store/db';
 import { shortDate } from '../../store/match';
-import { BOT_LEVELS, persona, tier } from '../../game/bot';
+import { BOT_LEVELS, PERSONAS, rosterAt, tier } from '../../game/bot';
 import { initials } from '../../store/me';
 import { BotFace } from '../components/Art';
 import type { Match, Prefs, Settings } from '../../store/storage';
@@ -181,30 +181,34 @@ export function Profile(props: {
             </button>
           </div>
           <p className="hint" style={{ margin: 0 }}>
-            Tien bots, van de kantine tot het podium. Geef ze een naam die jij leuk vindt, bijvoorbeeld van je clubgenoten. Die
-            naam blijft op dit toestel.
+            {PERSONAS.length} tegenstanders op tien niveaus, van de kantine tot het podium. Geef ze een naam die jij leuk vindt,
+            bijvoorbeeld van je clubgenoten. Die naam blijft op dit toestel.
           </p>
           {openBots && (
             <ul className="botnames">
               {BOT_LEVELS.map((l) => (
-                <li key={l.level} className="botnames__row">
-                  <span className={`player__badge player__badge--bot tier-${tier(l.level)}`} aria-hidden>
-                    <BotFace level={l.level} size={22} />
-                  </span>
-                  <input
-                    className="text-input botnames__input"
-                    value={botNames[l.level] ?? ''}
-                    placeholder={persona(l.level).name}
-                    maxLength={16}
-                    aria-label={`Naam voor trede ${l.level}, gemiddelde ${l.average}`}
-                    enterKeyHint="done"
-                    onChange={(e) => setBotNames({ ...botNames, [l.level]: e.target.value })}
-                    onBlur={() => props.onBotNames(botNames)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                    }}
-                  />
-                  <span className="botnames__avg num">{l.average}</span>
+                <li key={l.level} className="botnames__level">
+                  <span className="botnames__head num">Gemiddelde {l.average}</span>
+                  {rosterAt(l.level).map((p) => (
+                    <span key={p.id} className="botnames__row">
+                      <span className={`player__badge player__badge--bot tier-${tier(p.id)}`} aria-hidden>
+                        <BotFace bot={p.id} size={22} />
+                      </span>
+                      <input
+                        className="text-input botnames__input"
+                        value={botNames[p.id] ?? ''}
+                        placeholder={p.name}
+                        maxLength={16}
+                        aria-label={`Andere naam voor ${p.name}, gemiddelde ${l.average}`}
+                        enterKeyHint="done"
+                        onChange={(e) => setBotNames({ ...botNames, [p.id]: e.target.value })}
+                        onBlur={() => props.onBotNames(botNames)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                        }}
+                      />
+                    </span>
+                  ))}
                 </li>
               ))}
             </ul>

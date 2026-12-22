@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { mergeHistory } from '../store/backup';
 import { askPersistent, loadHistory, saveHistory } from '../store/db';
-import { botName, MAX_LEVEL } from '../game/bot';
+import { rngFor } from '../game/board';
+import { botName, drawBot, levelOf, MAX_LEVEL } from '../game/bot';
 import { inOrder } from '../game/bull';
 import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
 import { ownerIndex } from '../store/me';
@@ -213,15 +214,17 @@ export function App() {
     if (m.mode !== 'x01' && m.mode !== 'cricket') return undefined;
     const botAt = (m.bots ?? []).map((b, i) => (b === null || b === undefined ? -1 : i)).filter((i) => i >= 0);
     if (botAt.length !== 1) return undefined;
-    const level = m.bots![botAt[0]]!;
+    const level = levelOf(m.bots![botAt[0]]!);
     const me = ownerIndex(m, prefs.name);
     if (level >= MAX_LEVEL || me === null || winnerOf(m) !== me) return undefined;
-    const name = botName(level + 1, prefs.botNames);
+    // Drawn from the match, so the name on the button stays the same while the screen is open.
+    const bot = drawBot(level + 1, [], rngFor(`${m.id}:next`, 0));
+    const name = botName(bot, prefs.botNames);
     return {
       name,
       onPlay: () => {
         const players = m.players.map((p, i) => (i === botAt[0] ? name : p));
-        const bots = m.players.map((_, i) => (i === botAt[0] ? level + 1 : null));
+        const bots = m.players.map((_, i) => (i === botAt[0] ? bot : null));
         setPrefs((p) => ({ ...p, players, bots }));
         start(createMatch(m.mode, players, m.config, bots), prefs.bullOff);
       },

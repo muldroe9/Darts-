@@ -1,7 +1,8 @@
+import { formText } from '../../game/bot';
 import { marksPerRound } from '../../game/cricket';
 import { fmt2, fmtPct, x01Stats } from '../../game/stats';
 import { scoringAverage } from '../../game/training';
-import { headline, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
+import { botForm, headline, isBot, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
 import { ownerIndex } from '../../store/me';
 import type { Match } from '../../store/storage';
 import { Arrow, Back } from '../components/Icons';
@@ -112,6 +113,10 @@ export function Result(props: {
     ];
     legs = [];
   }
+
+  // How good a day a bot had stays a secret until the match is over.
+  if (m.form)
+    rows.push({ label: 'Vorm van de dag', values: m.players.map((_, i) => (isBot(m, i) ? formText(botForm(m, i)) : '–')) });
 
   const scoreText = headline(m);
 

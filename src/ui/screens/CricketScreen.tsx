@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TARGETS, marksPerRound, replayCricket, targetLabel, type CricketEvent, type Target } from '../../game/cricket';
-import { rngFor } from '../../game/board';
-import { botCricketDart, persona, sigmaFor } from '../../game/bot';
+import { botCricketTurn, persona } from '../../game/bot';
 import { fmt2 } from '../../game/stats';
-import { botLevel, isBot } from '../../store/match';
+import { botAt, botForm, isBot } from '../../store/match';
 import type { CricketMatch, Settings } from '../../store/storage';
 import { Segmented } from '../components/Controls';
 import { Close, Marks, Undo } from '../components/Icons';
@@ -31,8 +30,8 @@ export function CricketScreen(props: {
   const [moment, setMoment] = useState<MomentData | null>(null);
   const clearMoment = useCallback(() => setMoment(null), []);
 
-  const level = botLevel(match, p);
-  const botTurn = !over && level !== null;
+  const bot = botAt(match, p);
+  const botTurn = !over && bot !== null;
 
   useWakeLock(!over);
 
@@ -53,8 +52,8 @@ export function CricketScreen(props: {
         kind: 'gameshot',
         big: 'Game shot',
         sub: `de wedstrijd voor ${players[next.winner]}${
-          botLevel(match, next.winner) !== null && persona(botLevel(match, next.winner)!).onWin
-            ? ` · “${persona(botLevel(match, next.winner)!).onWin}”`
+          botAt(match, next.winner) !== null && persona(botAt(match, next.winner)!).onWin
+            ? ` · “${persona(botAt(match, next.winner)!).onWin}”`
             : ''
         }`,
       });
@@ -84,15 +83,12 @@ export function CricketScreen(props: {
 
   // The bot throws one dart at a time; a pause first so a new leg or visit is easy to follow.
   useEffect(() => {
-    if (!botTurn || level === null) return;
+    if (!botTurn || bot === null) return;
     const fast = props.settings.botPace === 'quick';
-    const wait = state.dartsThisTurn.length ? (fast ? 320 : 700) : msg ? (fast ? 1000 : 1800) : fast ? 450 : 1000;
+    const tempo = persona(bot).style?.tempo ?? 1;
+    const wait = state.dartsThisTurn.length ? (fast ? 320 : 700) * tempo : msg ? (fast ? 1000 : 1800) : fast ? 450 : 1000;
     const t = window.setTimeout(
-      () =>
-        push(
-          botCricketDart(state, p, config.variant, sigmaFor(level), rngFor(match.id, match.events.length), persona(level).style),
-          true,
-        ),
+      () => push(botCricketTurn(match.id, bot, p, config, state, match.events.length, botForm(match, p)), true),
       wait,
     );
     return () => window.clearTimeout(t);
