@@ -10,6 +10,8 @@ export interface X01Config {
   legsToWin: number;
   /** 1 means the match is played in legs only. */
   setsToWin: number;
+  /** Set up as sets: only so the setup opens on Sets again when it was one set, which plays like legs. */
+  bySets?: boolean;
 }
 
 /** One visit to the board as it was entered. */

@@ -72,7 +72,7 @@ export function Setup(props: {
   });
   const [x01, setX01] = useState<X01Config>(props.prefs.x01);
   const [cricket, setCricket] = useState<CricketConfig>(props.prefs.cricket);
-  const [useSets, setUseSets] = useState(props.prefs.x01.setsToWin > 1);
+  const [useSets, setUseSets] = useState(props.prefs.x01.setsToWin > 1 || props.prefs.x01.bySets === true);
   const [clock, setClock] = useState<ClockConfig>(props.prefs.clock);
   const [bobs, setBobs] = useState<Bobs27Config>(props.prefs.bobs27);
   const [checkout, setCheckout] = useState<CheckoutConfig>(props.prefs.checkout);
@@ -111,7 +111,7 @@ export function Setup(props: {
     if (!ready) return;
     const levels = entries.map((e) => e.level);
     const config: Record<Mode, AnyConfig> = {
-      x01: { ...x01, setsToWin: useSets ? Math.max(2, x01.setsToWin) : 1 },
+      x01: { ...x01, setsToWin: useSets ? x01.setsToWin : 1, bySets: useSets },
       cricket,
       clock,
       bobs27: bobs,
@@ -469,9 +469,9 @@ export function Setup(props: {
               {useSets && (
                 <Stepper
                   title="Sets"
-                  sub={`Wie er eerst ${Math.max(2, x01.setsToWin)} wint`}
-                  value={Math.max(2, x01.setsToWin)}
-                  min={2}
+                  sub={`Wie er eerst ${x01.setsToWin} wint`}
+                  value={x01.setsToWin}
+                  min={1}
                   max={7}
                   onChange={(setsToWin) => setX01({ ...x01, setsToWin })}
                 />
