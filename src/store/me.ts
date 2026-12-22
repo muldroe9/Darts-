@@ -88,7 +88,11 @@ export function myCricket(history: Match[], name: string): MyCricket[] {
   return out;
 }
 
+/** Playing alone is no match to win: it counts for the averages, not for won and lost. */
+const versus = (m: Match) => m.players.length > 1;
+
 export interface X01Totals {
+  /** Matches against somebody. */
   matches: number;
   wins: number;
   average: number | null;
@@ -119,8 +123,8 @@ export function x01Totals(rows: MyX01[]): X01Totals {
   let legsWon = 0;
   let wonDarts = 0;
   const t: X01Totals = {
-    matches: rows.length,
-    wins: rows.filter((r) => r.won).length,
+    matches: rows.filter((r) => versus(r.match)).length,
+    wins: rows.filter((r) => r.won && versus(r.match)).length,
     average: null,
     firstNine: null,
     bestAverage: null,
@@ -178,8 +182,8 @@ export function cricketTotals(rows: MyCricket[]): CricketTotals {
   const marks = rows.reduce((n, r) => n + r.marks, 0);
   const rounds = rows.reduce((n, r) => n + r.rounds, 0);
   return {
-    matches: rows.length,
-    wins: rows.filter((r) => r.won).length,
+    matches: rows.filter((r) => versus(r.match)).length,
+    wins: rows.filter((r) => r.won && versus(r.match)).length,
     mpr: rounds ? marks / rounds : null,
     bestMpr: rows.some((r) => r.rounds) ? Math.max(...rows.filter((r) => r.rounds).map((r) => r.mpr)) : null,
     marks,
@@ -202,8 +206,7 @@ export function totals(history: Match[], name: string): Totals {
   const x = myX01(history, name);
   let scored = 0;
   let darts = 0;
-  // Practising alone at a party game is no match to win.
-  const matches = history.filter((m) => !(isGameMode(m.mode) && m.players.length === 1));
+  const matches = history.filter(versus);
   const t: Totals = {
     matches: matches.length,
     wins: matches.filter((m) => winnerOf(m) === myIndex(m, name)).length,

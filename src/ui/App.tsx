@@ -266,7 +266,11 @@ export function App() {
       prefs={prefs}
       current={current}
       history={history}
-      onQuickStart={() => start(createMatch('x01', prefs.players, prefs.x01, prefs.bots), prefs.bullOff)}
+      onQuickStart={() => {
+        // Always alone: the owner, else the first person set up last time.
+        const me = prefs.name.trim() || prefs.players.find((_, i) => (prefs.bots[i] ?? null) === null) || 'Speler 1';
+        start(createMatch('x01', [me], prefs.x01), false);
+      }}
       onResume={() => setView({ name: 'match' })}
       onStop={() => setCurrent(null)}
       onSetup={(mode) => setView({ name: 'setup', mode })}

@@ -125,7 +125,7 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
               <div className="tiles tiles--stats">
                 <Tile value={xt.average !== null ? fmt2(xt.average) : '–'} label="Gemiddelde" big />
                 <Tile value={xt.firstNine !== null ? fmt2(xt.firstNine) : '–'} label="Eerste 9" />
-                <Tile value={`${xt.wins}/${xt.matches}`} label="Gewonnen" />
+                <Tile value={xt.matches ? `${xt.wins}/${xt.matches}` : '–'} label="Gewonnen" />
                 <Tile
                   value={fmtPct(xt.checkoutHits, xt.checkoutChances)}
                   label={xt.checkoutChances ? `Uitgooi · ${xt.checkoutHits} van ${xt.checkoutChances}` : 'Uitgooi'}
@@ -171,7 +171,7 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
             <div className="tiles tiles--stats">
               <Tile value={ct.mpr !== null ? fmt2(ct.mpr) : '–'} label="Marks per ronde" big />
               <Tile value={ct.bestMpr !== null ? fmt2(ct.bestMpr) : '–'} label="Beste wedstrijd" />
-              <Tile value={`${ct.wins}/${ct.matches}`} label="Gewonnen" />
+              <Tile value={ct.matches ? `${ct.wins}/${ct.matches}` : '–'} label="Gewonnen" />
               <Tile value={String(ct.marks)} label="Marks totaal" />
             </div>
           )}

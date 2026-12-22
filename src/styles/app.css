@@ -2096,20 +2096,10 @@ button:disabled {
   gap: 14px;
 }
 
-/* Who plays and with which settings: every setting under its own label. */
+/* The settings, each under its own label. */
 .quick__match {
   border-top: 1px solid var(--lijn);
   padding: 12px 6px 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.quick__who {
-  font-weight: 600;
-  font-size: 15px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
 }
 
 .quick__facts {

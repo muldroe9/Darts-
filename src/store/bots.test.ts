@@ -65,3 +65,21 @@ describe('who is the owner in a match', () => {
     expect(myIndex(m(['Mr. 26', 'Henk'], [1, null]), '')).toBe(1);
   });
 });
+
+describe('playing alone', () => {
+  it('counts for the averages, not for won and lost', async () => {
+    const { myX01, totals, x01Totals } = await import('./me');
+    const alone = createMatch('x01', ['Jasper'], { ...DEFAULT_PREFS.x01, start: 301, legsToWin: 1 }) as X01Match;
+    const solo: Match = {
+      ...alone,
+      turns: [
+        { player: 0, score: 180, darts: 3 },
+        { player: 0, score: 121, darts: 3 },
+      ],
+      finishedAt: 2,
+    };
+    const history = [solo, played(1, 1, 1)];
+    expect(totals(history, 'Jasper')).toMatchObject({ matches: 1, wins: 0, highestFinish: 121 });
+    expect(x01Totals(myX01(history, 'Jasper'))).toMatchObject({ matches: 1, wins: 0, bestLeg: 6 });
+  });
+});

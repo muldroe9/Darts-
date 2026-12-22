@@ -51,15 +51,12 @@ export function Home(props: {
   const backupDue = !installTip && history.length >= 10 && (backupDays === null || backupDays >= 30);
 
   const x = prefs.x01;
-  const many = prefs.players.length > 2;
-  const quickWho = prefs.players.join(many ? ', ' : ' tegen ');
-  // What the quick match is played with, each with its own label.
+  // Quick start is always alone, with the X01 settings used last; each setting has its own label.
   const quickFacts: [string, string][] = [
     ['Spel', String(x.start)],
     ...(x.inRule === 'double' ? [['In', 'Dubbel'] as [string, string]] : []),
     ['Uit', { double: 'Dubbel', master: 'Master', single: 'Enkel' }[x.outRule]],
-    ['Tot', x.setsToWin > 1 ? `${x.setsToWin} sets` : `${x.legsToWin} ${x.legsToWin === 1 ? 'leg' : 'legs'}`],
-    ...(prefs.players.length > 1 ? [['Begint', prefs.bullOff ? 'Bullen' : prefs.players[0]] as [string, string]] : []),
+    x.setsToWin > 1 ? ['Sets', String(x.setsToWin)] : ['Legs', String(x.legsToWin)],
   ];
 
   return (
@@ -85,9 +82,11 @@ export function Home(props: {
                   <span className="pill__dot" aria-hidden />
                   <span className="num">gem. {fmt2(recentAvg)}</span>
                 </span>
-                <span className="muted num">
-                  {t.matches} {t.matches === 1 ? 'wedstrijd' : 'wedstrijden'} · {t.wins} gewonnen
-                </span>
+                {t.matches > 0 && (
+                  <span className="muted num">
+                    {t.matches} {t.matches === 1 ? 'wedstrijd' : 'wedstrijden'} · {t.wins} gewonnen
+                  </span>
+                )}
               </>
             ) : (
               <span className="muted">
@@ -154,11 +153,10 @@ export function Home(props: {
               </span>
               <span className="quick__text">
                 <span className="quick__title">Snel starten</span>
-                <span className="quick__sub">Eén losse wedstrijd</span>
+                <span className="quick__sub">In je eentje, zonder tegenstander</span>
               </span>
             </span>
             <span className="quick__match">
-              <span className="quick__who">{quickWho}</span>
               <span className="quick__facts">
                 {quickFacts.map(([label, value]) => (
                   <span key={label} className="quick__fact">
@@ -292,7 +290,7 @@ export function Home(props: {
           <span className="row-card__text">
             <span className="row-card__title x">Statistiek</span>
             <span className="row-card__sub">
-              {t.matches
+              {recentAvg !== null || t.matches
                 ? `Hoogste finish ${t.highestFinish || '–'} · ${t.s180}× 180 · beste leg ${t.bestLeg ?? '–'}`
                 : 'Je gemiddelde, finishes en uitslagen, per wedstrijd'}
             </span>
