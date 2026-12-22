@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { fmt2 } from '../../game/stats';
-import { OUT_LABEL } from '../../game/x01';
 import { matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
 import { botRecords, greeting, initials, myX01, totals } from '../../store/me';
 import { botName } from '../../game/bot';
@@ -52,8 +51,16 @@ export function Home(props: {
   const backupDue = !installTip && history.length >= 10 && (backupDays === null || backupDays >= 30);
 
   const x = prefs.x01;
-  const quickWho = prefs.players.join(' tegen ');
-  const quickLine = `${x.start} · ${OUT_LABEL[x.outRule]} · ${x.setsToWin > 1 ? `tot ${x.setsToWin} sets` : `tot ${x.legsToWin} ${x.legsToWin === 1 ? 'leg' : 'legs'}`}`;
+  const many = prefs.players.length > 2;
+  const quickWho = prefs.players.join(many ? ', ' : ' tegen ');
+  // What the quick match is played with, each with its own label.
+  const quickFacts: [string, string][] = [
+    ['Spel', String(x.start)],
+    ...(x.inRule === 'double' ? [['In', 'Dubbel'] as [string, string]] : []),
+    ['Uit', { double: 'Dubbel', master: 'Master', single: 'Enkel' }[x.outRule]],
+    ['Tot', x.setsToWin > 1 ? `${x.setsToWin} sets` : `${x.legsToWin} ${x.legsToWin === 1 ? 'leg' : 'legs'}`],
+    ...(prefs.players.length > 1 ? [['Begint', prefs.bullOff ? 'Bullen' : prefs.players[0]] as [string, string]] : []),
+  ];
 
   return (
     <main className="screen screen--tabs">
@@ -141,15 +148,24 @@ export function Home(props: {
 
         {!live && (
           <button type="button" className="quick press" onClick={props.onQuickStart}>
-            <span className="quick__go">
-              <Play size={20} />
+            <span className="quick__top">
+              <span className="quick__go">
+                <Play size={20} />
+              </span>
+              <span className="quick__text">
+                <span className="quick__title">Snel starten</span>
+                <span className="quick__sub">Eén losse wedstrijd</span>
+              </span>
             </span>
-            <span className="quick__text">
-              <span className="quick__title">Snel starten</span>
-              <span className="quick__sub">
-                {quickWho}
-                <br />
-                {quickLine}
+            <span className="quick__match">
+              <span className="quick__who">{quickWho}</span>
+              <span className="quick__facts">
+                {quickFacts.map(([label, value]) => (
+                  <span key={label} className="quick__fact">
+                    <span className="quick__label">{label}</span>
+                    <span className="quick__value num">{value}</span>
+                  </span>
+                ))}
               </span>
             </span>
           </button>
