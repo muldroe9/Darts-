@@ -8,6 +8,7 @@ import {
   botX01Visit,
   cricketAim,
   drawBot,
+  drawFoes,
   formOf,
   formText,
   persona,
@@ -203,6 +204,19 @@ describe('the roster', () => {
     }
     expect(drawBot(10, [10])).toBe(10);
     expect(persona(drawBot(14)).level).toBe(10);
+  });
+
+  it('fills the seats of a match by level, without doubles or the last opponents', () => {
+    for (let i = 0; i < 40; i++) {
+      const foes = drawFoes([null, 3, 3, 9], [19, 9], seeded(i));
+      expect(foes[0]).toBeNull();
+      expect(foes.slice(1).map((b) => persona(b!).level)).toEqual([3, 3, 9]);
+      expect(new Set(foes).size).toBe(4);
+      expect(foes).not.toContain(19);
+      expect(foes[3]).toBe(42);
+    }
+    // Both on the level played last: only the very last one stays out.
+    expect(drawFoes([9], [42, 9], seeded(1))).toEqual([9]);
   });
 
   for (const level of BOT_LEVELS) {

@@ -54,6 +54,21 @@ export function drawBot(level: number, avoid: number[] = [], rng: Rng = Math.ran
   return from[Math.min(from.length - 1, Math.floor(rng() * from.length))].id;
 }
 
+/**
+ * Opponents for the levels picked in the setup (null for a person): never the same one twice, and not the
+ * ones played last when a level has others.
+ */
+export function drawFoes(levels: (number | null)[], recent: number[] = [], rng: Rng = Math.random): (number | null)[] {
+  const taken: number[] = [];
+  return levels.map((level) => {
+    if (level === null) return null;
+    const free = rosterAt(level).some((p) => !taken.includes(p.id) && !recent.includes(p.id));
+    const bot = drawBot(level, free ? [...taken, ...recent] : [...taken, ...recent.slice(0, 1)], rng);
+    taken.push(bot);
+    return bot;
+  });
+}
+
 /** Colour tier of a bot: the club players, the top players, the last step. */
 export function tier(bot: number): 'club' | 'top' | 'boss' {
   return levelOf(bot) >= MAX_LEVEL ? 'boss' : persona(bot).top ? 'top' : 'club';

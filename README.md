@@ -17,12 +17,12 @@ Een installeerbare web-app (PWA) in de Arena-huisstijl: zwart, één felle kleur
   - Beurtenlijst per leg: tik op een eigen beurt om een typfout te herstellen. Een wijziging die verandert wie de leg uitgooit wordt geweigerd.
   - Met drie tot zes spelers staat de stand in een raster van twee kolommen, zodat het toetsenbord altijd past; naast elke naam staat de laatste beurt.
 - **Cricket**: standaard en cut-throat, per pijl in te voeren, met enkel, dubbel en triple.
-- **Tegen de computer**: tien niveaus als een ladder, van gemiddelde 20 tot 110. Jij kiest het niveau, de app loot de tegenstander; met één tik krijg je een andere. In totaal 42:
+- **Tegen de computer**: tien niveaus als een ladder, van gemiddelde 20 tot 110. Bij het instellen kies je alleen een gemiddelde. Daarna zie je wie de app voor je loot; met één tik krijg je een ander. In totaal 42:
   - **Clubspelers** (20 tot en met 70), vijf per niveau. Hun naam zegt hoe ze gooien, en dat merk je: Jojo gooit de ene beurt honderd en de volgende elf, Bibber Bert gaat trillen zodra jij op een finish staat, Diesel Dennis wordt elke leg beter. Hun karakters staan in `src/game/roster.ts`.
   - **Topspelers** (80 tot en met 110): echte spelers, met Phil Taylor alleen op de laatste trede. Zij krijgen geen verzonnen uitspraken of zwakke plekken.
   - **Vorm van de dag**: elke bot is per wedstrijd iets beter of slechter dan normaal. Welke dag hij had, staat pas in de uitslag. Alleen Carla is altijd even goed.
   - De bot gooit echt: elke pijl wordt op een dartbord met de echte maten gesimuleerd, met een afwijking die bij de speler hoort. Alle afwijkingen zijn met simulaties zo afgesteld dat het gemiddelde in de uitslag klopt met het niveau; de tests bewaken dat.
-  - Je haalt een trede door iemand van dat niveau te verslaan. Na een overwinning brengt één knop je naar een tegenstander op de volgende trede. Je stand per tegenstander staat in Statistiek, en in Profiel geef je ze een eigen naam.
+  - Je haalt een trede door iemand van dat niveau te verslaan. Na een overwinning loot één knop een tegenstander op de volgende trede. Je stand per tegenstander staat in Statistiek, en in Profiel geef je ze een eigen naam.
   - Terugdraaien gaat terug naar je eigen laatste beurt. De pijlen van de bot hangen af van de wedstrijd en de beurt, niet van het toeval van dat moment.
   - Bij Cricket staat per niveau de marks per ronde, en na de beurt van de bot staat even wat hij gooide (T20 · 19 · mis). Nummers die iedereen gesloten heeft, zijn niet meer aan te tikken.
 - **Samen spelen of tegen de bot**: Samen spelen opent altijd met alleen mensen, ook als je vorige wedstrijd tegen een bot was (een bot toevoegen kan daar nog wel). Tegen de bot opent met één bot op het niveau dat je het laatst speelde. Via Spellen kies je X01 of Cricket met de opstelling van de vorige keer.

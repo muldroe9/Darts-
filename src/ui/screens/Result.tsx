@@ -15,7 +15,7 @@ export function Result(props: {
   onHome: () => void;
   onRematch: () => void;
   /** Set when the owner just beat a bot that is not the last step: play the next one. */
-  next?: { name: string; onPlay: () => void };
+  next?: { average: number; onPlay: () => void };
 }) {
   const { match: m } = props;
   const winner = winnerOf(m);
@@ -212,7 +212,7 @@ export function Result(props: {
         <div className="dock__stack">
           {props.next && (
             <button type="button" className="cta press" onClick={props.next.onPlay}>
-              Volgende trede: {props.next.name}
+              Volgende trede: gemiddelde {props.next.average}
               <span className="cta__arrow">
                 <Arrow />
               </span>

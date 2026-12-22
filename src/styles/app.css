@@ -3240,19 +3240,6 @@ button.notice {
   color: var(--tier);
 }
 
-.player__top {
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--wit);
-  color: var(--zwart);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  vertical-align: 2px;
-}
-
 .foe {
   position: relative;
   border-radius: 22px;
@@ -3344,6 +3331,100 @@ button.notice {
   box-shadow: 0 0 0 2px var(--wit);
 }
 
+.foe__face,
+.foe__text {
+  animation: foe-in 0.28s ease both;
+}
+
+@keyframes foe-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foe__face,
+  .foe__text {
+    animation: none;
+  }
+}
+
+.foes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+  padding-bottom: 110px;
+}
+
+/* One opponent gets the whole screen. */
+.foes--one {
+  flex: 1;
+  justify-content: center;
+  margin-top: 0;
+}
+
+.foes--one .foe {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'face'
+    'text'
+    'ladder'
+    'draw';
+  gap: 20px;
+  padding: 28px 20px 20px;
+  border-radius: 28px;
+}
+
+.foes--one .foe__face {
+  width: 132px;
+  height: 132px;
+  border-radius: 40px;
+  justify-self: center;
+}
+
+.foes--one .foe__text {
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.foes--one .foe__kicker {
+  font-size: 12px;
+}
+
+.foes--one .foe__name {
+  font-size: 28px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-height: 700px) {
+  .foes--one {
+    margin-top: 14px;
+  }
+
+  .foes--one .foe {
+    gap: 14px;
+    padding: 18px 16px 16px;
+  }
+
+  .foes--one .foe__face {
+    width: 104px;
+    height: 104px;
+    border-radius: 32px;
+  }
+}
+
+.foes--one .foe__line {
+  font-size: 15px;
+  text-wrap: balance;
+}
+
+.foes--one .foe__record {
+  font-size: 13px;
+}
+
 .dock__stack {
   width: 100%;
   display: flex;
@@ -3411,7 +3492,6 @@ button.notice {
 }
 
 @media (max-width: 360px) {
-  .player__top,
   .player__bot-sub .meter {
     display: none;
   }

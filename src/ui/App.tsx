@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { mergeHistory } from '../store/backup';
 import { askPersistent, loadHistory, saveHistory } from '../store/db';
-import { rngFor } from '../game/board';
-import { botName, drawBot, levelOf, MAX_LEVEL } from '../game/bot';
+import { BOT_LEVELS, botName, drawFoes, levelOf, MAX_LEVEL } from '../game/bot';
 import { inOrder } from '../game/bull';
 import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
 import { ownerIndex } from '../store/me';
@@ -13,6 +12,7 @@ import { TabBar, type Tab } from './components/TabBar';
 import { BullScreen } from './screens/BullScreen';
 import { CricketScreen } from './screens/CricketScreen';
 import { BobsScreen, CheckoutScreen, ClockScreen, KillerScreen, ScoringScreen, ShanghaiScreen } from './screens/Games';
+import { FoeScreen } from './screens/FoeScreen';
 import { Home } from './screens/Home';
 import { Profile } from './screens/Profile';
 import { Result } from './screens/Result';
@@ -21,9 +21,21 @@ import { Stats } from './screens/Stats';
 import { X01Screen } from './screens/X01Screen';
 import { useAppUpdate } from './update';
 
+/** A match against bots that is set up, with the opponents drawn but not settled yet. */
+interface Draft {
+  mode: Mode;
+  players: string[];
+  config: AnyConfig;
+  bots: (number | null)[];
+  bullOff: boolean;
+  /** Set when it came from a result: back goes there. */
+  from?: string;
+}
+
 type View =
   | { name: 'home'; tab?: Tab }
   | { name: 'setup'; mode: Mode; vsBot?: boolean; together?: boolean }
+  | { name: 'foe'; draft: Draft }
   | { name: 'bull'; match: Match }
   | { name: 'match' }
   | { name: 'result'; id: string; from?: Tab };
@@ -132,10 +144,25 @@ export function App() {
     }
   }, [current, setView]);
 
-  const saveSetup = (mode: Mode, players: string[], config: AnyConfig, bots: (number | null)[], bullOff: boolean) => {
+  /** The bots of the last matches, newest first: they stay out of the next draw where they can. */
+  const recentBots = () => history.flatMap((m) => m.bots?.filter((b) => b !== null) ?? []).slice(0, 2);
+
+  /** The draft with these bots: remembered for next time, then on to the board. */
+  const startDraft = (d: Draft, bots: (number | null)[]) => {
+    const players = d.players.map((n, i) => {
+      const bot = bots[i];
+      return bot === null ? n : botName(bot, prefs.botNames);
+    });
+    setPrefs((p) => ({ ...p, players, bots }));
+    start(createMatch(d.mode, players, d.config, bots), d.bullOff);
+  };
+
+  const saveSetup = (mode: Mode, players: string[], config: AnyConfig, levels: (number | null)[], bullOff: boolean) => {
+    const bots = drawFoes(levels, recentBots());
     // The party games have no bots: the bots picked for X01 and Cricket stay in the prefs for next time.
     setPrefs((p) => ({ ...p, players, ...(isGameMode(mode) ? {} : { bots, bullOff }), [mode]: config }));
-    start(createMatch(mode, players, config, bots), bullOff);
+    if (bots.some((b) => b !== null)) setView({ name: 'foe', draft: { mode, players, config, bots, bullOff } });
+    else start(createMatch(mode, players, config, bots), bullOff);
   };
 
   let screen;
@@ -149,6 +176,18 @@ export function App() {
         history={history}
         onBack={() => setView({ name: 'home' })}
         onStart={saveSetup}
+      />
+    );
+  } else if (view.name === 'foe') {
+    const { draft } = view;
+    screen = (
+      <FoeScreen
+        bots={draft.bots}
+        bullOff={draft.bullOff}
+        prefs={prefs}
+        history={history}
+        onBack={() => setView(draft.from ? { name: 'result', id: draft.from } : { name: 'setup', mode: draft.mode })}
+        onStart={(bots) => startDraft(draft, bots)}
       />
     );
   } else if (view.name === 'bull') {
@@ -221,16 +260,15 @@ export function App() {
     const level = levelOf(m.bots![botAt[0]]!);
     const me = ownerIndex(m, prefs.name);
     if (level >= MAX_LEVEL || me === null || winnerOf(m) !== me) return undefined;
-    // Drawn from the match, so the name on the button stays the same while the screen is open.
-    const bot = drawBot(level + 1, [], rngFor(`${m.id}:next`, 0));
-    const name = botName(bot, prefs.botNames);
     return {
-      name,
+      average: BOT_LEVELS[level].average,
       onPlay: () => {
-        const players = m.players.map((p, i) => (i === botAt[0] ? name : p));
-        const bots = m.players.map((_, i) => (i === botAt[0] ? bot : null));
-        setPrefs((p) => ({ ...p, players, bots }));
-        start(createMatch(m.mode, players, m.config, bots), prefs.bullOff);
+        const levels = m.players.map((_, i) => (i === botAt[0] ? level + 1 : null));
+        const { mode, players, config } = m;
+        setView({
+          name: 'foe',
+          draft: { mode, players, config, bots: drawFoes(levels, recentBots()), bullOff: prefs.bullOff, from: m.id },
+        });
       },
     };
   }
