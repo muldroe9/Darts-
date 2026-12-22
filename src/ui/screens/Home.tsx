@@ -3,7 +3,7 @@ import { fmt2 } from '../../game/stats';
 import { matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
 import { greeting, initials, myX01, x01Totals, totals } from '../../store/me';
 import type { Match, Mode, Prefs } from '../../store/storage';
-import { AimArt, BoardArt, BotArt, ClockArt, MarksArt, ScoreArt, TriArt } from '../components/Art';
+import { AimArt, BoardArt, BotArt, ClockArt, ScoreArt, TriArt } from '../components/Art';
 import { Sheet } from '../components/Controls';
 import { Arrow, Close, Logo, Person, Play, Save, Share } from '../components/Icons';
 import { isIos, isStandalone } from '../device';
@@ -197,32 +197,6 @@ export function Home(props: {
             <Arrow size={18} />
           </button>
         )}
-
-        <section className="section" aria-labelledby="modes-title">
-          <div className="section__head">
-            <h2 className="section__title x" id="modes-title">
-              Spellen
-            </h2>
-          </div>
-          <button type="button" className="game press" onClick={() => props.onSetup('x01')}>
-            <ScoreArt text="501" className="game__art" />
-            <span className="game__text">
-              <span className="game__title x">X01</span>
-            </span>
-            <span className="game__arrow">
-              <Arrow size={18} />
-            </span>
-          </button>
-          <button type="button" className="game press" onClick={() => props.onSetup('cricket')}>
-            <MarksArt className="game__art game__art--marks" />
-            <span className="game__text">
-              <span className="game__title x">Cricket</span>
-            </span>
-            <span className="game__arrow">
-              <Arrow size={18} />
-            </span>
-          </button>
-        </section>
 
         <section className="section" aria-labelledby="training-title">
           <div className="section__head">

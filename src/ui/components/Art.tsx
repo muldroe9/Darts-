@@ -58,20 +58,6 @@ export function BotArt({ className }: { className?: string }) {
   );
 }
 
-/** Cricket marks, large: one, two, closed. */
-export function MarksArt({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 220 80" aria-hidden>
-      <g fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round">
-        <path d="M40 14L18 66" />
-        <path d="M110 14L88 66M88 14l22 52" />
-        <circle cx="180" cy="40" r="28" />
-        <path d="M191 22l-22 36M169 22l22 36" />
-      </g>
-    </svg>
-  );
-}
-
 /** A checkout in outline type. */
 export function ScoreArt({ text, className }: { text: string; className?: string }) {
   return (

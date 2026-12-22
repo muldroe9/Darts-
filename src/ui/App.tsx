@@ -6,7 +6,7 @@ import { BOT_LEVELS, botName, drawFoes, levelOf, MAX_LEVEL } from '../game/bot';
 import { inOrder } from '../game/bull';
 import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
 import { ownerIndex } from '../store/me';
-import { isGameMode, normalizePrefs, storage, type AnyConfig, type Match, type Mode, type Prefs } from '../store/storage';
+import { normalizePrefs, storage, type AnyConfig, type Match, type Mode, type Prefs } from '../store/storage';
 import { Sheet } from './components/Controls';
 import { TabBar, type Tab } from './components/TabBar';
 import { BullScreen } from './screens/BullScreen';
@@ -160,7 +160,12 @@ export function App() {
   const saveSetup = (mode: Mode, players: string[], config: AnyConfig, levels: (number | null)[], bullOff: boolean) => {
     const bots = drawFoes(levels, recentBots());
     // The party games have no bots: the bots picked for X01 and Cricket stay in the prefs for next time.
-    setPrefs((p) => ({ ...p, players, ...(isGameMode(mode) ? {} : { bots, bullOff }), [mode]: config }));
+    setPrefs((p) => ({
+      ...p,
+      players,
+      ...(mode === 'x01' || mode === 'cricket' ? { bots, bullOff, lastMode: mode } : {}),
+      [mode]: config,
+    }));
     if (bots.some((b) => b !== null)) setView({ name: 'foe', draft: { mode, players, config, bots, bullOff } });
     else start(createMatch(mode, players, config, bots), bullOff);
   };
@@ -319,8 +324,8 @@ export function App() {
       onResume={() => setView({ name: 'match' })}
       onStop={() => setCurrent(null)}
       onSetup={(mode) => setView({ name: 'setup', mode })}
-      onVsBot={() => setView({ name: 'setup', mode: 'x01', vsBot: true })}
-      onTogether={() => setView({ name: 'setup', mode: 'x01', together: true })}
+      onVsBot={() => setView({ name: 'setup', mode: prefs.lastMode, vsBot: true })}
+      onTogether={() => setView({ name: 'setup', mode: prefs.lastMode, together: true })}
       onProfile={() => goTab('profile')}
       onHideInstallTip={() => setPrefs((p) => ({ ...p, hideInstallTip: true }))}
     />

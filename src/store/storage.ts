@@ -98,6 +98,9 @@ export interface Configs {
 }
 export type AnyConfig = Configs[Mode];
 
+/** The two games played as a match, against people or bots. */
+export type MatchMode = 'x01' | 'cricket';
+
 export interface Prefs {
   /** The person who owns this phone; their numbers are the ones on Home and in Statistieken. */
   name: string;
@@ -120,6 +123,8 @@ export interface Prefs {
   botNames: Partial<Record<number, string>>;
   /** Bullen for who starts an X01 or Cricket match, else the order as entered. */
   bullOff: boolean;
+  /** The game a match was last set up for: the setup opens on it again. */
+  lastMode: MatchMode;
 }
 
 export type BotPace = 'calm' | 'quick';
@@ -153,6 +158,7 @@ export const DEFAULT_PREFS: Prefs = {
   hideInstallTip: false,
   botNames: {},
   bullOff: true,
+  lastMode: 'x01',
 };
 
 const KEYS = { current: 'oche.current.v1', history: 'oche.history.v1', prefs: 'oche.prefs.v1' };
@@ -216,6 +222,7 @@ export function normalizePrefs(p: Partial<Prefs>): Prefs {
     hideInstallTip: p.hideInstallTip === true,
     botNames: cleanBotNames(p.botNames),
     bullOff: p.bullOff !== false,
+    lastMode: p.lastMode === 'cricket' ? 'cricket' : 'x01',
   };
 }
 

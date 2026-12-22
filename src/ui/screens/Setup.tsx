@@ -6,7 +6,7 @@ import type { Bobs27Config, ClockConfig, KillerConfig, ShanghaiConfig } from '..
 import type { CheckoutConfig, ScoringConfig } from '../../game/training';
 import type { X01Config } from '../../game/x01';
 import { MODE_NAME } from '../../store/match';
-import { isGameMode, type AnyConfig, type Configs, type Match, type Mode, type Prefs } from '../../store/storage';
+import { isGameMode, type AnyConfig, type Configs, type Match, type MatchMode, type Mode, type Prefs } from '../../store/storage';
 import { BotFace } from '../components/Art';
 import { Segmented, Stepper } from '../components/Controls';
 import { Arrow, Back, Close, Grip, Minus, Plus } from '../components/Icons';
@@ -34,7 +34,8 @@ export function Setup(props: {
   /** `levels` has the level of every bot, null for a person. */
   onStart: (mode: Mode, players: string[], config: AnyConfig, levels: (number | null)[], bullOff: boolean) => void;
 }) {
-  const { mode } = props;
+  // X01 and Cricket share this screen: switching keeps the players and changes only the settings below them.
+  const [mode, setMode] = useState(props.mode);
   const game = isGameMode(mode);
   // The level played last carries on, also when the last match was without a bot.
   const lastBot = props.history.find((m) => m.bots?.some((b) => b !== null))?.bots?.find((b) => b !== null) ?? null;
@@ -80,6 +81,9 @@ export function Setup(props: {
   const [shanghai, setShanghai] = useState<ShanghaiConfig>(props.prefs.shanghai);
   const [killer, setKiller] = useState<Configs['killer']>(props.prefs.killer);
   const [bull, setBull] = useState(props.prefs.bullOff);
+
+  // How the screen was opened; adding or removing a bot does not rename it.
+  const [title] = useState(() => (entries.some((e) => e.level !== null) ? 'Tegen de bot' : 'Samen spelen'));
 
   const names = entries.map((e, i) => (e.level !== null ? 'De bot' : e.name.trim() || `Speler ${i + 1}`));
   const bots = entries.filter((e) => e.level !== null).length;
@@ -129,12 +133,26 @@ export function Setup(props: {
         <button type="button" className="round-btn press" aria-label="Terug" onClick={props.onBack}>
           <Back />
         </button>
-        <span className="topbar__title x">{game ? 'Nieuw spel' : 'Nieuwe wedstrijd'}</span>
+        {game ? <span className="topbar__title x">Nieuw spel</span> : <h1 className="topbar__title x">{title}</h1>}
         <span />
       </header>
 
       <div className="setup">
-        <h1 className="setup__title x">{MODE_NAME[mode]}</h1>
+        {mode === 'x01' || mode === 'cricket' ? (
+          <Segmented<MatchMode>
+            label="Spel"
+            value={mode}
+            options={[
+              { value: 'x01', label: MODE_NAME.x01 },
+              { value: 'cricket', label: MODE_NAME.cricket },
+            ]}
+            onChange={setMode}
+            display
+            large
+          />
+        ) : (
+          <h1 className="setup__title x">{MODE_NAME[mode]}</h1>
+        )}
 
         <div className="field">
           <span className="label" id="players-label">

@@ -308,6 +308,20 @@ button:disabled {
   font-size: 17px;
 }
 
+.seg__opt--x[aria-checked='true'] {
+  font-weight: 800;
+}
+
+.seg--large {
+  border-radius: 20px;
+}
+
+.seg--large .seg__opt {
+  height: 56px;
+  border-radius: 16px;
+  font-size: 20px;
+}
+
 /* ---------- Stepper ---------- */
 
 .stepper {
@@ -2213,71 +2227,6 @@ button:disabled {
   line-height: 1.35;
   color: var(--grijs);
   text-wrap: pretty;
-}
-
-/* Game cards */
-.game {
-  position: relative;
-  overflow: hidden;
-  width: 100%;
-  min-height: 132px;
-  border-radius: 24px;
-  background: linear-gradient(160deg, #1c1c20, #131315);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
-  padding: 18px 18px 18px 20px;
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  text-align: left;
-  color: var(--wit);
-  isolation: isolate;
-}
-
-.game__art {
-  position: absolute;
-  z-index: -1;
-  right: 18px;
-  top: 12px;
-  width: 170px;
-  height: 64px;
-  color: rgb(204 255 51 / 0.28);
-  pointer-events: none;
-}
-
-.game__art--marks {
-  width: 132px;
-  height: 48px;
-  top: 16px;
-  right: 22px;
-}
-
-/* As high as the arrow, so the title sits level with it. */
-.game__text {
-  flex: 1;
-  min-width: 0;
-  min-height: 40px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.game__title {
-  font-weight: 900;
-  font-size: 26px;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-}
-
-.game__arrow {
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
-  background: var(--staal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
 }
 
 /* Tab bar */

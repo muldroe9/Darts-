@@ -71,6 +71,12 @@ describe('bot personas', () => {
     ]);
   });
 
+  it('opens on the game of last time, X01 when there is none', () => {
+    expect(normalizePrefs({}).lastMode).toBe('x01');
+    expect(normalizePrefs({ lastMode: 'cricket' }).lastMode).toBe('cricket');
+    expect(normalizePrefs({ lastMode: 'killer' as never }).lastMode).toBe('x01');
+  });
+
   it('marks new matches against a bot as having a form of the day', () => {
     expect(played(19, 0, 1).form).toBe(true);
     expect(createMatch('x01', ['Jasper'], DEFAULT_PREFS.x01).form).toBeUndefined();
