@@ -114,7 +114,7 @@ export function Profile(props: {
           </label>
         </div>
         <p className="hint">
-          Met je naam weten we welke speler jij bent. Je gemiddelde op Start en in Statistiek gaat dan over jou, en je staat
+          Met je naam weten we welke speler jij bent. Je gemiddelde op Start en in Statistieken gaat dan over jou, en je staat
           vooraan als je een nieuwe wedstrijd maakt.
         </p>
 

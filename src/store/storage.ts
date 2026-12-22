@@ -99,7 +99,7 @@ export interface Configs {
 export type AnyConfig = Configs[Mode];
 
 export interface Prefs {
-  /** The person who owns this phone; their numbers are the ones on Home and in Statistiek. */
+  /** The person who owns this phone; their numbers are the ones on Home and in Statistieken. */
   name: string;
   players: string[];
   bots: (number | null)[];

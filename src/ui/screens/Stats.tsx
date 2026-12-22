@@ -74,7 +74,7 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
     <main className="screen screen--tabs">
       <header className="page-head">
         <span className="hello__kicker">Op dit toestel</span>
-        <h1 className="page-head__title x">Statistiek</h1>
+        <h1 className="page-head__title x">Statistieken</h1>
       </header>
 
       {history.length === 0 ? (

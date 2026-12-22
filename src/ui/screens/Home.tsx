@@ -276,7 +276,7 @@ export function Home(props: {
             <Chart size={24} />
           </span>
           <span className="row-card__text">
-            <span className="row-card__title x">Statistiek</span>
+            <span className="row-card__title x">Statistieken</span>
             <span className="row-card__sub">
               {recentAvg !== null || t.matches
                 ? `Hoogste finish ${t.highestFinish || '–'} · ${t.s180}× 180 · beste leg ${t.bestLeg ?? '–'}`

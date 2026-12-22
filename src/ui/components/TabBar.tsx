@@ -4,7 +4,7 @@ export type Tab = 'start' | 'stats' | 'profile';
 
 const TABS: { id: Tab; label: string; Icon: typeof Target }[] = [
   { id: 'start', label: 'Spelen', Icon: Target },
-  { id: 'stats', label: 'Statistiek', Icon: Chart },
+  { id: 'stats', label: 'Statistieken', Icon: Chart },
   { id: 'profile', label: 'Profiel', Icon: Person },
 ];
 

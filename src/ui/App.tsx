@@ -63,7 +63,7 @@ export function App() {
     }
   }, []);
   const [pending, setPending] = useState<{ match: Match; bull: boolean } | null>(null);
-  // A new version loads on Home, Statistiek, Profiel or a result: never during setup, bullen or a game.
+  // A new version loads on Home, Statistieken, Profiel or a result: never during setup, bullen or a game.
   useAppUpdate((view.name === 'home' || view.name === 'result') && !pending);
 
   useEffect(() => {
