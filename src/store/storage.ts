@@ -1,4 +1,5 @@
 import { isBotId } from '../game/bot';
+import { isCup, type Cup, type FriendsSetup } from '../game/cup';
 import type { CricketConfig, CricketEvent } from '../game/cricket';
 import type { Bobs27Config, ClockConfig, GameEvent, KillerConfig, ShanghaiConfig } from '../game/party';
 import type { CheckoutConfig, ScoringConfig } from '../game/training';
@@ -24,6 +25,8 @@ interface MatchBase {
   finishedAt?: number;
   /** Stopped before the end and kept: the visits count, but nobody won. finishedAt is when it was stopped. */
   stopped?: true;
+  /** The tournament game this match is, with the tournament's places of the players in their order here. */
+  cup?: { id: string; game: number; seats: number[]; title: string };
 }
 
 export interface X01Match extends MatchBase {
@@ -129,6 +132,19 @@ export interface Prefs {
   lastMode: MatchMode;
   /** The people of the last match for two or more, kept through matches alone or against a bot. */
   mates: string[];
+  /** Every tournament won by a person, newest first. */
+  trophies: Trophy[];
+  /** The last tournament with friends as it was set up. */
+  friends: FriendsSetup | null;
+}
+
+export interface Trophy {
+  /** The id of the tournament. */
+  id: string;
+  /** Index in CUPS, or null with friends. */
+  cup: number | null;
+  name: string;
+  at: number;
 }
 
 export type BotPace = 'calm' | 'quick';
@@ -164,9 +180,11 @@ export const DEFAULT_PREFS: Prefs = {
   bullOff: true,
   lastMode: 'x01',
   mates: [],
+  trophies: [],
+  friends: null,
 };
 
-const KEYS = { current: 'oche.current.v1', history: 'oche.history.v1', prefs: 'oche.prefs.v1' };
+const KEYS = { current: 'oche.current.v1', history: 'oche.history.v1', prefs: 'oche.prefs.v1', cup: 'oche.cup.v1' };
 const HISTORY_LIMIT = 2000;
 
 function read<T>(key: string, fallback: T): T {
@@ -198,6 +216,11 @@ function writeHistory(h: Match[]) {
 export const storage = {
   loadCurrent: () => read<Match | null>(KEYS.current, null),
   saveCurrent: (m: Match | null) => write(KEYS.current, m),
+  loadCup: (): Cup | null => {
+    const c = read<unknown>(KEYS.cup, null);
+    return isCup(c) ? c : null;
+  },
+  saveCup: (c: Cup | null) => write(KEYS.cup, c),
   loadHistory: () => read<Match[]>(KEYS.history, []),
   saveHistory: writeHistory,
   loadPrefs: (): Prefs => normalizePrefs(read<Partial<Prefs>>(KEYS.prefs, {})),
@@ -229,6 +252,37 @@ export function normalizePrefs(p: Partial<Prefs>): Prefs {
     bullOff: p.bullOff !== false,
     lastMode: p.lastMode === 'cricket' ? 'cricket' : 'x01',
     mates: Array.isArray(p.mates) ? p.mates.filter((n) => typeof n === 'string') : [],
+    trophies: Array.isArray(p.trophies) ? p.trophies.filter(isTrophy) : [],
+    friends: cleanFriends(p.friends),
+  };
+}
+
+function isTrophy(t: unknown): t is Trophy {
+  const x = t as Trophy | null;
+  return (
+    !!x &&
+    typeof x.id === 'string' &&
+    typeof x.name === 'string' &&
+    typeof x.at === 'number' &&
+    (x.cup === null || typeof x.cup === 'number')
+  );
+}
+
+/** Both lists together, each tournament once, newest first. */
+export function mergeTrophies(here: Trophy[], incoming: Trophy[]): Trophy[] {
+  const ids = new Set(here.map((t) => t.id));
+  return [...here, ...incoming.filter((t) => isTrophy(t) && !ids.has(t.id))].sort((a, b) => b.at - a.at);
+}
+
+function cleanFriends(f: FriendsSetup | null | undefined): FriendsSetup | null {
+  if (!f || !Array.isArray(f.players) || !f.players.every((n) => typeof n === 'string')) return null;
+  const players = f.players.slice(0, 8);
+  return {
+    players,
+    size: f.size === 4 && players.length <= 4 ? 4 : 8,
+    start: f.start === 301 ? 301 : 501,
+    legs: Math.min(5, Math.max(1, Math.round(Number(f.legs)) || 2)),
+    level: Math.min(10, Math.max(1, Math.round(Number(f.level)) || 3)),
   };
 }
 

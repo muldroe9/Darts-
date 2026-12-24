@@ -4,15 +4,39 @@ import { mergeHistory } from '../store/backup';
 import { askPersistent, loadHistory, saveHistory } from '../store/db';
 import { BOT_LEVELS, botName, drawFoes, levelOf, MAX_LEVEL } from '../game/bot';
 import { inOrder } from '../game/bull';
-import { createMatch, hasProgress, rematch, resumeMatch, stopMatch, winnerOf } from '../store/match';
+import {
+  cupConfig,
+  cupName,
+  cupWinner,
+  finishGame,
+  friendsCup,
+  openGames,
+  roundName,
+  roundOf,
+  sidesOf,
+  soloCup,
+  type Cup,
+} from '../game/cup';
+import { createMatch, hasProgress, matchScore, rematch, resumeMatch, stopMatch, winnerOf } from '../store/match';
 import { matesOf, ownerIndex } from '../store/me';
 import { bestsBefore } from '../store/records';
-import { normalizePrefs, storage, type AnyConfig, type Match, type Mode, type Prefs } from '../store/storage';
+import {
+  mergeTrophies,
+  newId,
+  normalizePrefs,
+  storage,
+  type AnyConfig,
+  type Match,
+  type Mode,
+  type Prefs,
+} from '../store/storage';
 import { Sheet } from './components/Controls';
 import { TabBar, type Tab } from './components/TabBar';
 import { BullScreen } from './screens/BullScreen';
 import { CricketScreen } from './screens/CricketScreen';
 import { BobsScreen, CheckoutScreen, ClockScreen, KillerScreen, ScoringScreen, ShanghaiScreen } from './screens/Games';
+import { CupScreen } from './screens/CupScreen';
+import { CupSetup } from './screens/CupSetup';
 import { FoeScreen } from './screens/FoeScreen';
 import { Home } from './screens/Home';
 import { Profile } from './screens/Profile';
@@ -39,11 +63,14 @@ type View =
   | { name: 'foe'; draft: Draft }
   | { name: 'bull'; match: Match }
   | { name: 'match' }
+  | { name: 'cups' }
+  | { name: 'cup' }
   | { name: 'result'; id: string; from?: Tab };
 
 export function App() {
   const [prefs, setPrefs] = useState<Prefs>(storage.loadPrefs);
   const [current, setCurrent] = useState<Match | null>(storage.loadCurrent);
+  const [cup, setCup] = useState<Cup | null>(storage.loadCup);
   const [history, setHistory] = useState<Match[]>([]);
   const [loaded, setLoaded] = useState(false);
   /** The history as last handed to the database, so a save writes only what changed. */
@@ -80,6 +107,9 @@ export function App() {
   useEffect(() => {
     storage.saveCurrent(current);
   }, [current]);
+  useEffect(() => {
+    storage.saveCup(cup);
+  }, [cup]);
   useEffect(() => {
     let live = true;
     loadHistory()
@@ -164,6 +194,26 @@ export function App() {
     }
   }, [current, setView]);
 
+  // A finished tournament game goes in the bracket once it has left the board: until then its last visit can
+  // still be taken back. Read from the history, so closing the app in between loses nothing.
+  useEffect(() => {
+    if (!cup) return;
+    const m = history.find(
+      (x) =>
+        x.cup?.id === cup.id && !x.stopped && x.id !== current?.id && openGames(cup).includes(x.cup.game) && winnerOf(x) !== null,
+    );
+    if (!m?.cup) return;
+    const { game, seats } = m.cup;
+    const legs = matchScore(m);
+    const next = finishGame(cup, game, sidesOf(cup, game).map((side) => legs[seats.indexOf(side!)]) as [number, number]);
+    setCup(next);
+    const w = cupWinner(next);
+    if (w !== null && next.entrants[w].bot === null) {
+      const trophy = { id: next.id, cup: next.cup, name: next.entrants[w].name, at: m.finishedAt ?? Date.now() };
+      setPrefs((p) => ({ ...p, trophies: mergeTrophies(p.trophies, [trophy]) }));
+    }
+  }, [cup, current, history]);
+
   /** The bots of the last matches, newest first: they stay out of the next draw where they can. */
   const recentBots = () => history.flatMap((m) => m.bots?.filter((b) => b !== null) ?? []).slice(0, 2);
 
@@ -190,6 +240,22 @@ export function App() {
     }));
     if (bots.some((b) => b !== null)) setView({ name: 'foe', draft: { mode, players, config, bots, bullOff } });
     else start(createMatch(mode, players, config, bots), bullOff);
+  };
+
+  /** Play a game of the tournament: go on with it when it was started before, else begin it. */
+  const playCup = (c: Cup, game: number) => {
+    const mine = (m: Match | null) => m?.cup?.id === c.id && m.cup.game === game;
+    if (current && mine(current)) return setView({ name: 'match' });
+    const kept = history.find((m) => m.stopped && mine(m));
+    if (kept) return start(resumeMatch(kept), false);
+    const round = roundOf(c, game);
+    const sides = sidesOf(c, game) as [number, number];
+    // Without bullen the start changes sides every round.
+    const seats = round % 2 ? [sides[1], sides[0]] : sides;
+    const bots = seats.map((s) => c.entrants[s].bot);
+    const players = seats.map((s, i) => (bots[i] === null ? c.entrants[s].name : botName(bots[i], prefs.botNames)));
+    const title = `${cupName(c)} · ${roundName(c, round).toLowerCase()}`;
+    start({ ...createMatch('x01', players, cupConfig(c, game), bots), cup: { id: c.id, game, seats, title } }, prefs.bullOff);
   };
 
   // What the owner has to beat in this match; the match itself never counts.
@@ -230,14 +296,59 @@ export function App() {
       <BullScreen
         match={m}
         settings={prefs.settings}
-        onBack={() => setView({ name: 'setup', mode: m.mode })}
+        onBack={() => setView(m.cup ? { name: 'cup' } : { name: 'setup', mode: m.mode })}
         onDone={(order) => {
           // Killer deals numbers per seat, but only X01 and Cricket get here: their config has nothing per player.
           begin(
-            { ...m, players: inOrder(m.players, order), bots: m.bots && inOrder(m.bots, order), startedAt: Date.now() },
+            {
+              ...m,
+              players: inOrder(m.players, order),
+              bots: m.bots && inOrder(m.bots, order),
+              startedAt: Date.now(),
+              ...(m.cup ? { cup: { ...m.cup, seats: inOrder(m.cup.seats, order) } } : {}),
+            },
             false,
           );
         }}
+      />
+    );
+  } else if (view.name === 'cups') {
+    screen = (
+      <CupSetup
+        prefs={prefs}
+        history={history}
+        onBack={() => setView({ name: 'home' })}
+        onSolo={(i) => {
+          const next = soloCup(newId(), i, prefs.name.trim() || 'Speler 1');
+          setView({ name: 'cup' }, () => setCup(next));
+        }}
+        onFriends={(friends) => {
+          const next = friendsCup(newId(), friends);
+          setPrefs((p) => ({ ...p, friends }));
+          setView({ name: 'cup' }, () => setCup(next));
+        }}
+      />
+    );
+  } else if (view.name === 'cup' && cup) {
+    screen = (
+      <CupScreen
+        cup={cup}
+        botNames={prefs.botNames}
+        started={(game) =>
+          [current, ...history].some(
+            (m) => m?.cup?.id === cup.id && m.cup.game === game && winnerOf(m) === null && hasProgress(m),
+          )
+        }
+        onPlay={(game) => playCup(cup, game)}
+        onHome={() => setView({ name: 'home' }, () => cupWinner(cup) !== null && setCup(null))}
+        onAgain={() => setView({ name: 'cups' }, () => setCup(null))}
+        onStop={() =>
+          setView({ name: 'home' }, () => {
+            // The game at the board belongs to the tournament and stops with it.
+            if (current?.cup?.id === cup.id) stopCurrent(true);
+            setCup(null);
+          })
+        }
       />
     );
   } else if (view.name === 'match' && current) {
@@ -283,7 +394,8 @@ export function App() {
           const players = m.players.map((n, i) => (m.bots?.[i] ? botName(m.bots[i], prefs.botNames) : n));
           start(rematch({ ...m, players }), false);
         }}
-        next={view.from ? undefined : nextStep(m)}
+        next={view.from || m.cup ? undefined : nextStep(m)}
+        onCup={!view.from && !m.stopped && m.cup && m.cup.id === cup?.id ? () => setView({ name: 'cup' }) : undefined}
       />
     ) : null;
   }
@@ -326,14 +438,17 @@ export function App() {
         onBotNames={(botNames) => setPrefs((p) => normalizePrefs({ ...p, botNames }))}
         onRestore={(incoming, saved) => {
           setHistory((h) => mergeHistory(h, incoming).history);
+          if (saved?.trophies) setPrefs((p) => ({ ...p, trophies: mergeTrophies(p.trophies, saved.trophies ?? []) }));
           // A new phone has no name or settings yet: take them from the back-up.
           if (saved && !prefs.name.trim()) {
-            setPrefs((p) => normalizePrefs({ ...p, ...saved }));
+            setPrefs((p) => normalizePrefs({ ...p, ...saved, trophies: p.trophies }));
           }
         }}
         onWipe={() => {
           setHistory([]);
           setCurrent(null);
+          setCup(null);
+          setPrefs((p) => ({ ...p, trophies: [] }));
         }}
       />
     );
@@ -357,6 +472,8 @@ export function App() {
       onSetup={(mode) => setView({ name: 'setup', mode })}
       onVsBot={() => setView({ name: 'setup', mode: prefs.lastMode, vsBot: true })}
       onTogether={() => setView({ name: 'setup', mode: prefs.lastMode, together: true })}
+      cup={cup}
+      onCup={() => setView({ name: cup ? 'cup' : 'cups' })}
       onProfile={() => goTab('profile')}
       onHideInstallTip={() => setPrefs((p) => ({ ...p, hideInstallTip: true }))}
     />

@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
+import { cupName, cupWinner, openGames, roundName, roundOf, type Cup } from '../../game/cup';
 import { fmt2 } from '../../game/stats';
 import { hasProgress, matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
 import { greeting, initials, myX01, x01Totals, totals } from '../../store/me';
 import type { Match, Mode, Prefs } from '../../store/storage';
 import { AimArt, BoardArt, BotArt, ClockArt, ScoreArt, TriArt } from '../components/Art';
 import { Sheet } from '../components/Controls';
+import { CupArt } from '../components/CupArt';
 import { Arrow, Close, Logo, Person, Play, Save, Share } from '../components/Icons';
 import { isIos, isStandalone } from '../device';
 
@@ -23,6 +25,9 @@ export function Home(props: {
   onVsBot: () => void;
   /** Samen spelen: setup with people only. */
   onTogether: () => void;
+  /** The tournament going on, if any. */
+  cup: Cup | null;
+  onCup: () => void;
   onProfile: () => void;
   onHideInstallTip: () => void;
 }) {
@@ -142,6 +147,19 @@ export function Home(props: {
             </span>
           </button>
         </section>
+
+        <button type="button" className="tcard press" onClick={props.onCup}>
+          <CupArt size={56} />
+          <span className="tcard__text">
+            <span className="tcard__title x">Toernooi</span>
+            {props.cup && cupWinner(props.cup) === null && (
+              <span className="tcard__sub">
+                {cupName(props.cup)} · {roundName(props.cup, roundOf(props.cup, openGames(props.cup)[0])).toLowerCase()}
+              </span>
+            )}
+          </span>
+          <Arrow size={20} />
+        </button>
 
         {!live && (
           <button type="button" className="quick press" onClick={props.onQuickStart}>

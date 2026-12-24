@@ -26,6 +26,8 @@ export function Result(props: {
   onRematch: () => void;
   /** Set when the owner just beat a bot that is not the last step: play the next one. */
   next?: { average: number; onPlay: () => void };
+  /** Set right after a tournament game: back to the bracket, where the next game waits. */
+  onCup?: () => void;
 }) {
   const { match: m } = props;
   const winner = winnerOf(m);
@@ -174,6 +176,7 @@ export function Result(props: {
             </span>
           )}
           <span className="winner__meta">
+            {m.cup && `${m.cup.title} · `}
             {modeTitle(m)} · {modeLine(m)} · {shortDate(m.finishedAt ?? m.startedAt)}
           </span>
         </section>
@@ -267,14 +270,23 @@ export function Result(props: {
               </span>
             </button>
           )}
-          <div className="dock__pair">
-            <button type="button" className="btn press" onClick={props.onHome}>
-              Naar start
+          {props.onCup ? (
+            <button type="button" className="cta press" onClick={props.onCup}>
+              Naar het schema
+              <span className="cta__arrow">
+                <Arrow />
+              </span>
             </button>
-            <button type="button" className="btn btn--volt press" onClick={m.stopped ? props.onResume : props.onRematch}>
-              {m.stopped ? 'Verder spelen' : solo ? 'Opnieuw' : 'Revanche'}
-            </button>
-          </div>
+          ) : (
+            <div className="dock__pair">
+              <button type="button" className="btn press" onClick={props.onHome}>
+                Naar start
+              </button>
+              <button type="button" className="btn btn--volt press" onClick={m.stopped ? props.onResume : props.onRematch}>
+                {m.stopped ? 'Verder spelen' : solo ? 'Opnieuw' : 'Revanche'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </main>
