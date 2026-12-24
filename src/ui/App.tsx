@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { mergeHistory } from '../store/backup';
 import { askPersistent, loadHistory, saveHistory } from '../store/db';
 import { BOT_LEVELS, botName, drawFoes, levelOf, MAX_LEVEL } from '../game/bot';
 import { inOrder } from '../game/bull';
-import { createMatch, hasProgress, rematch, winnerOf } from '../store/match';
+import { createMatch, hasProgress, rematch, resumeMatch, stopMatch, winnerOf } from '../store/match';
 import { matesOf, ownerIndex } from '../store/me';
+import { bestsBefore } from '../store/records';
 import { normalizePrefs, storage, type AnyConfig, type Match, type Mode, type Prefs } from '../store/storage';
 import { Sheet } from './components/Controls';
 import { TabBar, type Tab } from './components/TabBar';
@@ -49,17 +50,24 @@ export function App() {
   const saved = useRef<Match[]>([]);
   const [view, setViewNow] = useState<View>(() => (storage.loadCurrent() ? { name: 'match' } : { name: 'home' }));
 
-  /** Change screen with a view transition where the browser has one. */
-  const setView = useCallback((v: View) => {
+  /**
+   * Change screen with a view transition where the browser has one. `also` holds state that belongs to the new
+   * screen: it changes in the same step, so the old screen never shows with it.
+   */
+  const setView = useCallback((v: View, also?: () => void) => {
+    const go = () => {
+      also?.();
+      setViewNow(v);
+    };
     type Transition = { ready: Promise<void>; finished: Promise<void> };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => Transition };
     if (doc.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const t = doc.startViewTransition(() => flushSync(() => setViewNow(v)));
+      const t = doc.startViewTransition(() => flushSync(go));
       // A skipped animation (a rotation, say) is fine: the screen has changed either way.
       t.ready.catch(() => {});
       t.finished.catch(() => {});
     } else {
-      setViewNow(v);
+      go();
     }
   }, []);
   const [pending, setPending] = useState<{ match: Match; bull: boolean } | null>(null);
@@ -108,11 +116,24 @@ export function App() {
         setView({ name: 'bull', match: m });
         return;
       }
-      setCurrent(m);
-      setView({ name: 'match' });
+      setView({ name: 'match' }, () => {
+        setCurrent(m);
+        // A stopped match played on is no longer a finished one.
+        setHistory((h) => (h.some((x) => x.id === m.id) ? h.filter((x) => x.id !== m.id) : h));
+      });
     },
     [setView],
   );
+
+  /** Stop the match at the board; kept, its visits count in the statistics. */
+  const stopCurrent = (keep: boolean) => {
+    if (keep && current && hasProgress(current)) {
+      const m = stopMatch(current);
+      void askPersistent();
+      setHistory((h) => [m, ...h.filter((x) => x.id !== m.id)]);
+    }
+    setCurrent(null);
+  };
 
   /** Starting a new match while one is unfinished asks first. */
   const start = useCallback(
@@ -137,8 +158,7 @@ export function App() {
 
   const leaveMatch = useCallback(() => {
     if (current && winnerOf(current) !== null) {
-      setCurrent(null);
-      setView({ name: 'result', id: current.id });
+      setView({ name: 'result', id: current.id }, () => setCurrent(null));
     } else {
       setView({ name: 'home' });
     }
@@ -171,6 +191,13 @@ export function App() {
     if (bots.some((b) => b !== null)) setView({ name: 'foe', draft: { mode, players, config, bots, bullOff } });
     else start(createMatch(mode, players, config, bots), bullOff);
   };
+
+  // What the owner has to beat in this match; the match itself never counts.
+  const bests = useMemo(
+    () => (current ? bestsBefore(history, { ...current, finishedAt: undefined }, prefs.name) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a visit does not change what came before the match
+    [history, current?.id, prefs.name],
+  );
 
   let screen;
   if (view.name === 'setup') {
@@ -218,7 +245,7 @@ export function App() {
     const common = { onChange: update, onLeave: leaveMatch };
     switch (m.mode) {
       case 'x01':
-        screen = <X01Screen match={m} settings={prefs.settings} {...common} />;
+        screen = <X01Screen match={m} bests={bests} settings={prefs.settings} {...common} />;
         break;
       case 'cricket':
         screen = <CricketScreen match={m} settings={prefs.settings} {...common} />;
@@ -247,7 +274,9 @@ export function App() {
     screen = m ? (
       <Result
         match={m}
+        history={history}
         name={prefs.name}
+        onResume={() => start(resumeMatch(m), false)}
         onHome={() => setView({ name: 'home', tab: view.from })}
         onRematch={() => {
           // The bots play under the name they have now.
@@ -324,7 +353,7 @@ export function App() {
         start(createMatch('x01', [me], prefs.x01), false);
       }}
       onResume={() => setView({ name: 'match' })}
-      onStop={() => setCurrent(null)}
+      onStop={stopCurrent}
       onSetup={(mode) => setView({ name: 'setup', mode })}
       onVsBot={() => setView({ name: 'setup', mode: prefs.lastMode, vsBot: true })}
       onTogether={() => setView({ name: 'setup', mode: prefs.lastMode, together: true })}
@@ -340,18 +369,19 @@ export function App() {
       {pending && (
         <Sheet
           title="Er loopt nog een wedstrijd"
-          text="Als je een nieuwe start, stopt de lopende. Die wordt niet bewaard."
+          text="Bewaar je de lopende, dan kun je hem later afmaken."
           onClose={() => setPending(null)}
         >
           <button
             type="button"
             className="btn btn--volt press"
             onClick={() => {
+              stopCurrent(true);
               begin(pending.match, pending.bull);
               setPending(null);
             }}
           >
-            Nieuwe starten
+            Bewaren en nieuwe starten
           </button>
           <button
             type="button"
@@ -362,6 +392,17 @@ export function App() {
             }}
           >
             Verder met de lopende
+          </button>
+          <button
+            type="button"
+            className="btn btn--danger press"
+            onClick={() => {
+              stopCurrent(false);
+              begin(pending.match, pending.bull);
+              setPending(null);
+            }}
+          >
+            Lopende weggooien
           </button>
         </Sheet>
       )}

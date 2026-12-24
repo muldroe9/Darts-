@@ -3916,3 +3916,191 @@ button.notice {
   text-align: center;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Tegen vrienden, records ---------- */
+
+.botrec__friend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+}
+
+.botrec__who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.records {
+  border-radius: 22px;
+  background: var(--grafiet);
+  box-shadow: inset 0 0 0 1.5px var(--volt);
+  padding: 16px 16px 6px;
+}
+
+.records__title {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--volt);
+}
+
+.records__list {
+  margin: 0;
+}
+
+.records__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.records__row + .records__row {
+  border-top: 1px solid var(--staal);
+}
+
+.records__row dd {
+  margin: 0;
+}
+
+.records__was {
+  font-size: 13px;
+  color: var(--grijs);
+}
+
+.records__value {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+/* A record: bigger than a game shot, and on screen long enough to read. */
+.moment--record {
+  animation-duration: 2800ms;
+  background: radial-gradient(circle at 50% 50%, rgb(204 255 51 / 0.2), transparent 60%), rgb(11 11 12 / 0.88);
+}
+
+.moment--record .moment__inner {
+  animation-duration: 2800ms;
+}
+
+.moment--record .moment__big {
+  font-size: min(15.5vw, 84px);
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+}
+
+/* ---------- Sheets taller than the screen scroll ---------- */
+
+.sheet {
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+
+/* ---------- A phone on its side: the board left, the keys right ---------- */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .screen--fixed {
+    max-width: 900px;
+    padding-top: calc(var(--safe-top) + 8px);
+    padding-bottom: calc(var(--safe-bottom) + 8px);
+    padding-left: max(var(--pad), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--pad), env(safe-area-inset-right, 0px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    column-gap: 16px;
+    /* Whatever does not fit can always be reached. */
+    overflow-y: auto;
+  }
+
+  .screen--fixed > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .screen--fixed > .pad {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin: 0;
+    height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px);
+    position: sticky;
+    top: 0;
+  }
+
+  /* The keys take the height that is left, whatever the phone. */
+  .screen--fixed > .pad > .keys {
+    flex: 1;
+    min-height: 0;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .screen--fixed > .pad > .keys .key {
+    height: auto;
+    min-height: 0;
+  }
+
+  .screen--fixed .prow {
+    height: 54px;
+  }
+
+  .screen--fixed .prow--on {
+    height: 66px;
+  }
+
+  .screen--fixed .standings--many .prow {
+    height: 52px;
+  }
+
+  .screen--fixed .msg {
+    margin-top: 6px !important;
+    min-height: 40px !important;
+  }
+
+  .screen--fixed .cpoints {
+    margin-top: 6px;
+  }
+
+  .screen--fixed .cpoint {
+    height: 52px;
+    padding: 6px 12px;
+  }
+
+  .screen--fixed .cpoint__name {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .screen--fixed .cpoint__pts {
+    font-size: 20px;
+  }
+
+  .screen--fixed .cpoints--many .dots {
+    display: none;
+  }
+
+  .screen--fixed .board {
+    margin-top: 6px;
+    padding-block: 4px;
+    min-height: max-content;
+  }
+
+  .screen--fixed .board__row {
+    flex: none;
+    height: 21px;
+    min-height: 0;
+  }
+
+  .screen--fixed .board__row--head {
+    height: 14px;
+  }
+}
+
+@media (max-width: 340px) {
+  .page-head__title {
+    font-size: 36px;
+  }
+}

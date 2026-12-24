@@ -4,14 +4,24 @@ import { fmt2, fmtPct, x01Stats } from '../../game/stats';
 import { scoringAverage } from '../../game/training';
 import { botForm, headline, isBot, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
 import { ownerIndex } from '../../store/me';
+import { newRecords, type PersonalRecord } from '../../store/records';
 import type { Match } from '../../store/storage';
 import { Arrow, Back } from '../components/Icons';
+
+const RECORD_LABEL: Record<PersonalRecord['kind'], string> = {
+  finish: 'Hoogste finish',
+  leg: 'Beste leg (pijlen)',
+  average: 'Gemiddelde',
+};
 
 type Row = { label: string; values: string[] };
 
 export function Result(props: {
   match: Match;
+  history: Match[];
   name: string;
+  /** Play on with a match that was stopped. */
+  onResume: () => void;
   onHome: () => void;
   onRematch: () => void;
   /** Set when the owner just beat a bot that is not the last step: play the next one. */
@@ -115,10 +125,11 @@ export function Result(props: {
   }
 
   // How good a day a bot had stays a secret until the match is over.
-  if (m.form)
+  if (m.form && !m.stopped)
     rows.push({ label: 'Vorm van de dag', values: m.players.map((_, i) => (isBot(m, i) ? formText(botForm(m, i)) : '–')) });
 
   const scoreText = headline(m);
+  const records = newRecords(props.history, m, props.name);
 
   return (
     <main className="screen">
@@ -131,23 +142,61 @@ export function Result(props: {
       </header>
 
       <div className={`result${props.next ? ' result--tall-dock' : ''}`}>
-        <section className={`winner${outcome === 'lost' ? ' winner--lost' : ''}`} aria-label="Uitslag">
+        <section className={`winner${outcome === 'lost' || m.stopped ? ' winner--lost' : ''}`} aria-label="Uitslag">
           <span className="winner__kicker">
-            {solo ? 'Training' : outcome === 'won' ? 'Gewonnen' : outcome === 'lost' ? 'Verloren' : 'Winnaar'}
+            {m.stopped
+              ? 'Gestopt'
+              : solo
+                ? 'Training'
+                : outcome === 'won'
+                  ? 'Gewonnen'
+                  : outcome === 'lost'
+                    ? 'Verloren'
+                    : 'Winnaar'}
           </span>
           <span className="winner__name x">
-            {winner === null ? '–' : outcome && !solo ? `${m.players[winner]} wint` : m.players[winner]}
+            {m.stopped
+              ? solo
+                ? m.players[0]
+                : 'Niet uitgespeeld'
+              : winner === null
+                ? '–'
+                : outcome && !solo
+                  ? `${m.players[winner]} wint`
+                  : m.players[winner]}
           </span>
-          <span
-            className={`winner__score x num${Math.max(...scoreText.split(/\s+/).map((w) => w.length)) > 6 ? ' winner__score--word' : ''}`}
-            aria-label={unit ? `${scoreText} in ${unit}` : scoreText}
-          >
-            {scoreText}
-          </span>
+          {scoreText && (
+            <span
+              className={`winner__score x num${Math.max(...scoreText.split(/\s+/).map((w) => w.length)) > 6 ? ' winner__score--word' : ''}`}
+              aria-label={unit ? `${scoreText} in ${unit}` : scoreText}
+            >
+              {scoreText}
+            </span>
+          )}
           <span className="winner__meta">
             {modeTitle(m)} · {modeLine(m)} · {shortDate(m.finishedAt ?? m.startedAt)}
           </span>
         </section>
+
+        {records.length > 0 && (
+          <section className="records" aria-labelledby="rec-h">
+            <h2 className="records__title x" id="rec-h">
+              {records.length === 1 ? 'Persoonlijk record' : 'Persoonlijke records'}
+            </h2>
+            <dl className="records__list">
+              {records.map((r) => {
+                const text = (n: number) => (r.kind === 'average' ? fmt2(n) : String(n));
+                return (
+                  <div key={r.kind} className="records__row">
+                    <dt>{RECORD_LABEL[r.kind]}</dt>
+                    <dd className="records__was num">was {text(r.was)}</dd>
+                    <dd className="records__value x num">{text(r.value)}</dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </section>
+        )}
 
         <section className="section" aria-labelledby="stats-h">
           <h2 className="section__title x" id="stats-h" style={{ margin: '0 2px' }}>
@@ -222,8 +271,8 @@ export function Result(props: {
             <button type="button" className="btn press" onClick={props.onHome}>
               Naar start
             </button>
-            <button type="button" className="btn btn--volt press" onClick={props.onRematch}>
-              {solo ? 'Opnieuw' : 'Revanche'}
+            <button type="button" className="btn btn--volt press" onClick={m.stopped ? props.onResume : props.onRematch}>
+              {m.stopped ? 'Verder spelen' : solo ? 'Opnieuw' : 'Revanche'}
             </button>
           </div>
         </div>

@@ -12,6 +12,8 @@ export interface X01Config {
   setsToWin: number;
   /** Set up as sets: only so the setup opens on Sets again when it was one set, which plays like legs. */
   bySets?: boolean;
+  /** The players take turns starting a set. Missing in matches from before that: the legs just went on rotating. */
+  altSets?: true;
 }
 
 /** One visit to the board as it was entered. */
@@ -136,7 +138,7 @@ export function replayX01(config: X01Config, playerCount: number, turns: X01Turn
     s.remaining = fresh();
     s.opened = Array(playerCount).fill(config.inRule === 'straight');
     visits.fill(0);
-    s.current = s.leg % playerCount;
+    s.current = (config.altSets ? s.set - 1 + (s.legInSet - 1) : s.leg) % playerCount;
   }
   return s;
 }

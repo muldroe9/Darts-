@@ -82,15 +82,16 @@ export function myCricket(history: Match[], name: string): MyCricket[] {
       player,
       mpr: marksPerRound(s, player),
       marks: s.totalMarks[player],
-      rounds: s.totalVisits[player],
+      // A match stopped halfway a visit: those darts are a round too.
+      rounds: s.totalVisits[player] + (m.stopped && s.current === player && s.dartsThisTurn.length ? 1 : 0),
       won: winnerOf(m) === player,
     });
   }
   return out;
 }
 
-/** Playing alone is no match to win: it counts for the averages, not for won and lost. */
-const versus = (m: Match) => m.players.length > 1;
+/** Playing alone is no match to win, nor is one that was stopped: they count for the averages, not for won and lost. */
+const versus = (m: Match) => m.players.length > 1 && !m.stopped;
 
 export interface X01Totals {
   /** Matches against somebody. */
@@ -151,7 +152,8 @@ export function x01Totals(rows: MyX01[]): X01Totals {
     const nd = Math.min(st.darts, 9 * st.legs);
     nine += (st.firstNine * nd) / 3;
     nineDarts += nd;
-    if (st.darts) t.bestAverage = Math.max(t.bestAverage ?? 0, st.average);
+    // One good visit and stopping is no best match.
+    if (st.darts && !r.match.stopped) t.bestAverage = Math.max(t.bestAverage ?? 0, st.average);
     t.highestFinish = Math.max(t.highestFinish, st.highestFinish);
     t.highestScore = Math.max(t.highestScore, st.highestScore);
     legsWon += st.legsWon ?? 0;
@@ -182,11 +184,12 @@ export interface CricketTotals {
 export function cricketTotals(rows: MyCricket[]): CricketTotals {
   const marks = rows.reduce((n, r) => n + r.marks, 0);
   const rounds = rows.reduce((n, r) => n + r.rounds, 0);
+  const whole = rows.filter((r) => r.rounds && !r.match.stopped);
   return {
     matches: rows.filter((r) => versus(r.match)).length,
     wins: rows.filter((r) => r.won && versus(r.match)).length,
     mpr: rounds ? marks / rounds : null,
-    bestMpr: rows.some((r) => r.rounds) ? Math.max(...rows.filter((r) => r.rounds).map((r) => r.mpr)) : null,
+    bestMpr: whole.length ? Math.max(...whole.map((r) => r.mpr)) : null,
     marks,
   };
 }
@@ -222,7 +225,7 @@ export function totals(history: Match[], name: string): Totals {
   for (const r of x) {
     scored += (r.stats.average * r.stats.darts) / 3;
     darts += r.stats.darts;
-    if (r.stats.darts) t.bestAverage = Math.max(t.bestAverage ?? 0, r.stats.average);
+    if (r.stats.darts && !r.match.stopped) t.bestAverage = Math.max(t.bestAverage ?? 0, r.stats.average);
     t.highestFinish = Math.max(t.highestFinish, r.stats.highestFinish);
     t.s180 += r.stats.s180;
     t.checkoutHits += r.stats.checkoutHits;
@@ -282,7 +285,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
     const t = get(m.mode);
     const w = winnerOf(m);
     t.played++;
-    if (m.players.length > 1) {
+    if (versus(m)) {
       t.versus++;
       if (w === me) t.wins++;
     }
@@ -301,6 +304,8 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         const s = replay(m);
         t.hits += s.hits[me];
         t.darts += s.thrown[me];
+        // Half a game has no score to compare; its darts do count.
+        if (m.stopped) break;
         t.best = Math.max(t.best ?? -Infinity, s.score[me]);
         add('bobs27', s.score[me]);
         break;
@@ -311,7 +316,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         t.hits += s.outs[me];
         t.darts += s.attempts[me];
         if (s.best[me]) t.best = Math.max(t.best ?? 0, s.best[me]);
-        add('checkout', s.best[me]);
+        if (!m.stopped) add('checkout', s.best[me]);
         break;
       }
       case 'scoring': {
@@ -322,6 +327,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         t.hits += s.s100[me] + s.s140[me] + s.s180[me];
         t.darts += s.thrown[me];
         t.top = Math.max(t.top, s.top[me]);
+        if (m.stopped) break;
         t.best = Math.max(t.best ?? 0, avg);
         add('scoring', avg);
         break;
@@ -330,6 +336,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         const s = replay(m);
         t.hits += s.hits[me];
         t.darts += s.darts[me];
+        if (m.stopped) break;
         t.best = Math.max(t.best ?? 0, s.points[me]);
         add('shanghai', s.points[me]);
         break;
@@ -376,6 +383,45 @@ export function botRecords(history: Match[], name: string): { records: Map<numbe
     records.set(bot, r);
   }
   return { records, top };
+}
+
+export interface FriendRecord extends BotRecord {
+  name: string;
+  /** Average in X01, marks per round in Cricket, over the matches between the two. */
+  mine: number;
+  theirs: number;
+}
+
+/**
+ * The owner's results against each other person, from matches between the two of them alone. Most played first.
+ * Names are the same person whatever the capitals; the name shown is the one used last.
+ */
+export function friendRecords(history: Match[], name: string): FriendRecord[] {
+  type Sum = FriendRecord & { weight: [number, number] };
+  const by = new Map<string, Sum>();
+  for (const m of history) {
+    if ((m.mode !== 'x01' && m.mode !== 'cricket') || m.players.length !== 2 || m.bots?.some((b) => b !== null)) continue;
+    const me = ownerIndex(m, name);
+    const w = winnerOf(m);
+    if (me === null || w === null) continue;
+    const them = 1 - me;
+    const key = m.players[them].trim().toLowerCase();
+    let r = by.get(key);
+    if (!r) by.set(key, (r = { name: m.players[them].trim(), won: 0, lost: 0, mine: 0, theirs: 0, weight: [0, 0] }));
+    if (w === me) r.won++;
+    else r.lost++;
+    [me, them].forEach((p, k) => {
+      const [value, weight] =
+        m.mode === 'x01'
+          ? [playerX01(m, p).average, playerX01(m, p).darts]
+          : [marksPerRound(replay(m), p), replay(m).totalVisits[p]];
+      r.weight[k] += weight;
+      r[k ? 'theirs' : 'mine'] += value * weight;
+    });
+  }
+  return [...by.values()]
+    .map(({ weight, mine, theirs, ...r }) => ({ ...r, mine: mine / (weight[0] || 1), theirs: theirs / (weight[1] || 1) }))
+    .sort((a, b) => b.won + b.lost - (a.won + a.lost));
 }
 
 /** The people in a match, without the bots; null when there are fewer than two. */

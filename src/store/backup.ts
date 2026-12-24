@@ -125,7 +125,7 @@ export function toCsv(history: Match[], ownerName: string): string {
         Speler: name,
         Jij: i === me ? 'ja' : '',
         Bot: isBot(m, i) ? 'ja' : '',
-        Uitslag: m.players.length === 1 ? '' : w === null ? '' : w === i ? 'gewonnen' : 'verloren',
+        Uitslag: m.stopped ? 'gestopt' : m.players.length === 1 ? '' : w === null ? '' : w === i ? 'gewonnen' : 'verloren',
         Stand: String(score[i]),
         Gemiddelde: '',
         'Eerste 9': '',

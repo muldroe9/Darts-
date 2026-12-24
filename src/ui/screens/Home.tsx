@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { fmt2 } from '../../game/stats';
-import { matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
+import { hasProgress, matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
 import { greeting, initials, myX01, x01Totals, totals } from '../../store/me';
 import type { Match, Mode, Prefs } from '../../store/storage';
 import { AimArt, BoardArt, BotArt, ClockArt, ScoreArt, TriArt } from '../components/Art';
@@ -17,7 +17,8 @@ export function Home(props: {
   history: Match[];
   onQuickStart: () => void;
   onResume: () => void;
-  onStop: () => void;
+  /** Stop the match at the board: keep it, or throw it away. */
+  onStop: (keep: boolean) => void;
   onSetup: (mode: Mode) => void;
   onVsBot: () => void;
   /** Samen spelen: setup with people only. */
@@ -112,7 +113,11 @@ export function Home(props: {
               </span>
             </button>
             <div className="resume-actions">
-              <button type="button" className="btn btn--ghost press" onClick={() => setConfirmStop(true)}>
+              <button
+                type="button"
+                className="btn btn--ghost press"
+                onClick={() => (hasProgress(live) ? setConfirmStop(true) : props.onStop(false))}
+              >
                 Wedstrijd stoppen
               </button>
             </div>
@@ -250,7 +255,21 @@ export function Home(props: {
       </div>
 
       {confirmStop && (
-        <Sheet title="Wedstrijd stoppen?" text="De stand wordt niet bewaard." onClose={() => setConfirmStop(false)}>
+        <Sheet
+          title="Wedstrijd stoppen?"
+          text="Bewaard telt hij mee voor je cijfers, niet als winst of verlies."
+          onClose={() => setConfirmStop(false)}
+        >
+          <button
+            type="button"
+            className="btn btn--volt press"
+            onClick={() => {
+              setConfirmStop(false);
+              props.onStop(true);
+            }}
+          >
+            Stoppen en bewaren
+          </button>
           <button type="button" className="btn press" onClick={() => setConfirmStop(false)}>
             Doorspelen
           </button>
@@ -259,10 +278,10 @@ export function Home(props: {
             className="btn btn--danger press"
             onClick={() => {
               setConfirmStop(false);
-              props.onStop();
+              props.onStop(false);
             }}
           >
-            Stoppen
+            Weggooien
           </button>
         </Sheet>
       )}

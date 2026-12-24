@@ -4,6 +4,7 @@ import { botX01Turn, persona } from '../../game/bot';
 import { checkoutRoute, doubleChances, doubleChancesIn, routeAfter, type Dart, type RoutePlan } from '../../game/checkout';
 import { fmt2, x01Stats } from '../../game/stats';
 import { checkTurn, editTurn, onFinish, replayX01, type X01Turn } from '../../game/x01';
+import { legRecord, type Bests } from '../../store/records';
 import { botAt, botForm, isBot } from '../../store/match';
 import type { Settings, X01Match } from '../../store/storage';
 import { Segmented, Sheet } from '../components/Controls';
@@ -43,7 +44,14 @@ function dblOptions(a: Ask): number[] {
 
 let momentId = 0;
 
-export function X01Screen(props: { match: X01Match; settings: Settings; onChange: (m: X01Match) => void; onLeave: () => void }) {
+export function X01Screen(props: {
+  match: X01Match;
+  /** The owner's records so far, to celebrate a new one; null when there is nothing to beat. */
+  bests: Bests | null;
+  settings: Settings;
+  onChange: (m: X01Match) => void;
+  onLeave: () => void;
+}) {
   const { match, settings } = props;
   const quickKeys = settings.quick.map(String);
   const QUICK = new Set(quickKeys);
@@ -117,7 +125,16 @@ export function X01Screen(props: { match: X01Match; settings: Settings; onChange
       const who = botAt(match, r.player);
       const said = who === null ? undefined : persona(who).onWin;
       const quote = after.winner !== null && said ? ` · “${said}”` : '';
-      setMoment({ id: ++momentId, kind: 'gameshot', big: 'Game shot', sub: `${r.before} uit · ${what} voor ${name}${quote}` });
+      const mine = after.history.filter((t) => t.player === r.player);
+      const won = mine
+        .filter((t) => t.checkout)
+        .map((t) => ({ finish: t.before, darts: mine.filter((x) => x.leg === t.leg).reduce((n, x) => n + x.darts, 0) }));
+      const record = legRecord(props.bests, r.player, won);
+      setMoment(
+        record
+          ? { id: ++momentId, kind: 'record', big: 'Nieuw record', sub: record }
+          : { id: ++momentId, kind: 'gameshot', big: 'Game shot', sub: `${r.before} uit · ${what} voor ${name}${quote}` },
+      );
       buzz([20, 40, 60]);
     } else if (!before.opened[r.player] && score === 0) {
       setMsg({ text: `${name} moet nog dubbel in.`, tone: 'plain' });

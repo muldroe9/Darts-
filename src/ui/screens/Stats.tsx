@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { fmt2, fmtPct } from '../../game/stats';
-import { MODE_NAME, headline, matchScore, modeTitle, shortDate, winnerOf } from '../../store/match';
+import { MODE_NAME, headline, matchScore, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
 import { BOT_LEVELS, botName, tier } from '../../game/bot';
 import {
   botRecords,
   cricketTotals,
+  friendRecords,
   gameTotals,
   levelRecords,
   myCricket,
@@ -14,7 +15,7 @@ import {
   type GameTotals,
 } from '../../store/me';
 import { BotFace } from '../components/Art';
-import { isGameMode, TRAINING_MODES, type Match, type Prefs } from '../../store/storage';
+import { isGameMode, TRAINING_MODES, type CricketMatch, type Match, type Prefs, type X01Match } from '../../store/storage';
 import { AvgChart } from '../components/AvgChart';
 import { Segmented } from '../components/Controls';
 import { Arrow, Chevron } from '../components/Icons';
@@ -32,6 +33,10 @@ const kindOf = (m: Match): Kind =>
   isGameMode(m.mode) ? (TRAINING_MODES.includes(m.mode) ? 'training' : 'party') : m.mode === 'x01' ? 'x01' : 'cricket';
 
 const PERIOD_TEXT: Record<Period, string> = { all: '', '30': ' in de laatste 30 dagen', '7': ' in de laatste 7 dagen' };
+
+/** A match stopped within its first leg says too little for a point in the chart. */
+const charted = (m: X01Match | CricketMatch) => !m.stopped || replayLegs(m) > 0;
+const replayLegs = (m: X01Match | CricketMatch) => (m.mode === 'x01' ? replay(m).legWinners.length : replay(m).legWinners.length);
 
 const PAGE = 30;
 const DAY = 24 * 3600 * 1000;
@@ -79,12 +84,12 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
     ? []
     : mode === 'x01'
       ? x
-          .filter((r) => r.stats.darts > 0)
+          .filter((r) => r.stats.darts > 0 && charted(r.match))
           .slice(0, 20)
           .reverse()
           .map((r) => ({ id: r.match.id, value: r.stats.average, label: shortDate(when(r.match)) }))
       : c
-          .filter((r) => r.rounds > 0)
+          .filter((r) => r.rounds > 0 && charted(r.match))
           .slice(0, 20)
           .reverse()
           .map((r) => ({ id: r.match.id, value: r.mpr, label: shortDate(when(r.match)) }));
@@ -243,6 +248,7 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
             </section>
           )}
 
+          {list.length > 0 && !games && <FriendTable list={list} name={prefs.name} />}
           {list.length > 0 && !games && <BotTable list={list} prefs={prefs} />}
 
           {list.length > 0 && (
@@ -256,7 +262,9 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                   const w = winnerOf(m);
                   const outcome = me === null || w === null ? null : w === me ? 'won' : 'lost';
                   const score = matchScore(m);
-                  const extra = isGameMode(m.mode) ? headline(m) : perMatch.get(m.id);
+                  const extra = [isGameMode(m.mode) ? headline(m) : perMatch.get(m.id), m.stopped && 'gestopt']
+                    .filter(Boolean)
+                    .join(' · ');
                   return (
                     <button key={m.id} type="button" className="recent__row press" onClick={() => props.onOpen(m.id)}>
                       {outcome && m.players.length > 1 && (
@@ -307,6 +315,37 @@ function diff(now: number | null, then: number | null | undefined, digits = 1, u
 
 function TrendNote({ period }: { period: Period }) {
   return <p className="hint trend-note">+ en − zijn het verschil met de {period} dagen ervoor.</p>;
+}
+
+/** Won and lost against each other person, with both averages over those matches. */
+function FriendTable({ list, name }: { list: Match[]; name: string }) {
+  const friends = useMemo(() => friendRecords(list, name), [list, name]);
+  if (!friends.length) return null;
+  return (
+    <section className="card" aria-labelledby="friends-h">
+      <div className="card__head">
+        <h2 className="card__title" id="friends-h">
+          Tegen vrienden
+        </h2>
+        <span className="muted" style={{ fontSize: 13 }}>
+          gewonnen – verloren
+        </span>
+      </div>
+      <ul className="botrec">
+        {friends.map((f) => (
+          <li key={f.name} className="botrec__level botrec__friend">
+            <span className="botrec__name">
+              <span className="botrec__who">{f.name}</span>
+              <span className="botrec__step num">
+                {list[0].mode === 'x01' ? 'gem.' : 'marks per ronde'} {fmt2(f.mine)} tegen {fmt2(f.theirs)}
+              </span>
+            </span>
+            <Score r={f} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 /** Won and lost per average, from the bottom of the ladder up; a row opens to show who they were. */

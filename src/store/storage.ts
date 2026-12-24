@@ -22,6 +22,8 @@ interface MatchBase {
   form?: true;
   startedAt: number;
   finishedAt?: number;
+  /** Stopped before the end and kept: the visits count, but nobody won. finishedAt is when it was stopped. */
+  stopped?: true;
 }
 
 export interface X01Match extends MatchBase {

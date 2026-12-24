@@ -46,7 +46,7 @@ export function LegDots({ won, of, label }: { won: number; of: number; label: st
   );
 }
 
-export type MomentKind = '180' | 'gameshot' | 'bust';
+export type MomentKind = '180' | 'gameshot' | 'record' | 'bust';
 export interface MomentData {
   id: number;
   kind: MomentKind;
@@ -65,7 +65,7 @@ function fit(m: MomentData): CSSProperties | undefined {
 export function Moment({ m, onDone }: { m: MomentData | null; onDone: () => void }) {
   useEffect(() => {
     if (!m) return;
-    const t = window.setTimeout(onDone, m.kind === 'bust' ? 1100 : 1900);
+    const t = window.setTimeout(onDone, m.kind === 'bust' ? 1100 : m.kind === 'record' ? 2800 : 1900);
     return () => window.clearTimeout(t);
   }, [m, onDone]);
   if (!m) return null;

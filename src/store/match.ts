@@ -56,7 +56,7 @@ export function createMatch(mode: Mode, players: string[], config: AnyConfig, bo
   };
   switch (mode) {
     case 'x01':
-      return { ...base, mode, config: config as X01Config, turns: [] };
+      return { ...base, mode, config: { ...(config as X01Config), altSets: true }, turns: [] };
     case 'cricket':
       return { ...base, mode, config: config as CricketConfig, events: [] };
     case 'clock':
@@ -175,6 +175,7 @@ export function matchScore(m: Match): number[] {
 export function headline(m: Match): string {
   const w = winnerOf(m);
   const score = matchScore(m);
+  if (m.stopped) return isGameMode(m.mode) || m.players.length === 1 ? '' : score.join('–');
   if (!isGameMode(m.mode)) return m.players.length === 2 ? `${score[0]}–${score[1]}` : String(w !== null ? score[w] : '');
   if (w === null) return '–';
   switch (m.mode) {
@@ -252,6 +253,17 @@ export function modeLine(m: Match): string {
 export function rematch(m: Match): Match {
   const rot = <T>(a: T[]) => [...a.slice(1), a[0]];
   return createMatch(m.mode, rot(m.players), m.config, m.bots && rot(m.bots));
+}
+
+/** The match as kept when it is stopped before the end. */
+export function stopMatch(m: Match): Match {
+  return { ...m, stopped: true, finishedAt: Date.now() };
+}
+
+/** A stopped match to play on, just as it was. */
+export function resumeMatch(m: Match): Match {
+  const { stopped: _stopped, finishedAt: _finishedAt, ...rest } = m;
+  return rest as Match;
 }
 
 export function hasProgress(m: Match): boolean {
