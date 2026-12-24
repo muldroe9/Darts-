@@ -14,9 +14,11 @@ import {
   x01Totals,
   type GameTotals,
 } from '../../store/me';
+import { doubleTotals } from '../../store/doubles';
 import { BotFace } from '../components/Art';
 import { isGameMode, TRAINING_MODES, type CricketMatch, type Match, type Prefs, type X01Match } from '../../store/storage';
 import { AvgChart } from '../components/AvgChart';
+import { DoublesCard } from '../components/DoublesCard';
 import { Segmented } from '../components/Controls';
 import { Arrow, Chevron } from '../components/Icons';
 
@@ -79,6 +81,8 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
   }, [before, prefs.name, c]);
   const games = mode === 'training' || mode === 'party';
   const gt = useMemo(() => (games ? gameTotals(list, prefs.name) : []), [games, list, prefs.name]);
+
+  const doubles = useMemo(() => (mode === 'training' ? doubleTotals(list, prefs.name) : []), [mode, list, prefs.name]);
 
   const points = games
     ? []
@@ -150,7 +154,12 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
               {PERIOD_TEXT[period]}.
             </p>
           ) : games ? (
-            gt.map((g) => <GameCard key={g.mode} g={g} />)
+            <>
+              {mode === 'training' && <DoublesCard doubles={doubles} />}
+              {gt.map((g) => (
+                <GameCard key={g.mode} g={g} />
+              ))}
+            </>
           ) : mode === 'x01' ? (
             <>
               <div className="tiles tiles--stats">

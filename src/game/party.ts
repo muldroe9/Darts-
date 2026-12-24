@@ -51,6 +51,8 @@ export interface ClockState extends Turns {
   darts: number[];
   hits: number[];
   finished: boolean[];
+  /** Per player and target: the darts thrown at it and how many hit. */
+  tally: { darts: number; hits: number }[][];
 }
 
 export const clockLast = (c: ClockConfig) => (c.bull && c.hit !== 'triple' ? 20 : 19);
@@ -67,6 +69,7 @@ export function replayClock(c: ClockConfig, n: number, events: GameEvent[]): Clo
     darts: Array(n).fill(0),
     hits: Array(n).fill(0),
     finished: Array(n).fill(false),
+    tally: Array.from({ length: n }, () => Array.from({ length: 21 }, () => ({ darts: 0, hits: 0 }))),
     current: 0,
     dartsThisTurn: [],
     round: 1,
@@ -99,9 +102,12 @@ export function replayClock(c: ClockConfig, n: number, events: GameEvent[]): Clo
     s.dartsThisTurn.push(e);
     s.darts[p]++;
     const onBull = s.target[p] === 20;
+    const aimed = s.tally[p][s.target[p]];
+    aimed.darts++;
     const counts = c.hit === 'single' ? e.mult >= 1 : onBull ? e.mult >= 1 : e.mult === (c.hit === 'double' ? 2 : 3);
     if (counts) {
       s.hits[p]++;
+      aimed.hits++;
       const step = c.hit === 'single' && c.jumps && !onBull ? e.mult : 1;
       const next = s.target[p] + step;
       // Jumps never skip the bull, and never run past the end.
@@ -131,6 +137,8 @@ export interface Bobs27State {
   /** Doubles hit and thrown per player. */
   hits: number[];
   thrown: number[];
+  /** Hits per round and player, in order: the first is D1. */
+  perRound: number[][];
   /** Round index: 0 is D1, 19 is D20, 20 the bull. */
   round: number;
   current: number;
@@ -149,6 +157,7 @@ export function replayBobs27(c: Bobs27Config, n: number, visits: number[]): Bobs
     out: Array(n).fill(false),
     hits: Array(n).fill(0),
     thrown: Array(n).fill(0),
+    perRound: Array.from({ length: n }, () => []),
     round: 0,
     current: 0,
     over: false,
@@ -163,6 +172,7 @@ export function replayBobs27(c: Bobs27Config, n: number, visits: number[]): Bobs
     s.score[p] += hits ? hits * value : -value;
     s.hits[p] += hits;
     s.thrown[p] += 3;
+    s.perRound[p].push(hits);
     if (s.score[p] <= 0) s.out[p] = true;
     const { next, wrapped } = nextPlayer(p, s.out);
     if (s.out.every(Boolean)) s.over = true;
