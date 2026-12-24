@@ -81,7 +81,7 @@ describe('a cup with friends', () => {
     expect(cupWinner(finishGame(semi, 2, [1, 3]))).toBe(2);
   });
 
-  it('fills up with different bots, spread so that friends meet late', () => {
+  it('fills up with different bots', () => {
     for (let n = 2; n <= 8; n++) {
       const players = Array.from({ length: n }, (_, i) => `P${i}`);
       for (const size of n <= 4 ? ([4, 8] as const) : ([8] as const)) {
@@ -89,12 +89,25 @@ describe('a cup with friends', () => {
         const bots = c.entrants.flatMap((e) => (e.bot === null ? [] : [e.bot]));
         expect(bots.length).toBe(size - n);
         expect(new Set(bots).size).toBe(bots.length);
-        // Two friends meet in the first round only when there are more friends than games.
-        const clashes = roundsOf(c)[0].filter((g) => sidesOf(c, g).every((s) => c.entrants[s!].bot === null)).length;
-        expect(clashes).toBe(Math.max(0, n - size / 2));
+        expect(names(c).filter(Boolean).sort()).toEqual(players);
         expect(isCup(JSON.parse(JSON.stringify(c)))).toBe(true);
       }
     }
+  });
+
+  it('draws openly: two friends can meet in any round, and it always plays through', () => {
+    const met = new Set<number>();
+    for (let i = 0; i < 60; i++) {
+      let c = friendsCup(`d${i}`, { ...setup, players: ['Rick', 'Sanne'], size: 8 }, seeded(i));
+      while (cupWinner(c) === null) {
+        const g = openGames(c)[0];
+        const [a, b] = sidesOf(c, g).map((side) => c.entrants[side!].bot === null);
+        if (a && b) met.add(roundsOf(c).findIndex((r) => r.includes(g)));
+        // Friends beat bots, so they always meet.
+        c = finishGame(c, g, a ? [2, 0] : [0, 2]);
+      }
+    }
+    expect([...met].sort()).toEqual([0, 1, 2]);
   });
 
   it('goes on for the friends who are still in', () => {

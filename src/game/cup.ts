@@ -188,9 +188,6 @@ export function soloCup(id: string, cup: number, name: string, rng: Rng = Math.r
   return makeCup(id, cup, 501, [2, 3, 4], [{ name, bot: null }, ...[bots[3], bots[1], bots[2], ...far].map(bot)]);
 }
 
-/** Where people go in: as far apart as they can, so friends meet as late as possible. */
-const PLACES: Record<number, number[]> = { 4: [0, 2, 1, 3], 8: [0, 4, 2, 6, 1, 5, 3, 7] };
-
 export interface FriendsSetup {
   players: string[];
   size: 4 | 8;
@@ -202,10 +199,10 @@ export interface FriendsSetup {
 }
 
 export function friendsCup(id: string, s: FriendsSetup, rng: Rng = Math.random): Cup {
-  const people: Entrant[] = shuffled(s.players, rng).map((name) => ({ name, bot: null }));
+  const people: Entrant[] = s.players.map((name) => ({ name, bot: null }));
   const bots = drawBots(Array(s.size - people.length).fill(s.level), rng).map(bot);
-  const entrants: Entrant[] = Array(s.size);
-  [...people, ...bots].forEach((e, i) => (entrants[PLACES[s.size][i]] = e));
+  // An open draw: friends can meet in the first round.
+  const entrants = shuffled([...people, ...bots], rng);
   const rounds = Math.log2(s.size);
   const legs = Array.from({ length: rounds }, (_, r) => s.legs + (r === rounds - 1 ? 1 : 0));
   return makeCup(id, null, s.start, legs, entrants);
