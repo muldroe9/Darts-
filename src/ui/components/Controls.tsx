@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { useBackCloses } from '../back';
 import { Minus, Plus } from './Icons';
 
 export function Segmented<T extends string | number>(props: {
@@ -70,9 +71,14 @@ export function Stepper(props: {
 }
 
 /** A bottom dialog. Escape or a tap on the scrim closes it when onClose is given. */
+/** A tap meant for the key that opened a dialog must not answer it. */
+const SETTLE = 350;
+
 export function Sheet(props: { title: string; text?: string; onClose?: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const { onClose } = props;
+  const opened = useRef(performance.now());
+  useBackCloses(onClose);
   useEffect(() => {
     const first = ref.current?.querySelector<HTMLElement>('input, button');
     first?.focus();
@@ -83,7 +89,15 @@ export function Sheet(props: { title: string; text?: string; onClose?: () => voi
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="scrim" onClick={onClose}>
+    <div
+      className="scrim"
+      onClick={onClose}
+      onClickCapture={(e) => {
+        if (performance.now() - opened.current >= SETTLE) return;
+        e.stopPropagation();
+        e.preventDefault();
+      }}
+    >
       <div
         ref={ref}
         className="sheet"

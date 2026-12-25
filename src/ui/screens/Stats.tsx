@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { fmt2, fmtPct } from '../../game/stats';
-import { MODE_NAME, headline, matchScore, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
+import { MODE_NAME, headline, matchScore, modeTitle, replay, shortDate, soloResult, winnerOf } from '../../store/match';
 import { BOT_LEVELS, botName, tier } from '../../game/bot';
 import {
   botRecords,
@@ -48,7 +48,7 @@ const MIN_TREND = 3;
 
 const when = (m: Match) => m.finishedAt ?? m.startedAt;
 
-export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: string) => void }) {
+export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: string) => void; onPlay: () => void }) {
   const { prefs, history } = props;
   const [mode, setMode] = useState<Kind>(() => {
     if (history.some((m) => m.mode === 'x01') || !history.length) return 'x01';
@@ -113,9 +113,13 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
       </header>
 
       {history.length === 0 ? (
-        <p className="empty" style={{ marginTop: 22 }}>
-          Nog geen wedstrijden. Na je eerste wedstrijd zie je hier je gemiddelde, je finishes en hoe je je ontwikkelt.
-        </p>
+        <section className="blank">
+          <h2 className="blank__title x">Nog geen wedstrijden</h2>
+          <p className="hint">Na je eerste wedstrijd zie je hier je gemiddelde, je finishes en hoe je je ontwikkelt.</p>
+          <button type="button" className="btn btn--volt press" onClick={props.onPlay}>
+            Kies een spel
+          </button>
+        </section>
       ) : (
         <div className="stats-page">
           <div className="filters">
@@ -157,7 +161,7 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
             <>
               {mode === 'training' && <DoublesCard doubles={doubles} />}
               {gt.map((g) => (
-                <GameCard key={g.mode} g={g} />
+                <GameCard key={`${g.mode}${g.variant ?? ''}`} g={g} />
               ))}
             </>
           ) : mode === 'x01' ? (
@@ -181,11 +185,14 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                   trend={diff(checkoutPct(xt), xb && checkoutPct(xb), 0, '%')}
                 />
                 <Tile value={xt.highestFinish ? String(xt.highestFinish) : '–'} label="Hoogste finish" />
-                <Tile value={xt.bestLeg !== null ? String(xt.bestLeg) : '–'} label="Beste leg (pijlen)" />
+                <Tile
+                  value={xt.bestLeg !== null ? String(xt.bestLeg) : '–'}
+                  label={xt.legStart ? `Beste leg ${xt.legStart} (pijlen)` : 'Beste leg (pijlen)'}
+                />
                 <Tile value={xt.highestScore ? String(xt.highestScore) : '–'} label="Hoogste score" />
                 <Tile
                   value={xt.dartsPerLeg !== null ? xt.dartsPerLeg.toFixed(1).replace('.', ',') : '–'}
-                  label="Pijlen per gewonnen leg"
+                  label={xt.legStart ? `Pijlen per leg ${xt.legStart}` : 'Pijlen per gewonnen leg'}
                 />
               </div>
               {xb && <TrendNote period={period} />}
@@ -210,7 +217,13 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                   ).map(([label, n]) => (
                     <div key={label} className="spread__item">
                       <dt className="spread__label">{label}</dt>
-                      <dd className="spread__value x num">{n}</dd>
+                      <dd
+                        className="spread__value x num"
+                        // From a thousand on the number has to give way to its tile.
+                        style={n > 999 ? { fontSize: `min(${64 / String(n).length}px, ${14.8 / String(n).length}vw)` } : undefined}
+                      >
+                        {n}
+                      </dd>
                       <dd className="spread__sub num">{perLeg(n)} per leg</dd>
                     </div>
                   ))}
@@ -270,10 +283,22 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                   const me = ownerIndex(m, prefs.name);
                   const w = winnerOf(m);
                   const outcome = me === null || w === null ? null : w === me ? 'won' : 'lost';
+                  const alone = m.players.length === 1 ? soloResult(m) : null;
+                  // Between two the owner comes first, so the score reads from their side.
+                  const seats = m.players.map((_, i) => i);
+                  if (seats.length === 2 && me === 1) seats.reverse();
+                  const all = m.mode === 'clock' ? replay(m).darts : matchScore(m);
+                  // In a group the place says more than a row of scores; in Killer only who was left counts.
                   const score = matchScore(m);
-                  const extra = [isGameMode(m.mode) ? headline(m) : perMatch.get(m.id), m.stopped && 'gestopt']
-                    .filter(Boolean)
-                    .join(' · ');
+                  const place =
+                    me === null || (m.mode === 'killer' && me !== w)
+                      ? ''
+                      : me === w
+                        ? '1e'
+                        : `${1 + score.filter((x, i) => i === w || x > score[me]).length}e`;
+                  const extra = alone
+                    ? [alone.unit, m.stopped && 'gestopt'].filter(Boolean).join(' · ')
+                    : [isGameMode(m.mode) ? headline(m) : perMatch.get(m.id), m.stopped && 'gestopt'].filter(Boolean).join(' · ');
                   return (
                     <button key={m.id} type="button" className="recent__row press" onClick={() => props.onOpen(m.id)}>
                       {outcome && m.players.length > 1 && (
@@ -285,13 +310,16 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                         </span>
                       )}
                       <span className="recent__main">
-                        <span className="recent__who">{m.players.join(' – ')}</span>
+                        <span className="recent__who">{alone ? modeTitle(m) : seats.map((i) => m.players[i]).join(' – ')}</span>
                         <span className="recent__meta num">
-                          {modeTitle(m)} · {shortDate(when(m))}
+                          {!alone && `${modeTitle(m)} · `}
+                          {shortDate(when(m))}
                           {extra && ` · ${extra}`}
                         </span>
                       </span>
-                      <span className="recent__score x num">{score.join('–')}</span>
+                      <span className="recent__score x num">
+                        {alone ? alone.value : seats.length > 2 && w !== null ? place : seats.map((i) => all[i]).join('–')}
+                      </span>
                       <Arrow size={16} />
                     </button>
                   );
@@ -448,7 +476,6 @@ function GameCard({ g }: { g: GameTotals }) {
           ? [
               [n(g.best), 'Hoogste finish'],
               [fmtPct(g.hits, g.darts), 'Uitgegooid'],
-              [n(g.average), 'Gem. hoogste'],
             ]
           : g.mode === 'scoring'
             ? [
@@ -468,10 +495,11 @@ function GameCard({ g }: { g: GameTotals }) {
                 ];
   if (g.versus) tiles.push([`${g.wins}/${g.versus}`, 'Gewonnen']);
   return (
-    <section className="card" aria-labelledby={`g-${g.mode}`}>
+    <section className="card" aria-labelledby={`g-${g.mode}${g.variant ?? ''}`}>
       <div className="card__head">
-        <h2 className="card__title" id={`g-${g.mode}`}>
+        <h2 className="card__title" id={`g-${g.mode}${g.variant ?? ''}`}>
           {MODE_NAME[g.mode]}
+          {g.variant && (g.variant === 'double' ? ' · dubbels' : ' · triples')}
         </h2>
         <span className="muted" style={{ fontSize: 13 }}>
           {g.played}× gespeeld

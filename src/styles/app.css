@@ -61,11 +61,12 @@ input {
 
 /* Screen changes: a short fade and lift, where the browser supports view transitions. */
 ::view-transition-old(root) {
-  animation: vt-out 160ms ease-in both;
+  animation: vt-out 90ms ease-in both;
 }
 
 ::view-transition-new(root) {
-  animation: vt-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* Starts when the old screen is all but gone, so two screens never run through each other. */
+  animation: vt-in 200ms 70ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes vt-out {
@@ -77,7 +78,7 @@ input {
 @keyframes vt-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(8px);
   }
 }
 
@@ -1330,7 +1331,7 @@ button:disabled {
   align-items: center;
   justify-content: center;
   pointer-events: auto;
-  background: rgb(11 11 12 / 0.82);
+  background: rgb(11 11 12 / 0.95);
   animation: moment-bg 1900ms ease forwards;
 }
 
@@ -1349,7 +1350,7 @@ button:disabled {
   line-height: 0.85;
   letter-spacing: -0.04em;
   color: var(--volt);
-  font-size: min(42vw, 200px);
+  font-size: min(37vw, 190px);
 }
 
 .moment--gameshot .moment__big {
@@ -1378,7 +1379,7 @@ button:disabled {
 .moment--180 {
   background:
     radial-gradient(circle at 50% 50%, rgb(204 255 51 / 0.16), transparent 55%),
-    repeating-conic-gradient(from 0deg, rgb(204 255 51 / 0.04) 0 6deg, transparent 6deg 18deg), rgb(11 11 12 / 0.86);
+    repeating-conic-gradient(from 0deg, rgb(204 255 51 / 0.04) 0 6deg, transparent 6deg 18deg), rgb(11 11 12 / 0.95);
 }
 
 @keyframes moment-bg {
@@ -1686,7 +1687,7 @@ button:disabled {
   font-weight: 900;
   font-size: 72px;
   line-height: 0.85;
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
 }
 
 .winner__meta {
@@ -2480,8 +2481,7 @@ button:disabled {
 /* ---------- Topbar with two actions on the right ---------- */
 
 .topbar--wide {
-  grid-template-columns: 44px minmax(0, 1fr) 96px;
-  gap: 4px;
+  grid-template-columns: 96px minmax(0, 1fr) 96px;
 }
 
 .topbar--wide .topbar__title {
@@ -2491,6 +2491,11 @@ button:disabled {
 }
 
 @media (max-width: 360px) {
+  .topbar--wide {
+    grid-template-columns: 44px minmax(0, 1fr) 96px;
+    gap: 4px;
+  }
+
   .topbar--wide .topbar__title {
     font-size: 12px;
     letter-spacing: 0.03em;
@@ -3980,7 +3985,7 @@ button.notice {
 /* A record: bigger than a game shot, and on screen long enough to read. */
 .moment--record {
   animation-duration: 2800ms;
-  background: radial-gradient(circle at 50% 50%, rgb(204 255 51 / 0.2), transparent 60%), rgb(11 11 12 / 0.88);
+  background: radial-gradient(circle at 50% 50%, rgb(204 255 51 / 0.2), transparent 60%), rgb(11 11 12 / 0.95);
 }
 
 .moment--record .moment__inner {
@@ -4570,4 +4575,261 @@ button.notice {
 .cuproute__round {
   font-size: 12px;
   color: var(--grijs);
+}
+
+/* ---------- After the last dart ---------- */
+
+.overpad {
+  gap: 10px;
+}
+
+.overpad .btn {
+  width: 100%;
+  gap: 8px;
+}
+
+/* A miss looks the same in every game. */
+.key--miss {
+  background: var(--staal);
+  color: var(--wit);
+}
+
+.key--miss:active {
+  background: #303036;
+}
+
+.lives .dots {
+  gap: 5px;
+}
+
+.lives .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+}
+
+/* The numbers of Cricket have the names above them, not the seats. */
+.board__who {
+  min-width: 0;
+  padding: 0 3px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--grijs);
+}
+
+.board__who--on {
+  color: var(--volt);
+}
+
+.track--tight {
+  gap: 4px;
+}
+
+.track--tight .track__cell {
+  border-radius: 9px;
+}
+
+.track--tight .track__cell .x {
+  font-stretch: 100%;
+  font-size: min(13px, 3.4vw);
+}
+
+/* Four or more in the result: smaller, with the labels staying put when it scrolls. */
+.stats-table--many thead th {
+  max-width: 62px;
+  font-size: 12px;
+}
+
+.stats-table--many tbody th {
+  font-size: 13px;
+}
+
+.stats-table--many tbody td {
+  font-size: 13px;
+}
+
+.stats-table--many th:not(:first-child),
+.stats-table--many td {
+  padding: 0 3px;
+}
+
+/* No room for the badge: the name itself lights up. */
+.stats-table--many .stats-table__you {
+  display: none;
+}
+
+.stats-table--many .stats-table__me {
+  color: var(--volt);
+}
+
+.stats-table--many th:first-child {
+  position: sticky;
+  left: -16px;
+  background: var(--grafiet);
+}
+
+.hello__link {
+  padding: 4px 0;
+  text-align: left;
+  color: var(--grijs);
+  text-decoration: underline;
+  text-decoration-color: var(--dim);
+  text-underline-offset: 4px;
+}
+
+.blank {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 22px;
+  padding: 24px 20px;
+  border-radius: 26px;
+  background: var(--grafiet);
+}
+
+.blank__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.blank .hint {
+  margin: 0 0 6px;
+}
+
+.blank .btn {
+  padding-inline: 22px;
+}
+
+.cupwin__out {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--grijs);
+}
+
+.player__input::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
+/* Two with a keypad and the strip of visits (Scoren) on a short phone: lower cards, so OK stays on screen. */
+@media (max-height: 700px) {
+  .screen--fixed:has(.track--tight) .standings:not(.standings--many) .prow {
+    height: 64px;
+  }
+
+  .screen--fixed:has(.track--tight) .standings:not(.standings--many) .prow--on {
+    height: 84px;
+  }
+
+  .screen--fixed:has(.track--tight) .standings:not(.standings--many) .prow--on .prow__rem {
+    font-size: 54px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .screen--fixed > .overpad {
+    justify-content: center;
+  }
+
+  /* Bullen on its side: the board on the right at full height, the rest beside it. */
+  .bull {
+    max-width: 900px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 20px;
+    padding-bottom: calc(var(--safe-bottom) + 12px);
+  }
+
+  .bull > * {
+    grid-column: 1;
+  }
+
+  .bull > .bull__board {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    width: calc(100dvh - 32px);
+    margin: 0;
+    align-self: center;
+  }
+
+  .bull > .dock {
+    position: static;
+    align-self: end;
+    padding: 0;
+    background: none;
+  }
+}
+
+/* Number and unit stay on one line. */
+.winner__score:has(small) {
+  font-size: min(12.5vw, 60px);
+  white-space: nowrap;
+}
+
+.winner__score small {
+  font-size: 0.42em;
+  letter-spacing: 0;
+}
+
+.track__cell .x {
+  max-width: 100%;
+}
+
+.recent__meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Five or six at the board: the cards need the height of the strip. */
+.standings--many:has(.prow:nth-child(5)) ~ .track--tight {
+  display: none;
+}
+
+@media (max-width: 400px) {
+  .keys--game .key--word {
+    font-family: var(--text);
+    font-stretch: 100%;
+    font-size: 17px;
+    font-weight: 700;
+  }
+}
+
+@media (max-height: 700px) and (orientation: portrait) {
+  .board__row {
+    min-height: 20px;
+  }
+
+  .board__row--head {
+    flex-basis: 22px;
+    min-height: 22px;
+  }
+}
+
+@media (max-height: 600px) and (orientation: portrait) {
+  .board__row {
+    min-height: 17px;
+  }
+
+  .board__row--head {
+    flex-basis: 18px;
+    min-height: 18px;
+  }
+
+  .board__num {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .standings--many:has(.prow:nth-child(5)) .prow,
+  .standings--many:has(.prow:nth-child(5)) .prow--on {
+    height: 52px;
+    padding-block: 4px;
+  }
 }

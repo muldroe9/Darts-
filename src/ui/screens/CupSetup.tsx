@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOT_LEVELS, MAX_LEVEL, MIN_LEVEL } from '../../game/bot';
 import { CUPS, cupFor, type FriendsSetup } from '../../game/cup';
-import { lastMates, myX01, x01Totals } from '../../store/me';
+import { knownNames, lastMates, myX01, x01Totals } from '../../store/me';
 import type { Match, Prefs } from '../../store/storage';
 import { Segmented, Stepper } from '../components/Controls';
+import { Names } from '../components/Names';
 import { CupArt, rankOf } from '../components/CupArt';
 import { Arrow, Back, Close, Plus } from '../components/Icons';
 
@@ -23,6 +24,13 @@ export function CupSetup(props: {
   const average = useMemo(() => x01Totals(myX01(history, prefs.name).slice(0, 10)).average, [history, prefs.name]);
   const [kind, setKind] = useState<'solo' | 'friends'>('solo');
   const [cup, setCup] = useState(() => cupFor(average));
+  // The cup picked beforehand can be far down the list: open with it in view.
+  const picked = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const t = requestAnimationFrame(() => picked.current?.scrollIntoView({ block: 'center' }));
+    return () => cancelAnimationFrame(t);
+  }, [kind]);
+  const known = useMemo(() => knownNames(history), [history]);
   const won = (i: number) => prefs.trophies.filter((t) => t.cup === i).length;
 
   const [names, setNames] = useState<string[]>(() => {
@@ -79,6 +87,7 @@ export function CupSetup(props: {
             {CUPS.map((c, i) => (
               <button
                 key={c.name}
+                ref={cup === i ? picked : undefined}
                 type="button"
                 role="radio"
                 aria-checked={cup === i}
@@ -122,6 +131,7 @@ export function CupSetup(props: {
                       aria-label={`Naam speler ${i + 1}`}
                       maxLength={16}
                       autoComplete="off"
+                      list="known-names"
                       enterKeyHint="done"
                       onChange={(e) => setNames((l) => l.map((x, j) => (j === i ? e.target.value : x)))}
                       onFocus={(e) => e.target.select()}
@@ -139,6 +149,7 @@ export function CupSetup(props: {
                   </div>
                 ))}
               </div>
+              <Names names={known.filter((n) => !names.some((x) => x.trim().toLowerCase() === n.toLowerCase()))} />
               <div className="player-actions player-actions--one">
                 <button
                   type="button"

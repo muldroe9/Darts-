@@ -4,6 +4,8 @@ import type { ResolvedTurn } from './x01';
 export interface X01Stats {
   average: number;
   firstNine: number;
+  /** The darts behind that, fewer than nine for a leg that was over sooner. */
+  firstNineDarts: number;
   checkoutHits: number;
   checkoutChances: number;
   highestFinish: number;
@@ -30,6 +32,7 @@ export function x01Stats(history: ResolvedTurn[], player: number, outRule: OutRu
   const scored = mine.reduce((n, t) => n + t.scored, 0);
   const darts = mine.reduce((n, t) => n + t.darts, 0);
   const nine = mine.filter((t) => t.visit < 3);
+  const nineDarts = nine.reduce((n, t) => n + t.darts, 0);
 
   // Darts at the double where the player told us; otherwise each visit on a finish counts as one chance.
   const onFinish = (t: ResolvedTurn) => t.before <= maxCheckout(outRule) && checkoutRoute(t.before, outRule) !== null;
@@ -44,8 +47,9 @@ export function x01Stats(history: ResolvedTurn[], player: number, outRule: OutRu
     average: avg(scored, darts),
     firstNine: avg(
       nine.reduce((n, t) => n + t.scored, 0),
-      nine.reduce((n, t) => n + t.darts, 0),
+      nineDarts,
     ),
+    firstNineDarts: nineDarts,
     checkoutHits: finishes.length,
     checkoutChances: chances,
     highestFinish: finishes.reduce((m, t) => Math.max(m, t.before), 0),

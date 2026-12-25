@@ -1,5 +1,5 @@
 import { formOf } from '../game/bot';
-import { replayCricket, type CricketConfig } from '../game/cricket';
+import { marksPerRound, replayCricket, type CricketConfig } from '../game/cricket';
 import {
   bobsRounds,
   clockLast,
@@ -14,7 +14,7 @@ import {
   type ShanghaiConfig,
 } from '../game/party';
 import { replayCheckout, replayScoring, scoringAverage, type CheckoutConfig, type ScoringConfig } from '../game/training';
-import { fmt2 } from '../game/stats';
+import { fmt2, x01Stats } from '../game/stats';
 import { OUT_LABEL, replayX01, type X01Config } from '../game/x01';
 import {
   isGameMode,
@@ -176,7 +176,17 @@ export function headline(m: Match): string {
   const w = winnerOf(m);
   const score = matchScore(m);
   if (m.stopped) return isGameMode(m.mode) || m.players.length === 1 ? '' : score.join('–');
-  if (!isGameMode(m.mode)) return m.players.length === 2 ? `${score[0]}–${score[1]}` : String(w !== null ? score[w] : '');
+  if (!isGameMode(m.mode)) {
+    if (m.players.length === 1) {
+      const s = soloResult(m);
+      return s ? `${s.value} ${m.mode === 'x01' ? 'gem.' : 'marks'}` : '';
+    }
+    // The winner's score comes first, whoever threw first.
+    if (m.players.length === 2) return (w === 1 ? [score[1], score[0]] : score).join('–');
+    return w === null
+      ? ''
+      : `${score[w]} ${m.mode === 'x01' && m.config.setsToWin > 1 ? 'sets' : score[w] === 1 ? 'leg' : 'legs'}`;
+  }
   if (w === null) return '–';
   switch (m.mode) {
     case 'clock': {
@@ -197,6 +207,28 @@ export function headline(m: Match): string {
       return `${score[w]} ${score[w] === 1 ? 'leven' : 'levens'} over`;
     default:
       return '';
+  }
+}
+
+/** What a game alone is about: one number and what it counts. */
+export function soloResult(m: Match): { value: string; unit: string } | null {
+  switch (m.mode) {
+    case 'x01':
+      return { value: fmt2(x01Stats(replay(m).history, 0, m.config.outRule).average), unit: 'gemiddelde' };
+    case 'cricket':
+      return { value: fmt2(marksPerRound(replay(m), 0)), unit: 'marks per ronde' };
+    case 'clock':
+      return { value: String(replay(m).darts[0]), unit: 'pijlen' };
+    case 'bobs27':
+      return { value: String(replay(m).score[0]), unit: 'score' };
+    case 'checkout':
+      return { value: String(replay(m).best[0] || '–'), unit: 'hoogste finish' };
+    case 'scoring':
+      return { value: fmt2(scoringAverage(replay(m), 0)), unit: 'gemiddelde' };
+    case 'shanghai':
+      return { value: String(replay(m).points[0]), unit: 'punten' };
+    default:
+      return null;
   }
 }
 

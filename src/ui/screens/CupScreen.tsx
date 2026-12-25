@@ -111,12 +111,11 @@ export function CupScreen(props: {
       <div className="cup">
         {winner !== null && (
           <section className={`cupwin${person ? '' : ' cupwin--lost'}`} aria-label="Uitslag van het toernooi">
-            <span className="cupwin__kicker">
-              {person ? 'Toernooi gewonnen' : solo ? `Uitgeschakeld in de ${roundName(c, lastSolo).toLowerCase()}` : 'Winnaar'}
-            </span>
+            <span className="cupwin__kicker">{person ? 'Toernooi gewonnen' : 'Winnaar'}</span>
             {person && <CupArt rank={rankOf(c.cup)} size={170} />}
             <span className="cupwin__name x">{person && solo ? cupName(c) : nameOf(winner)}</span>
             <span className="cupwin__sub">{person && solo ? `Voor ${nameOf(winner)}` : `wint de ${cupName(c)}`}</span>
+            {!person && solo && <span className="cupwin__out">Jij lag eruit in de {roundName(c, lastSolo).toLowerCase()}</span>}
           </section>
         )}
         {person && (

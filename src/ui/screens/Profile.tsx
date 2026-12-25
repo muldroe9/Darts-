@@ -328,8 +328,8 @@ export function Profile(props: {
           text="Je uitslagen en cijfers verdwijnen van dit toestel. Dat kun je niet terugdraaien, tenzij je een back-up hebt."
           onClose={() => setConfirm(false)}
         >
-          <button type="button" className="btn press" onClick={() => setConfirm(false)}>
-            Bewaren
+          <button type="button" className="btn btn--staal press" onClick={() => setConfirm(false)}>
+            Annuleren
           </button>
           <button
             type="button"

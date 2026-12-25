@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { mergeHistory } from '../store/backup';
 import { askPersistent, loadHistory, saveHistory } from '../store/db';
@@ -44,6 +44,7 @@ import { Result } from './screens/Result';
 import { Setup } from './screens/Setup';
 import { Stats } from './screens/Stats';
 import { X01Screen } from './screens/X01Screen';
+import { useBack } from './back';
 import { useAppUpdate } from './update';
 
 /** A match against bots that is set up, with the opponents drawn but not settled yet. */
@@ -186,17 +187,22 @@ export function App() {
     });
   }, []);
 
+  /** The match at the board is the final of the tournament going on. */
+  const cupFinal = !!cup && !!current?.cup && current.cup.id === cup.id && current.cup.game === cup.games.length - 1;
   const leaveMatch = useCallback(() => {
     if (current && winnerOf(current) !== null) {
+      // After the final of a tournament the cup itself is the result.
+      if (cupFinal) return setView({ name: 'cup' }, () => setCurrent(null));
       setView({ name: 'result', id: current.id }, () => setCurrent(null));
     } else {
       setView({ name: 'home' });
     }
-  }, [current, setView]);
+  }, [current, cupFinal, setView]);
 
   // A finished tournament game goes in the bracket once it has left the board: until then its last visit can
   // still be taken back. Read from the history, so closing the app in between loses nothing.
-  useEffect(() => {
+  // Before painting, so the cup never shows without its last result.
+  useLayoutEffect(() => {
     if (!cup) return;
     const m = history.find(
       (x) =>
@@ -264,6 +270,9 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a visit does not change what came before the match
     [history, current?.id, prefs.name],
   );
+
+  /** A tournament that is over is put away on the way out. */
+  const leaveCup = () => setView({ name: 'home' }, () => cup && cupWinner(cup) !== null && setCup(null));
 
   let screen;
   if (view.name === 'setup') {
@@ -340,7 +349,7 @@ export function App() {
           )
         }
         onPlay={(game) => playCup(cup, game)}
-        onHome={() => setView({ name: 'home' }, () => cupWinner(cup) !== null && setCup(null))}
+        onHome={leaveCup}
         onAgain={() => setView({ name: 'cups' }, () => setCup(null))}
         onStop={() =>
           setView({ name: 'home' }, () => {
@@ -356,7 +365,21 @@ export function App() {
     const common = { onChange: update, onLeave: leaveMatch };
     switch (m.mode) {
       case 'x01':
-        screen = <X01Screen match={m} bests={bests} settings={prefs.settings} {...common} />;
+        screen = (
+          <X01Screen
+            after={
+              cupFinal
+                ? m.players.some((_, i) => winnerOf(m) === i && !m.bots?.[i])
+                  ? 'Naar de beker'
+                  : 'Naar het schema'
+                : undefined
+            }
+            match={m}
+            bests={bests}
+            settings={prefs.settings}
+            {...common}
+          />
+        );
         break;
       case 'cricket':
         screen = <CricketScreen match={m} settings={prefs.settings} {...common} />;
@@ -421,11 +444,30 @@ export function App() {
     };
   }
 
+  const back = () => {
+    if (view.name === 'match') leaveMatch();
+    else if (view.name === 'foe')
+      setView(view.draft.from ? { name: 'result', id: view.draft.from } : { name: 'setup', mode: view.draft.mode });
+    else if (view.name === 'bull') setView(view.match.cup ? { name: 'cup' } : { name: 'setup', mode: view.match.mode });
+    else if (view.name === 'result') setView({ name: 'home', tab: view.from });
+    else if (view.name === 'cup') leaveCup();
+    else setView({ name: 'home' });
+  };
+  const onStart = view.name === 'home' && (view.tab ?? 'start') === 'start';
+  useBack(onStart ? 0 : view.name === 'foe' || view.name === 'bull' || (view.name === 'result' && view.from) ? 2 : 1, back);
+
   const tab: Tab = view.name === 'home' ? (view.tab ?? 'start') : 'start';
   const goTab = (t: Tab) => setView({ name: 'home', tab: t });
 
   if (!screen && tab === 'stats') {
-    screen = <Stats prefs={prefs} history={history} onOpen={(id) => setView({ name: 'result', id, from: 'stats' })} />;
+    screen = (
+      <Stats
+        onPlay={() => goTab('start')}
+        prefs={prefs}
+        history={history}
+        onOpen={(id) => setView({ name: 'result', id, from: 'stats' })}
+      />
+    );
   } else if (!screen && tab === 'profile') {
     screen = (
       <Profile

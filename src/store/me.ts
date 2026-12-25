@@ -105,6 +105,8 @@ export interface X01Totals {
   bestLeg: number | null;
   /** Darts per won leg, on average. */
   dartsPerLeg: number | null;
+  /** The start score those two are about, when legs from different ones were won; a leg of 301 is no best 501. */
+  legStart: number | null;
   checkoutHits: number;
   checkoutChances: number;
   s60: number;
@@ -124,6 +126,11 @@ export function x01Totals(rows: MyX01[]): X01Totals {
   let nineDarts = 0;
   let legsWon = 0;
   let wonDarts = 0;
+  // Legs compare only from the same start score: the one won most often, the higher one when equal.
+  const wins = new Map<number, number>();
+  for (const r of rows)
+    if (r.stats.legsWon) wins.set(r.match.config.start, (wins.get(r.match.config.start) ?? 0) + r.stats.legsWon);
+  const start = [...wins].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0];
   const t: X01Totals = {
     matches: rows.filter((r) => versus(r.match)).length,
     wins: rows.filter((r) => r.won && versus(r.match)).length,
@@ -134,6 +141,7 @@ export function x01Totals(rows: MyX01[]): X01Totals {
     highestScore: 0,
     bestLeg: null,
     dartsPerLeg: null,
+    legStart: wins.size > 1 ? start : null,
     checkoutHits: 0,
     checkoutChances: 0,
     s60: 0,
@@ -148,17 +156,17 @@ export function x01Totals(rows: MyX01[]): X01Totals {
     const st = r.stats;
     scored += (st.average * st.darts) / 3;
     darts += st.darts;
-    // First nine: up to nine darts per leg.
-    const nd = Math.min(st.darts, 9 * st.legs);
-    nine += (st.firstNine * nd) / 3;
-    nineDarts += nd;
+    nine += (st.firstNine * st.firstNineDarts) / 3;
+    nineDarts += st.firstNineDarts;
     // One good visit and stopping is no best match.
     if (st.darts && !r.match.stopped) t.bestAverage = Math.max(t.bestAverage ?? 0, st.average);
     t.highestFinish = Math.max(t.highestFinish, st.highestFinish);
     t.highestScore = Math.max(t.highestScore, st.highestScore);
-    legsWon += st.legsWon ?? 0;
-    wonDarts += st.wonLegDarts ?? 0;
-    if (st.bestLeg !== null) t.bestLeg = t.bestLeg === null ? st.bestLeg : Math.min(t.bestLeg, st.bestLeg);
+    if (r.match.config.start === start) {
+      legsWon += st.legsWon;
+      wonDarts += st.wonLegDarts;
+      if (st.bestLeg !== null) t.bestLeg = t.bestLeg === null ? st.bestLeg : Math.min(t.bestLeg, st.bestLeg);
+    }
     t.checkoutHits += st.checkoutHits;
     t.checkoutChances += st.checkoutChances;
     t.s60 += st.s60;
@@ -252,6 +260,8 @@ export function greeting(d = new Date()): string {
 
 export interface GameTotals {
   mode: GameMode;
+  /** Rond de klok on doubles or triples is a game of its own: its darts do not mix with the others. */
+  variant?: 'double' | 'triple';
   played: number;
   /** Matches against others, and how many of those the owner won. */
   versus: number;
@@ -266,23 +276,43 @@ export interface GameTotals {
 }
 
 /** The owner's numbers per training and party game. */
+type GameMatch = Extract<Match, { mode: GameMode }>;
+const isGame = (m: Match): m is GameMatch => isGameMode(m.mode);
+
 export function gameTotals(history: Match[], name: string): GameTotals[] {
-  const by = new Map<GameMode, GameTotals>();
-  const get = (mode: GameMode) => {
-    let t = by.get(mode);
-    if (!t) by.set(mode, (t = { mode, played: 0, versus: 0, wins: 0, best: null, average: null, hits: 0, darts: 0, top: 0 }));
+  const by = new Map<string, GameTotals>();
+  const get = (m: GameMatch) => {
+    const variant = m.mode === 'clock' && m.config.hit !== 'single' ? m.config.hit : undefined;
+    const key = variant ? `${m.mode} ${variant}` : m.mode;
+    let t = by.get(key);
+    if (!t)
+      by.set(
+        key,
+        (t = {
+          mode: m.mode,
+          ...(variant ? { variant } : {}),
+          played: 0,
+          versus: 0,
+          wins: 0,
+          best: null,
+          average: null,
+          hits: 0,
+          darts: 0,
+          top: 0,
+        }),
+      );
     return t;
   };
-  const sums = new Map<GameMode, { total: number; n: number }>();
-  const add = (mode: GameMode, v: number) => {
-    const x = sums.get(mode) ?? { total: 0, n: 0 };
-    sums.set(mode, { total: x.total + v, n: x.n + 1 });
+  const sums = new Map<GameTotals, { total: number; n: number }>();
+  const add = (t: GameTotals, v: number) => {
+    const x = sums.get(t) ?? { total: 0, n: 0 };
+    sums.set(t, { total: x.total + v, n: x.n + 1 });
   };
   for (const m of history) {
-    if (!isGameMode(m.mode)) continue;
+    if (!isGame(m)) continue;
     const me = myIndex(m, name);
     if (me === null) continue;
-    const t = get(m.mode);
+    const t = get(m);
     const w = winnerOf(m);
     t.played++;
     if (versus(m)) {
@@ -296,7 +326,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         t.darts += s.darts[me];
         if (s.finished[me]) {
           t.best = t.best === null ? s.darts[me] : Math.min(t.best, s.darts[me]);
-          add('clock', s.darts[me]);
+          add(t, s.darts[me]);
         }
         break;
       }
@@ -307,7 +337,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         // Half a game has no score to compare; its darts do count.
         if (m.stopped) break;
         t.best = Math.max(t.best ?? -Infinity, s.score[me]);
-        add('bobs27', s.score[me]);
+        add(t, s.score[me]);
         break;
       }
       case 'checkout': {
@@ -316,7 +346,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         t.hits += s.outs[me];
         t.darts += s.attempts[me];
         if (s.best[me]) t.best = Math.max(t.best ?? 0, s.best[me]);
-        if (!m.stopped) add('checkout', s.best[me]);
+        if (!m.stopped) add(t, s.best[me]);
         break;
       }
       case 'scoring': {
@@ -329,7 +359,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         t.top = Math.max(t.top, s.top[me]);
         if (m.stopped) break;
         t.best = Math.max(t.best ?? 0, avg);
-        add('scoring', avg);
+        add(t, avg);
         break;
       }
       case 'shanghai': {
@@ -338,7 +368,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         t.darts += s.darts[me];
         if (m.stopped) break;
         t.best = Math.max(t.best ?? 0, s.points[me]);
-        add('shanghai', s.points[me]);
+        add(t, s.points[me]);
         break;
       }
       case 'killer': {
@@ -349,9 +379,12 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
       }
     }
   }
-  for (const [mode, x] of sums) get(mode).average = x.n ? x.total / x.n : null;
-  const order: GameMode[] = GAME_MODES;
-  return order.filter((m) => by.has(m)).map((m) => by.get(m)!);
+  for (const [t, x] of sums) t.average = x.total / x.n;
+  const all = [...by.values()];
+  return GAME_MODES.flatMap((mode) => {
+    const of = all.filter((t) => t.mode === mode);
+    return [undefined, 'double', 'triple'].flatMap((v) => of.filter((t) => t.variant === v));
+  });
 }
 
 export interface BotRecord {
@@ -438,6 +471,17 @@ export function lastMates(mates: string[], history: Match[]): string[] {
     if (people) return people;
   }
   return [];
+}
+
+/** Everybody who played on this phone, last seen first: to pick a name instead of typing it again. */
+export function knownNames(history: Match[]): string[] {
+  const names = new Map<string, string>();
+  for (const m of history)
+    m.players.forEach((n, i) => {
+      const key = n.trim().toLowerCase();
+      if (key && (m.bots?.[i] ?? null) === null && !names.has(key) && !/^speler \d+$/.test(key)) names.set(key, n.trim());
+    });
+  return [...names.values()].slice(0, 30);
 }
 
 export interface LevelRecord extends BotRecord {

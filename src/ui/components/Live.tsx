@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Arrow, Undo } from './Icons';
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -78,5 +79,24 @@ export function Moment({ m, onDone }: { m: MomentData | null; onDone: () => void
         {m.sub && <span className="moment__sub">{m.sub}</span>}
       </div>
     </div>
+  );
+}
+
+/** Takes the place of the keys once a game is over: on to the result, or take the last throw back. */
+export function OverPad(props: { label?: string; onLeave: () => void; onUndo?: () => void }) {
+  return (
+    <section className="pad overpad" aria-label="Klaar">
+      <button type="button" className="cta press" onClick={props.onLeave}>
+        {props.label ?? 'Uitslag'}
+        <span className="cta__arrow">
+          <Arrow />
+        </span>
+      </button>
+      {props.onUndo && (
+        <button type="button" className="btn btn--staal press" onClick={props.onUndo}>
+          <Undo size={16} /> Laatste invoer herstellen
+        </button>
+      )}
+    </section>
   );
 }

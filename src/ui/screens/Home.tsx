@@ -89,12 +89,16 @@ export function Home(props: {
                   </span>
                 )}
               </>
-            ) : (
-              <span className="muted">
-                {name
-                  ? 'Gooi je eerste wedstrijd en je cijfers staan hier.'
-                  : 'Zet je naam in je profiel, dan houden we jouw cijfers bij.'}
+            ) : name ? (
+              <span className="muted num">
+                {history.length
+                  ? `${history.length} ${history.length === 1 ? 'potje' : 'potjes'} gespeeld`
+                  : 'Gooi je eerste wedstrijd en je cijfers staan hier.'}
               </span>
+            ) : (
+              <button type="button" className="hello__link press" onClick={props.onProfile}>
+                Zet je naam in je profiel, dan houden we jouw cijfers bij.
+              </button>
             )}
           </span>
         </section>

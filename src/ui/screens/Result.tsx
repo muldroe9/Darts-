@@ -2,7 +2,7 @@ import { formText } from '../../game/bot';
 import { marksPerRound } from '../../game/cricket';
 import { fmt2, fmtPct, x01Stats } from '../../game/stats';
 import { scoringAverage } from '../../game/training';
-import { botForm, headline, isBot, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
+import { botForm, headline, isBot, matchScore, modeLine, modeTitle, replay, shortDate, winnerOf } from '../../store/match';
 import { ownerIndex } from '../../store/me';
 import { newRecords, type PersonalRecord } from '../../store/records';
 import type { Match } from '../../store/storage';
@@ -32,9 +32,9 @@ export function Result(props: {
   const { match: m } = props;
   const winner = winnerOf(m);
   const solo = m.players.length === 1;
-  // Told from the owner's side when we know who they are; otherwise a neutral "Winnaar".
+  // Told from the owner's side; a friend who wins gets the winner's card, it is their phone tonight too.
   const me = ownerIndex(m, props.name);
-  const outcome = solo || me === null || winner === null ? null : winner === me ? 'won' : 'lost';
+  const outcome = solo || me === null || winner === null ? null : winner === me ? 'won' : isBot(m, winner) ? 'lost' : null;
   const unit = m.mode === 'x01' && m.config.setsToWin > 1 ? 'sets' : m.mode === 'x01' || m.mode === 'cricket' ? 'legs' : '';
 
   let rows: Row[];
@@ -131,6 +131,12 @@ export function Result(props: {
     rows.push({ label: 'Vorm van de dag', values: m.players.map((_, i) => (isBot(m, i) ? formText(botForm(m, i)) : '–')) });
 
   const scoreText = headline(m);
+  // With more than two the table reads as the final order: the winner first, then by score.
+  const place = m.players.map((_, i) => i);
+  if (m.players.length > 2 && winner !== null) {
+    const score = matchScore(m);
+    place.sort((a, b) => Number(b === winner) - Number(a === winner) || score[b] - score[a]);
+  }
   const records = newRecords(props.history, m, props.name);
 
   return (
@@ -169,10 +175,18 @@ export function Result(props: {
           </span>
           {scoreText && (
             <span
-              className={`winner__score x num${Math.max(...scoreText.split(/\s+/).map((w) => w.length)) > 6 ? ' winner__score--word' : ''}`}
-              aria-label={unit ? `${scoreText} in ${unit}` : scoreText}
+              className={`winner__score x num${/[a-z]{5}/i.test(scoreText.replace(/^[\d,]+ \S+$/, '')) ? ' winner__score--word' : ''}`}
+              aria-label={unit && m.players.length === 2 ? `${scoreText} in ${unit}` : scoreText}
             >
-              {scoreText}
+              {/* A number with its unit: the number is what counts. */}
+              {/^[\d,]+ \S+$/.test(scoreText) ? (
+                <>
+                  {scoreText.split(' ')[0]} <small>{scoreText.split(' ')[1]}</small>
+                </>
+              ) : (
+                // A little air, or the dash runs into the digits.
+                scoreText.replace('–', '\u200a–\u200a')
+              )}
             </span>
           )}
           <span className="winner__meta">
@@ -206,15 +220,15 @@ export function Result(props: {
             Cijfers
           </h2>
           <div className="stats-wrap">
-            <table className="stats-table">
+            <table className={`stats-table${m.players.length > 3 ? ' stats-table--many' : ''}`}>
               <thead>
                 <tr>
                   <th scope="col">
                     <span className="sr-only">Cijfer</span>
                   </th>
-                  {m.players.map((p, i) => (
+                  {place.map((i) => (
                     <th scope="col" key={i} className={i === me ? 'stats-table__me' : undefined}>
-                      {p}
+                      {m.players[i]}
                       {i === me && <span className="stats-table__you">jij</span>}
                     </th>
                   ))}
@@ -224,9 +238,9 @@ export function Result(props: {
                 {rows.map((r) => (
                   <tr key={r.label}>
                     <th scope="row">{r.label}</th>
-                    {r.values.map((v, i) => (
+                    {place.map((i) => (
                       <td key={i} className="num">
-                        {v}
+                        {r.values[i]}
                       </td>
                     ))}
                   </tr>

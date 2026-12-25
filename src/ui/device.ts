@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 /** Keeps the screen on while a match is open. Re-acquired when the tab comes back. */
 export function useWakeLock(active: boolean) {
@@ -27,6 +27,16 @@ export function useWakeLock(active: boolean) {
       lock?.release().catch(() => {});
     };
   }, [active]);
+}
+
+/**
+ * Whether the board has stood still for a moment since `key` last changed. A key hit twice by accident would
+ * otherwise count for the next player as well.
+ */
+export function useCalm(key: unknown): (ms: number) => boolean {
+  const seen = useRef({ key, at: -Infinity });
+  if (seen.current.key !== key) seen.current = { key, at: performance.now() };
+  return (ms) => performance.now() - seen.current.at >= ms;
 }
 
 export function buzz(pattern: number | number[] = 8) {

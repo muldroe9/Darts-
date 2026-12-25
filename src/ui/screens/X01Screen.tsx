@@ -10,8 +10,8 @@ import type { Settings, X01Match } from '../../store/storage';
 import { Segmented, Sheet } from '../components/Controls';
 import { DartPicker } from '../components/DartPicker';
 import { Close, List, Undo } from '../components/Icons';
-import { Count, LegDots, Moment, type MomentData } from '../components/Live';
-import { buzz, useWakeLock } from '../device';
+import { Count, LegDots, Moment, OverPad, type MomentData } from '../components/Live';
+import { buzz, useCalm, useWakeLock } from '../device';
 
 /** A line under the scores. `undo` adds a button to take the visit back, `short` makes it leave sooner. */
 type Msg = { text: string; tone: 'bust' | 'volt' | 'plain'; undo?: boolean; short?: boolean } | null;
@@ -51,6 +51,8 @@ export function X01Screen(props: {
   settings: Settings;
   onChange: (m: X01Match) => void;
   onLeave: () => void;
+  /** Where leaving goes to once the match is over. */
+  after?: string;
 }) {
   const { match, settings } = props;
   const quickKeys = settings.quick.map(String);
@@ -77,6 +79,8 @@ export function X01Screen(props: {
   const [picking, setPicking] = useState(false);
   const [bustRow, setBustRow] = useState<{ player: number; id: number } | null>(null);
   const clearMoment = useCallback(() => setMoment(null), []);
+  const calm = useCalm(match.turns.length);
+  const asked = useCalm(ask !== null);
 
   const bot = botAt(match, p);
   const botTurn = !over && bot !== null;
@@ -186,6 +190,7 @@ export function X01Screen(props: {
     if (!c.ok) {
       setMsg({ text: c.reason, tone: 'plain' });
       setShake((n) => n + 1);
+      setInput('');
       buzz([40, 40, 40]);
       return;
     }
@@ -258,6 +263,8 @@ export function X01Screen(props: {
       setInput((s) => s.slice(0, -1));
       return;
     }
+    // The second tap of a double one is not the score of the next player.
+    if (input === '' && ((k === 'OK' && !calm(700)) || (QUICK.has(k) && !calm(350)))) return;
     if (k === 'OK') {
       submit(input === '' ? 0 : parseInt(input, 10));
       return;
@@ -286,7 +293,7 @@ export function X01Screen(props: {
         if (ask.finish) {
           if (e.key === 'Enter') {
             e.preventDefault();
-            saveFinish();
+            if (asked(350)) saveFinish();
           }
         } else if (/^[0-3]$/.test(e.key) && dblOptions(ask).includes(n)) {
           e.preventDefault();
@@ -436,17 +443,10 @@ export function X01Screen(props: {
             <span className={`msg__text x msg__text--${msg?.tone ?? 'volt'}`}>
               {msg?.text ?? `${players[state.winner!]} wint de wedstrijd.`}
             </span>
-            {over ? (
-              <button type="button" className="btn btn--volt press" style={{ height: 44, flex: 'none' }} onClick={props.onLeave}>
-                Uitslag
+            {!over && msg?.undo && canUndo && (
+              <button type="button" className="msg__undo press" onClick={undo}>
+                <Undo size={16} /> Herstel
               </button>
-            ) : (
-              msg?.undo &&
-              canUndo && (
-                <button type="button" className="msg__undo press" onClick={undo}>
-                  <Undo size={16} /> Herstel
-                </button>
-              )
             )}
           </div>
         ) : plan ? (
@@ -490,60 +490,64 @@ export function X01Screen(props: {
         )}
       </section>
 
-      <section className="pad" aria-label="Score invoeren">
-        {botTurn ? (
-          <div className="entry entry--bot" aria-live="polite">
-            <span className="entry__label">{players[p]} gooit</span>
-            <span className="entry__darts">
-              {[0, 1, 2].map((i) => (
-                <span key={i} className={`dart x${botHits[i] ? ' dart--in' : ''}`}>
-                  {botHits[i]?.label ?? ''}
-                </span>
-              ))}
-            </span>
-            <span className={`entry__value x num${botHits.length ? '' : ' entry__value--empty'}`}>{botTotal}</span>
+      {over ? (
+        <OverPad label={props.after} onLeave={props.onLeave} onUndo={canUndo ? undo : undefined} />
+      ) : (
+        <section className="pad" aria-label="Score invoeren">
+          {botTurn ? (
+            <div className="entry entry--bot" aria-live="polite">
+              <span className="entry__label">{players[p]} gooit</span>
+              <span className="entry__darts">
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className={`dart x${botHits[i] ? ' dart--in' : ''}`}>
+                    {botHits[i]?.label ?? ''}
+                  </span>
+                ))}
+              </span>
+              <span className={`entry__value x num${botHits.length ? '' : ' entry__value--empty'}`}>{botTotal}</span>
+            </div>
+          ) : (
+            <div className={`entry${shake ? ' shake' : ''}`} key={shake}>
+              <span className="entry__label">{players[p]} gooit</span>
+              {canBust && (
+                <button type="button" className="entry__bust press" onClick={bust}>
+                  Bust
+                </button>
+              )}
+              <span className={`entry__value x num${typed === null ? ' entry__value--empty' : ''}`} aria-live="polite">
+                {typed ?? 0}
+              </span>
+            </div>
+          )}
+          <div className={`keys${botTurn ? ' keys--idle' : ''}`} {...(botTurn ? { inert: '' } : {})}>
+            {LAYOUT.map((k, ki) => {
+              const quick = QUICK.has(k);
+              const cls = k === 'OK' ? 'key--ok' : k === '⌫' ? 'key--plain' : quick ? 'key--quick' : '';
+              const aria =
+                k === 'OK'
+                  ? input
+                    ? `${input} invoeren`
+                    : 'Geen score invoeren'
+                  : k === '⌫'
+                    ? 'Wissen'
+                    : quick
+                      ? `${k} invoeren`
+                      : k;
+              return (
+                <button
+                  key={`${k}-${ki}`}
+                  type="button"
+                  className={`key press ${cls}${quick && input !== '' ? ' key--muted' : ''}`}
+                  aria-label={aria}
+                  onClick={() => press(k)}
+                >
+                  {k}
+                </button>
+              );
+            })}
           </div>
-        ) : (
-          <div className={`entry${shake ? ' shake' : ''}`} key={shake}>
-            <span className="entry__label">{over ? 'Wedstrijd voorbij' : `${players[p]} gooit`}</span>
-            {canBust && (
-              <button type="button" className="entry__bust press" onClick={bust}>
-                Bust
-              </button>
-            )}
-            <span className={`entry__value x num${typed === null ? ' entry__value--empty' : ''}`} aria-live="polite">
-              {typed ?? 0}
-            </span>
-          </div>
-        )}
-        <div className={`keys${botTurn || over ? ' keys--idle' : ''}`} {...(botTurn || over ? { inert: '' } : {})}>
-          {LAYOUT.map((k, ki) => {
-            const quick = QUICK.has(k);
-            const cls = k === 'OK' ? 'key--ok' : k === '⌫' ? 'key--plain' : quick ? 'key--quick' : '';
-            const aria =
-              k === 'OK'
-                ? input
-                  ? `${input} invoeren`
-                  : 'Geen score invoeren'
-                : k === '⌫'
-                  ? 'Wissen'
-                  : quick
-                    ? `${k} invoeren`
-                    : k;
-            return (
-              <button
-                key={`${k}-${ki}`}
-                type="button"
-                className={`key press ${cls}${quick && input !== '' ? ' key--muted' : ''}`}
-                aria-label={aria}
-                onClick={() => press(k)}
-              >
-                {k}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+        </section>
+      )}
 
       <Moment m={moment} onDone={clearMoment} />
 

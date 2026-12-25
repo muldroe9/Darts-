@@ -25,8 +25,8 @@ import type {
   ShanghaiMatch,
 } from '../../store/storage';
 import { Close, Undo } from '../components/Icons';
-import { Count, Moment, type MomentData } from '../components/Live';
-import { buzz, useWakeLock } from '../device';
+import { Count, LegDots, Moment, OverPad, type MomentData } from '../components/Live';
+import { buzz, useCalm, useWakeLock } from '../device';
 
 /* ---------- Shared frame ---------- */
 
@@ -38,6 +38,8 @@ type Card = {
   badge?: string;
   /** Short text beside the name when the tiles are small (the sub is hidden then). */
   note?: string;
+  /** Lives as dots, bigger than text: they are what Killer is about. */
+  lives?: { left: number; of: number };
   on: boolean;
   won: boolean;
   out?: boolean;
@@ -95,9 +97,15 @@ function Frame(props: {
           >
             <span className="prow__who">
               <span className="prow__name">{c.name}</span>
-              {c.badge && (
+              {(c.badge || (c.lives && !many)) && (
                 <span className="prow__meta">
-                  <span className="prow__sets">{c.badge}</span>
+                  {c.badge && <span className="prow__sets">{c.badge}</span>}
+                  {c.lives && !many && <Lives {...c.lives} />}
+                </span>
+              )}
+              {many && c.lives && (
+                <span className="prow__last">
+                  <Lives {...c.lives} />
                 </span>
               )}
               {many && c.note && <span className="prow__last num">{c.note}</span>}
@@ -117,32 +125,41 @@ function Frame(props: {
       <section className="msg" aria-live="polite">
         <div className="msg__row">
           <span className={`msg__text ${props.tone === 'volt' ? 'x msg__text--volt' : 'msg__text--plain'}`}>{props.message}</span>
-          {props.over && (
-            <button type="button" className="btn btn--volt press" style={{ height: 44, flex: 'none' }} onClick={props.onLeave}>
-              Uitslag
-            </button>
-          )}
         </div>
       </section>
 
       {props.track}
 
-      <section className="pad" aria-label="Invoer">
-        {props.children}
-      </section>
+      {props.over ? (
+        <OverPad onLeave={props.onLeave} onUndo={props.canUndo ? props.onUndo : undefined} />
+      ) : (
+        <section className="pad" aria-label="Invoer">
+          {props.children}
+        </section>
+      )}
 
       <Moment m={props.moment} onDone={props.onMomentDone} />
     </main>
   );
 }
 
+const Lives = (l: { left: number; of: number }) => (
+  <span className="lives">
+    <LegDots won={l.left} of={l.of} label="Levens" />
+  </span>
+);
+
 /** done: hit (volt); seen: entered, nothing special; blank: missed (struck through). */
 type Cell = { label: string; state: 'done' | 'seen' | 'now' | 'blank' | 'todo'; note?: string };
 
 /** The numbers of the game in a strip: done, the one to throw at, still to come. */
-function Track(props: { cells: Cell[]; cols: number; label: string }) {
+function Track(props: { cells: Cell[]; cols: number; label: string; tight?: boolean }) {
   return (
-    <ol className="track" aria-label={props.label} style={{ gridTemplateColumns: `repeat(${props.cols}, minmax(0, 1fr))` }}>
+    <ol
+      className={`track${props.tight ? ' track--tight' : ''}`}
+      aria-label={props.label}
+      style={{ gridTemplateColumns: `repeat(${props.cols}, minmax(0, 1fr))` }}
+    >
       {props.cells.map((c, i) => (
         <li key={i} className={`track__cell track__cell--${c.state}`} aria-current={c.state === 'now' ? 'step' : undefined}>
           <span className="x num">{c.label}</span>
@@ -188,20 +205,23 @@ function Keys(props: {
   idle: boolean;
   cols?: number;
 }) {
+  const cols = props.cols ?? props.keys.length;
   return (
     <div
       className={`keys keys--game${props.idle ? ' keys--idle' : ''}`}
-      style={{ gridTemplateColumns: `repeat(${props.cols ?? props.keys.length}, minmax(0, 1fr))` }}
+      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
       {...(props.idle ? { inert: '' } : {})}
     >
-      {props.keys.map((k) => (
+      {props.keys.map((k, i) => (
         <button
           key={k.label + (k.sub ?? '')}
           type="button"
-          className={`key press${k.tone === 'volt' ? ' key--ok' : k.tone === 'plain' ? ' key--quick' : ''}${k.sub ? ' key--two' : ''}${/^[A-Za-z]{4,}$/.test(k.label) ? ' key--word' : ''}`}
+          className={`key press${k.tone === 'volt' ? ' key--ok' : k.tone === 'plain' ? ' key--miss' : ''}${k.sub ? ' key--two' : ''}${/^[A-Za-z]{4,}$/.test(k.label) ? ' key--word' : ''}`}
           aria-label={k.aria ?? k.label}
           disabled={k.disabled}
           onClick={k.onClick}
+          // The last key of a row that is not full takes the rest of it.
+          style={i === props.keys.length - 1 && (i + 1) % cols ? { gridColumn: `span ${cols - (i % cols)}` } : undefined}
         >
           <span>{k.label}</span>
           {k.sub && <span className="key__sub">{k.sub}</span>}
@@ -212,10 +232,13 @@ function Keys(props: {
 }
 
 /** Per-dart games share the same handling of events, undo and the closing moment. */
-function useDarts<M extends ClockMatch | ShanghaiMatch | KillerMatch>(match: M, onChange: (m: M) => void) {
+function useDarts<M extends ClockMatch | ShanghaiMatch | KillerMatch>(match: M, onChange: (m: M) => void, thrown: number) {
+  const calm = useCalm(match.events.length - thrown);
   const [moment, setMoment] = useState<MomentData | null>(null);
   const clearMoment = useCallback(() => setMoment(null), []);
   const push = (events: GameEvent[], win?: (next: GameEvent[]) => MomentData | null) => {
+    // The second tap of a double one is not the first dart of the next visit.
+    if (!thrown && !calm(350)) return;
     const next = [...match.events, ...events];
     const m = win?.(next) ?? null;
     if (m) {
@@ -246,7 +269,7 @@ export function ClockScreen(props: { match: ClockMatch; onChange: (m: ClockMatch
   const over = s.winner !== null;
   const p = s.current;
   const last = clockLast(config);
-  const d = useDarts(match, props.onChange);
+  const d = useDarts(match, props.onChange, s.dartsThisTurn.length);
   // Someone is round, and the others finish the round.
   const fastest = s.finished.reduce((b, f, i) => (f && (b < 0 || s.darts[i] < s.darts[b]) ? i : b), -1);
   const closing = !over && fastest >= 0 ? `${players[fastest]} is rond in ${s.darts[fastest]} pijlen.` : '';
@@ -326,7 +349,7 @@ export function ClockScreen(props: { match: ClockMatch; onChange: (m: ClockMatch
           cols={7}
           cells={Array.from({ length: last + 1 }, (_, i) => {
             const t = s.target[over ? s.winner! : p];
-            return { label: i === 20 ? 'B' : String(i + 1), state: i < t ? 'done' : i === t ? 'now' : 'todo' };
+            return { label: i === 20 ? 'Bull' : String(i + 1), state: i < t ? 'done' : i === t ? 'now' : 'todo' };
           })}
         />
       }
@@ -351,8 +374,9 @@ export function BobsScreen(props: { match: Bobs27Match; onChange: (m: Bobs27Matc
     if (!s.over) setMoment(null);
   }, [s.over]);
 
+  const calm = useCalm(match.visits.length);
   const enter = (hits: number) => {
-    if (s.over) return;
+    if (s.over || !calm(350)) return;
     const visits = [...match.visits, hits];
     const next = replayBobs27(config, n, visits);
     if (next.over && next.winner !== null) {
@@ -433,7 +457,7 @@ export function BobsScreen(props: { match: Bobs27Match; onChange: (m: Bobs27Matc
           cells={Array.from({ length: bobsRounds(config) }, (_, r) => {
             const h = perRound[r];
             const state = h !== undefined ? (h ? 'done' : 'blank') : r === s.round && !s.over && !s.out[shown] ? 'now' : 'todo';
-            return { label: r === 20 ? 'B' : String(r + 1), state, note: h ? '•'.repeat(h) : undefined };
+            return { label: r === 20 ? 'Bull' : String(r + 1), state, note: h ? '•'.repeat(h) : undefined };
           })}
         />
       }
@@ -462,7 +486,7 @@ export function ShanghaiScreen(props: { match: ShanghaiMatch; onChange: (m: Shan
   const s = replayShanghai(config, n, match.events);
   const over = s.winner !== null;
   const p = s.current;
-  const d = useDarts(match, props.onChange);
+  const d = useDarts(match, props.onChange, s.dartsThisTurn.length);
   const bull = s.target === 25;
 
   const throwDart = (mult: 0 | 1 | 2 | 3) => {
@@ -553,8 +577,6 @@ export function ShanghaiScreen(props: { match: ShanghaiMatch; onChange: (m: Shan
 
 /* ---------- Killer ---------- */
 
-const lives = (k: number) => `${k} ${k === 1 ? 'leven' : 'levens'}`;
-
 export function KillerScreen(props: { match: KillerMatch; onChange: (m: KillerMatch) => void; onLeave: () => void }) {
   const { match } = props;
   const { config, players } = match;
@@ -562,10 +584,21 @@ export function KillerScreen(props: { match: KillerMatch; onChange: (m: KillerMa
   const s = replayKiller(config, n, match.events);
   const over = s.winner !== null;
   const p = s.current;
-  const d = useDarts(match, props.onChange);
+  const d = useDarts(match, props.onChange, s.dartsThisTurn.length);
+
+  /** What the last hit did, until the next dart or a few seconds later. */
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const t = window.setTimeout(() => setNote(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [note]);
 
   const hit = (target: number) => {
     if (over) return;
+    const after = replayKiller(config, n, [...match.events, { kind: 'dart', mult: 2, target }]);
+    if (after.lives[target] < s.lives[target]) setNote(`${players[target]} verliest een leven.`);
+    else setNote(after.killer[p] && !s.killer[p] ? `${players[p]} is nu killer.` : null);
     d.push([{ kind: 'dart', mult: 2, target }], (next) => {
       const r = replayKiller(config, n, next);
       if (r.winner !== null)
@@ -596,8 +629,7 @@ export function KillerScreen(props: { match: KillerMatch; onChange: (m: KillerMa
         name,
         value: `D${config.numbers[i]}`,
         badge: s.out[i] ? 'eruit' : s.killer[i] ? 'killer' : undefined,
-        sub: s.out[i] ? undefined : lives(s.lives[i]),
-        note: s.out[i] ? undefined : lives(s.lives[i]),
+        lives: { left: Math.max(0, s.lives[i]), of: config.lives },
         on: i === p && !over,
         won: s.winner === i,
         out: s.out[i],
@@ -606,10 +638,12 @@ export function KillerScreen(props: { match: KillerMatch; onChange: (m: KillerMa
       onUndo={d.undo}
       onLeave={props.onLeave}
       over={over}
-      tone={over ? 'volt' : 'plain'}
+      tone={over || note ? 'volt' : 'plain'}
       message={
         over ? (
           `${players[s.winner!]} blijft als laatste over.`
+        ) : note ? (
+          note
         ) : meKiller ? (
           <>{players[p]} is killer: gooi op de dubbel van een ander</>
         ) : (
@@ -666,11 +700,12 @@ export function CheckoutScreen(props: { match: CheckoutMatch; onChange: (m: Chec
   const s = replayCheckout(config, n, match.visits);
   const p = s.current;
   const v = useVisits(match, props.onChange);
+  const calm = useCalm(match.visits.length);
   const shown = s.over ? (s.winner ?? 0) : p;
   const route = checkoutRoute(s.target[p], 'double', 3);
 
   const enter = (visit: number) => {
-    if (s.over) return;
+    if (s.over || !calm(350)) return;
     v.push(visit, (next) => {
       const r = replayCheckout(config, n, next);
       if (!r.over || r.winner === null) return null;
@@ -769,6 +804,7 @@ export function ScoringScreen(props: {
   const s = replayScoring(config, n, match.visits);
   const p = s.current;
   const v = useVisits(match, props.onChange);
+  const calm = useCalm(match.visits.length);
   const [input, setInput] = useState('');
   const [note, setNote] = useState<string | null>(null);
   const [shake, setShake] = useState(0);
@@ -801,6 +837,7 @@ export function ScoringScreen(props: {
   const press = (k: string) => {
     if (s.over) return;
     if (k === '⌫') return setInput((x) => x.slice(0, -1));
+    if (input === '' && ((k === 'OK' && !calm(700)) || (quick.has(k) && !calm(350)))) return;
     if (k === 'OK') return submit(input === '' ? 0 : parseInt(input, 10));
     if (quick.has(k) && input === '') return submit(parseInt(k, 10));
     if (quick.has(k)) return;
@@ -828,6 +865,8 @@ export function ScoringScreen(props: {
   });
 
   const mine = entriesOf(match.visits, n, shown);
+  // Together only the ten visits around this one: the keys keep their place on every phone.
+  const from = n > 1 && !s.over ? Math.floor(mine.length / 10) * 10 : 0;
 
   return (
     <Frame
@@ -873,8 +912,10 @@ export function ScoringScreen(props: {
       track={
         <Track
           label={`Beurten van ${players[shown]}`}
-          cols={5}
-          cells={Array.from({ length: config.visits }, (_, k) => {
+          cols={10}
+          tight
+          cells={Array.from({ length: Math.min(config.visits - from, n > 1 && !s.over ? 10 : 20) }, (_, i) => {
+            const k = from + i;
             const x = mine[k];
             if (x !== undefined) return { label: String(x), state: x >= 100 ? 'done' : 'seen' };
             return { label: String(k + 1), state: k === mine.length && !s.over ? 'now' : 'todo' };
@@ -883,12 +924,12 @@ export function ScoringScreen(props: {
       }
     >
       <div className={`entry${shake ? ' shake' : ''}`} key={shake}>
-        <span className="entry__label">{s.over ? 'Klaar' : `${players[p]} gooit`}</span>
+        <span className="entry__label">{players[p]} gooit</span>
         <span className={`entry__value x num${input === '' ? ' entry__value--empty' : ''}`} aria-live="polite">
           {input || 0}
         </span>
       </div>
-      <div className={`keys${s.over ? ' keys--idle' : ''}`} {...(s.over ? { inert: '' } : {})}>
+      <div className="keys">
         {scoreLayout(props.settings.quick).map((k, ki) => {
           const isQuick = quick.has(k) && ki % 4 === 3;
           const cls = k === 'OK' ? 'key--ok' : k === '⌫' ? 'key--plain' : isQuick ? 'key--quick' : '';

@@ -6,8 +6,8 @@ import { botAt, botForm, isBot } from '../../store/match';
 import type { CricketMatch, Settings } from '../../store/storage';
 import { Segmented } from '../components/Controls';
 import { Close, Marks, Undo } from '../components/Icons';
-import { Count, LegDots, Moment, type MomentData } from '../components/Live';
-import { buzz, useWakeLock } from '../device';
+import { Count, LegDots, Moment, OverPad, type MomentData } from '../components/Live';
+import { buzz, useCalm, useWakeLock } from '../device';
 
 type Mult = 1 | 2 | 3;
 const KEYS: (Target | 0)[] = [20, 19, 18, 17, 16, 15, 25, 0];
@@ -26,9 +26,10 @@ export function CricketScreen(props: {
   const p = state.current;
 
   const [mult, setMult] = useState<Mult>(1);
-  const [msg, setMsg] = useState<{ text: string; plain?: boolean } | null>(null);
+  const [msg, setMsg] = useState<{ text: string; plain?: boolean; undo?: boolean } | null>(null);
   const [moment, setMoment] = useState<MomentData | null>(null);
   const clearMoment = useCallback(() => setMoment(null), []);
+  const calm = useCalm(match.events.length - state.dartsThisTurn.length);
 
   const bot = botAt(match, p);
   const botTurn = !over && bot !== null;
@@ -43,6 +44,8 @@ export function CricketScreen(props: {
 
   const push = (e: CricketEvent, byBot = false) => {
     if (over || (botTurn && !byBot)) return;
+    // The second tap of a double one is not the first dart of the next visit.
+    if (!byBot && !state.dartsThisTurn.length && !calm(350)) return;
     const events = [...match.events, e];
     const next = replayCricket(config, n, events);
     if (next.winner !== null) {
@@ -68,11 +71,12 @@ export function CricketScreen(props: {
         sub: `de leg voor ${w}`,
       });
       buzz([20, 40, 60]);
-    } else if (byBot && next.current !== p) {
-      // The bot's visit stays readable after its darts leave the slots.
+    } else if (e.kind === 'end' || state.dartsThisTurn.length === 2) {
+      // A visit stays readable after its darts leave the slots; a person can take it back from there.
       const darts = [...state.dartsThisTurn, ...(e.kind === 'dart' ? [e] : [])];
       const said = darts.map((d) => (d.target === 0 ? 'mis' : targetLabel(d.target, d.mult))).join(' · ');
-      setMsg({ text: `${players[p]}: ${said}`, plain: true });
+      setMsg({ text: `${players[p]}: ${said || 'alles mis'}`, plain: true, undo: !byBot });
+      if (!byBot) buzz();
     } else {
       setMsg(null);
       if (!byBot) buzz();
@@ -86,7 +90,15 @@ export function CricketScreen(props: {
     if (!botTurn || bot === null) return;
     const fast = props.settings.botPace === 'quick';
     const tempo = persona(bot).style?.tempo ?? 1;
-    const wait = state.dartsThisTurn.length ? (fast ? 320 : 700) * tempo : msg ? (fast ? 1000 : 1800) : fast ? 450 : 1000;
+    const wait = state.dartsThisTurn.length
+      ? (fast ? 320 : 700) * tempo
+      : msg && !msg.undo
+        ? fast
+          ? 1000
+          : 1800
+        : fast
+          ? 450
+          : 1000;
     const t = window.setTimeout(
       () => push(botCricketTurn(match.id, bot, p, config, state, match.events.length, botForm(match, p)), true),
       wait,
@@ -179,9 +191,9 @@ export function CricketScreen(props: {
         {!two && (
           <div className="board__row board__row--head" style={{ gridTemplateColumns: cols }} aria-hidden>
             <span />
-            {players.map((_, i) => (
-              <span key={i} className="label" style={{ textAlign: 'center', letterSpacing: 0 }}>
-                {i + 1}
+            {players.map((name, i) => (
+              <span key={i} className={`board__who${i === p && !over ? ' board__who--on' : ''}`}>
+                {name}
               </span>
             ))}
           </div>
@@ -190,7 +202,7 @@ export function CricketScreen(props: {
           const closed = closedByAll(ti);
           const num = (
             <span key="n" className={`board__num x${closed ? ' board__num--closed' : ''}`}>
-              {t === 25 ? 'B' : t}
+              {t === 25 ? 'Bull' : t}
             </span>
           );
           return (
@@ -210,9 +222,9 @@ export function CricketScreen(props: {
             >
               {msg?.text ?? `${players[state.winner!]} wint de wedstrijd.`}
             </span>
-            {over && (
-              <button type="button" className="btn btn--volt press" style={{ height: 44, flex: 'none' }} onClick={props.onLeave}>
-                Uitslag
+            {!over && msg?.undo && (
+              <button type="button" className="msg__undo press" onClick={undo}>
+                <Undo size={16} /> Herstel
               </button>
             )}
           </div>
@@ -224,68 +236,72 @@ export function CricketScreen(props: {
         )}
       </section>
 
-      <section className="pad" aria-label="Pijlen invoeren">
-        <div className="visit">
-          {[0, 1, 2].map((i) => {
-            const d = state.dartsThisTurn[i];
-            return (
-              <span key={i} className={`slot x${d ? ' slot--in' : ' slot--empty'}`}>
-                {d ? targetLabel(d.target, d.mult) : ''}
-              </span>
-            );
-          })}
-          <button
-            type="button"
-            className={`btn btn--staal press${botTurn || over ? ' keys--idle' : ''}`}
-            style={{ height: 48, borderRadius: 16, padding: '0 6px', whiteSpace: 'nowrap' }}
-            {...(botTurn || over ? { inert: '' } : {})}
-            onClick={() => push({ kind: 'end' })}
-          >
-            {state.dartsThisTurn.length ? 'Klaar' : 'Alles mis'}
-          </button>
-        </div>
-        <div className={botTurn || over ? 'keys--idle' : undefined} {...(botTurn || over ? { inert: '' } : {})}>
-          <Segmented<Mult>
-            label="Vermenigvuldiger"
-            value={mult}
-            options={[
-              { value: 1, label: 'Enkel' },
-              { value: 2, label: 'Dubbel' },
-              { value: 3, label: 'Triple' },
-            ]}
-            onChange={setMult}
-          />
-        </div>
-        <div className={`keys${botTurn || over ? ' keys--idle' : ''}`} {...(botTurn || over ? { inert: '' } : {})}>
-          {KEYS.map((t) => {
-            const label =
-              t === 0
-                ? 'Mis'
-                : t === 25
-                  ? mult === 2
-                    ? 'BULL'
-                    : '25'
-                  : mult === 1
-                    ? String(t)
-                    : `${mult === 2 ? 'D' : 'T'}${t}`;
-            // A number closed by everybody scores nothing any more: its key goes quiet.
-            const ti = t === 0 ? -1 : TARGETS.indexOf(t);
-            const disabled = (t === 25 && mult === 3) || (ti >= 0 && closedByAll(ti));
-            return (
-              <button
-                key={t}
-                type="button"
-                className={`key key--target press${t === 0 ? ' key--plain' : ''}`}
-                aria-label={t === 0 ? 'Mis' : `${label} gooien`}
-                disabled={disabled}
-                onClick={() => push({ kind: 'dart', target: t, mult: t === 0 ? 1 : mult })}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      {over ? (
+        <OverPad onLeave={props.onLeave} onUndo={canUndo ? undo : undefined} />
+      ) : (
+        <section className="pad" aria-label="Pijlen invoeren">
+          <div className="visit">
+            {[0, 1, 2].map((i) => {
+              const d = state.dartsThisTurn[i];
+              return (
+                <span key={i} className={`slot x${d ? ' slot--in' : ' slot--empty'}`}>
+                  {d ? targetLabel(d.target, d.mult) : ''}
+                </span>
+              );
+            })}
+            <button
+              type="button"
+              className={`btn btn--staal press${botTurn ? ' keys--idle' : ''}`}
+              style={{ height: 48, borderRadius: 16, padding: '0 6px', whiteSpace: 'nowrap' }}
+              {...(botTurn ? { inert: '' } : {})}
+              onClick={() => push({ kind: 'end' })}
+            >
+              {state.dartsThisTurn.length ? 'Rest mis' : 'Alles mis'}
+            </button>
+          </div>
+          <div className={botTurn ? 'keys--idle' : undefined} {...(botTurn ? { inert: '' } : {})}>
+            <Segmented<Mult>
+              label="Vermenigvuldiger"
+              value={mult}
+              options={[
+                { value: 1, label: 'Enkel' },
+                { value: 2, label: 'Dubbel' },
+                { value: 3, label: 'Triple' },
+              ]}
+              onChange={setMult}
+            />
+          </div>
+          <div className={`keys${botTurn ? ' keys--idle' : ''}`} {...(botTurn ? { inert: '' } : {})}>
+            {KEYS.map((t) => {
+              const label =
+                t === 0
+                  ? 'Mis'
+                  : t === 25
+                    ? mult === 2
+                      ? 'BULL'
+                      : '25'
+                    : mult === 1
+                      ? String(t)
+                      : `${mult === 2 ? 'D' : 'T'}${t}`;
+              // A number closed by everybody scores nothing any more: its key goes quiet.
+              const ti = t === 0 ? -1 : TARGETS.indexOf(t);
+              const disabled = (t === 25 && mult === 3) || (ti >= 0 && closedByAll(ti));
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  className={`key key--target press${t === 0 ? ' key--miss' : ''}`}
+                  aria-label={t === 0 ? 'Mis' : `${label} gooien`}
+                  disabled={disabled}
+                  onClick={() => push({ kind: 'dart', target: t, mult: t === 0 ? 1 : mult })}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <Moment m={moment} onDone={clearMoment} />
     </main>
   );

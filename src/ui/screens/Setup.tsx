@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { fmt2 } from '../../game/stats';
 import { BOT_LEVELS, MAX_LEVEL, MIN_LEVEL, levelOf, rosterAt, tier } from '../../game/bot';
 import type { CricketConfig } from '../../game/cricket';
@@ -6,16 +6,22 @@ import type { Bobs27Config, ClockConfig, KillerConfig, ShanghaiConfig } from '..
 import type { CheckoutConfig, ScoringConfig } from '../../game/training';
 import type { X01Config } from '../../game/x01';
 import { MODE_NAME } from '../../store/match';
-import { lastMates } from '../../store/me';
+import { knownNames, lastMates, myX01, x01Totals } from '../../store/me';
 import { isGameMode, type AnyConfig, type Configs, type Match, type MatchMode, type Mode, type Prefs } from '../../store/storage';
 import { BotFace } from '../components/Art';
 import { Segmented, Stepper } from '../components/Controls';
+import { Names } from '../components/Names';
 import { Arrow, Back, Close, Grip, Minus, Plus } from '../components/Icons';
 import { useSortable } from '../useSortable';
 
 const MAX_PLAYERS = 6;
-/** Without a bot played before, the ladder starts at the bottom. */
-const FIRST_LEVEL = 1;
+/** Without a bot played before: the one on the owner's own average, or the bottom of the ladder. */
+function firstLevel(history: Match[], name: string): number {
+  const average = x01Totals(myX01(history, name).slice(0, 10)).average;
+  if (average === null) return MIN_LEVEL;
+  const off = (l: { average: number }) => Math.abs(l.average - average);
+  return BOT_LEVELS.reduce((a, b) => (off(b) < off(a) ? b : a)).level;
+}
 
 /** `level` is the step of the ladder for a bot, null for a person: who the bot is gets drawn after the setup. `key` follows a row when it is dragged to another place. */
 type Entry = { name: string; level: number | null; key: number };
@@ -40,7 +46,7 @@ export function Setup(props: {
   const game = isGameMode(mode);
   // The level played last carries on, also when the last match was without a bot.
   const lastBot = props.history.find((m) => m.bots?.some((b) => b !== null))?.bots?.find((b) => b !== null) ?? null;
-  const lastLevel = lastBot === null ? FIRST_LEVEL : levelOf(lastBot);
+  const lastLevel = lastBot === null ? firstLevel(props.history, props.prefs.name) : levelOf(lastBot);
   const [entries, setEntries] = useState<Entry[]>(() => {
     const seats = (): Seat[] => {
       let saved: Seat[] = props.prefs.players.map((name, i) => {
@@ -90,6 +96,7 @@ export function Setup(props: {
   // How the screen was opened; adding or removing a bot does not rename it.
   const [title] = useState(() => (entries.some((e) => e.level !== null) ? 'Tegen de bot' : 'Samen spelen'));
 
+  const known = useMemo(() => knownNames(props.history), [props.history]);
   const names = entries.map((e, i) => (e.level !== null ? 'De bot' : e.name.trim() || `Speler ${i + 1}`));
   const bots = entries.filter((e) => e.level !== null).length;
   const hasPerson = entries.some((e) => e.level === null);
@@ -190,6 +197,7 @@ export function Setup(props: {
                     aria-label={`Naam speler ${i + 1}`}
                     maxLength={16}
                     autoComplete="off"
+                    list="known-names"
                     enterKeyHint="done"
                     onChange={(ev) => patch(i, { name: ev.target.value })}
                     onFocus={(ev) => ev.target.select()}
@@ -244,6 +252,7 @@ export function Setup(props: {
               </div>
             ))}
           </div>
+          <Names names={known.filter((n) => !entries.some((e) => e.name.trim().toLowerCase() === n.toLowerCase()))} />
           <div className={`player-actions${game ? ' player-actions--one' : ''}`}>
             <button type="button" className="btn btn--staal press" disabled={full} onClick={addPerson}>
               <Plus size={16} /> Speler
@@ -254,19 +263,19 @@ export function Setup(props: {
               </button>
             )}
           </div>
-          <p className="hint">
-            {!hasPerson
-              ? 'Voeg minstens één speler toe die zelf gooit.'
-              : needTwo
-                ? 'Killer speel je met minstens twee spelers.'
-                : game
-                  ? entries.length === 1
-                    ? 'Alleen trainen kan ook: je speelt tegen je eigen score.'
-                    : `${names[0]} begint.`
-                  : bulling
-                    ? 'Wie het dichtst bij de bull gooit, begint de eerste leg. Daarna begint steeds de volgende.'
-                    : `${names[0]} gooit de eerste leg. Daarna begint steeds de volgende.`}
-          </p>
+          {(!hasPerson || needTwo || game) && (
+            <p className="hint">
+              {!hasPerson
+                ? 'Voeg minstens één speler toe die zelf gooit.'
+                : needTwo
+                  ? 'Killer speel je met minstens twee spelers.'
+                  : game
+                    ? entries.length === 1
+                      ? 'Alleen trainen kan ook: je speelt tegen je eigen score.'
+                      : `${names[0]} begint.`
+                    : ''}
+            </p>
+          )}
         </div>
 
         {!game && entries.length > 1 && (
@@ -281,6 +290,11 @@ export function Setup(props: {
               ]}
               onChange={(v) => setBull(v === 'bull')}
             />
+            <p className="hint">
+              {bulling
+                ? 'Wie het dichtst bij de bull gooit, begint de eerste leg. Daarna begint steeds de volgende.'
+                : `${names[0]} gooit de eerste leg. Daarna begint steeds de volgende.`}
+            </p>
           </div>
         )}
 
@@ -346,6 +360,7 @@ export function Setup(props: {
               <span className="label">Begin op</span>
               <Segmented
                 label="Begin op"
+                display
                 value={String(checkout.start)}
                 options={[
                   { value: '61', label: '61' },
@@ -363,6 +378,7 @@ export function Setup(props: {
               <span className="label">Pogingen</span>
               <Segmented
                 label="Pogingen"
+                display
                 value={String(checkout.attempts)}
                 options={[
                   { value: '10', label: '10' },
@@ -378,6 +394,7 @@ export function Setup(props: {
             <span className="label">Beurten</span>
             <Segmented
               label="Beurten"
+              display
               value={String(scoring.visits)}
               options={[
                 { value: '10', label: '10' },
