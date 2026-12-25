@@ -220,7 +220,9 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                       <dd
                         className="spread__value x num"
                         // From a thousand on the number has to give way to its tile.
-                        style={n > 999 ? { fontSize: `min(${64 / String(n).length}px, ${14.8 / String(n).length}vw)` } : undefined}
+                        style={
+                          n > 999 ? { fontSize: `min(${64 / String(n).length}px, ${14.8 / String(n).length}vw)` } : undefined
+                        }
                       >
                         {n}
                       </dd>
