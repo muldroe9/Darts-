@@ -7,6 +7,11 @@ import { App } from './ui/App';
 // iOS only shows :active press states when a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
+// The page runs on under the clock of the phone; from there on it needs a bar behind it.
+document.addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', window.scrollY > 2), {
+  passive: true,
+});
+
 /** The letters first, or the titles jump on opening; never longer than this for them. */
 const FONT_WAIT = 700;
 const letters = Promise.all(
