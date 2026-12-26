@@ -23,6 +23,8 @@ export interface X01Stats {
   darts: number;
   /** Every finish, by the score it took out. */
   finishes: number[];
+  /** The score at the start of every visit that could have finished the leg, taken out or not. */
+  tries: number[];
 }
 
 const avg = (scored: number, darts: number) => (darts ? (scored / darts) * 3 : 0);
@@ -54,6 +56,7 @@ export function x01Stats(history: ResolvedTurn[], player: number, outRule: OutRu
     checkoutChances: chances,
     highestFinish: finishes.reduce((m, t) => Math.max(m, t.before), 0),
     finishes: finishes.map((t) => t.before),
+    tries: mine.filter(onFinish).map((t) => t.before),
     highestScore: mine.reduce((m, t) => Math.max(m, t.scored), 0),
     bestLeg: wonLegs.length ? Math.min(...wonLegs) : null,
     legsWon: wonLegs.length,

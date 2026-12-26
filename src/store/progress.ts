@@ -62,13 +62,6 @@ export function perStep<T>(rows: T[], at: (r: T) => number, valueOf: (rows: T[])
   });
 }
 
-/** How far along, from 0 at the start to 1 at the goal. */
-export function reached(goal: Goal, now: number): number {
-  if (now >= goal.value) return 1;
-  if (goal.value <= goal.from) return 0;
-  return Math.min(1, Math.max(0, (now - goal.from) / (goal.value - goal.from)));
-}
-
 export function cleanGoals(x: unknown): Goals {
   const out: Goals = {};
   if (!x || typeof x !== 'object') return out;

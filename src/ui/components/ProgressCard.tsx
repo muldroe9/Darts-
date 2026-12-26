@@ -1,19 +1,10 @@
 import { useState } from 'react';
 import { fmt2 } from '../../game/stats';
-import { shortDate } from '../../store/match';
-import { FORM, perStep, reached, type Goal, type Step } from '../../store/progress';
-import { AvgChart, type Point } from './AvgChart';
-import { BoardArt } from './Art';
-import { Segmented, Sheet, Stepper } from './Controls';
-
-type By = 'match' | Step;
-
-/** With fewer weeks or months than this a line per match says more. */
-const ENOUGH = 3;
-
-const monthYear = new Intl.DateTimeFormat('nl-NL', { month: 'short', year: 'numeric' });
-const month = new Intl.DateTimeFormat('nl-NL', { month: 'short' });
-const count = (n: number) => `${n} ${n === 1 ? 'wedstrijd' : 'wedstrijden'}`;
+import { FORM, type Goal } from '../../store/progress';
+import { diff, pointsOf, stepFor, type Trend } from '../course';
+import { AvgChart } from './AvgChart';
+import { Sheet, Stepper } from './Controls';
+import { Chevron } from './Icons';
 
 /** What differs between X01 and Cricket: the name of the number and the size of a step. */
 const KINDS = {
@@ -27,7 +18,7 @@ export function ProgressCard<T>(props: {
   /** Over all matches in the chosen period. */
   value: number | null;
   /** Against the period before. */
-  trend: { text: string; up: boolean; than: string } | null;
+  trend: Trend | null;
   /** The owner's matches in the chosen period, newest first. */
   rows: T[];
   /** All of them: the goal does not change with the period. */
@@ -41,81 +32,37 @@ export function ProgressCard<T>(props: {
 }) {
   const { rows, at, valueOf, goal } = props;
   const k = KINDS[props.kind];
-  const weeks = props.whole ? perStep(rows, at, valueOf, 'week') : [];
-  const months = props.whole ? perStep(rows, at, valueOf, 'month') : [];
-  const [picked, setPicked] = useState<By | null>(null);
   const [editing, setEditing] = useState(false);
-
-  const by: By = !props.whole
-    ? 'match'
-    : (picked ?? (months.length >= ENOUGH ? 'month' : weeks.length >= ENOUGH ? 'week' : 'match'));
-  const buckets = by === 'month' ? months : weeks;
-  const points: Point[] =
-    by === 'match'
-      ? rows
-          .slice(0, 20)
-          .reverse()
-          .map((r, i) => ({ id: String(i), pos: i, value: valueOf([r]) ?? 0, label: shortDate(at(r)) }))
-      : buckets.map((b) => ({
-          id: String(b.pos),
-          pos: b.pos,
-          value: b.value,
-          label: by === 'month' ? monthYear.format(b.start) : shortDate(b.start.getTime()),
-          note: `${by === 'week' ? 'week van ' : ''}${by === 'month' ? monthYear.format(b.start) : shortDate(b.start.getTime())} · ${count(b.matches)}`,
-        }));
-
-  const pickable = props.whole && rows.length > 1;
+  const by = stepFor(rows, at, props.whole);
+  const points = pointsOf(rows, at, valueOf, by);
 
   // The number for the goal: the last matches together, so one night does not make or break it.
   const last = props.all.slice(0, FORM);
   const now = valueOf(last);
 
-  let side = '';
-  if (points.length > 1) {
-    if (by === 'match') side = rows.length > points.length ? `laatste ${points.length}` : '';
-    else {
-      const d = Number((points[points.length - 1].value - points[0].value).toFixed(k.digits));
-      const from = by === 'month' ? month.format(buckets[0].start) : shortDate(buckets[0].start.getTime());
-      side = `${d > 0 ? '+' : d < 0 ? '−' : ''}${text(Math.abs(d), k.digits)} sinds ${from}`;
-    }
-  }
+  // Over the whole history there is no period before it: then it is how far the line went.
+  const since =
+    by !== 'match' && points.length > 1 ? diff(points[points.length - 1].value, points[0].value, { digits: k.digits }) : null;
+  const trend = props.trend ?? (since && { ...since, than: `sinds ${points[0].label}` });
+  const value = props.value === null ? '–' : fmt2(props.value);
 
   return (
     <section className="card hero" aria-labelledby="chart-h">
-      <BoardArt className="hero__art" color="#ccff33" />
       <div className="hero__top">
-        <h2 className="label" id="chart-h">
+        <h2 className="hero__name" id="chart-h">
           {k.name}
         </h2>
-        <p className="hero__value x num">{props.value === null ? '–' : fmt2(props.value)}</p>
-        {props.trend && (
+        <p className={`hero__value x num${value.length > 5 ? ' hero__value--long' : ''}`}>{value}</p>
+        {trend && (
           <p className="hero__trend num">
-            <span className={`delta${props.trend.up ? ' delta--up' : ''}`}>{props.trend.text}</span> {props.trend.than}
+            <span className={`x${trend.up ? ' hero__up' : ''}`}>{trend.text}</span>
+            {trend.than}
           </p>
         )}
       </div>
       <div className="hero__chart">
-        {(side || pickable) && (
-          <div className="hero__bar">
-            <span className="card__side num">{side}</span>
-            {pickable && (
-              <Segmented<By>
-                label="Per"
-                quiet
-                value={by}
-                options={[
-                  { value: 'match', label: 'Wedstrijd' },
-                  { value: 'week', label: 'Week' },
-                  { value: 'month', label: 'Maand' },
-                ]}
-                onChange={setPicked}
-              />
-            )}
-          </div>
-        )}
         {points.length > 1 ? (
           <AvgChart
-            key={by}
             points={points}
             name={k.name}
             per={by === 'match' ? 'wedstrijd' : by === 'week' ? 'week' : 'maand'}
@@ -124,46 +71,26 @@ export function ProgressCard<T>(props: {
           />
         ) : (
           <p className="hint" style={{ margin: 0 }}>
-            {by === 'match'
-              ? 'Na twee wedstrijden zie je hier hoe je je ontwikkelt.'
-              : `Zodra je in een tweede ${by === 'week' ? 'week' : 'maand'} speelt, zie je hier je lijn.`}
+            Na twee wedstrijden zie je hier hoe je je ontwikkelt.
           </p>
         )}
       </div>
 
       {now !== null && (
-        <div className="goal">
-          {goal ? (
-            <>
-              <div className="goal__row">
-                <span className="goal__text">
-                  <span className="goal__title x num">
-                    Doel {goalText(goal.value)}
-                    {now >= goal.value && ' gehaald'}
-                  </span>
-                  <span className="goal__sub num">
-                    {now >= goal.value ? 'Laatste' : `Nog ${text(gap(goal.value - now, k.digits), k.digits)} · laatste`}{' '}
-                    {last.length === 1 ? 'wedstrijd' : last.length}: {fmt2(now)}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className={`btn goal__btn press ${now >= goal.value ? 'btn--volt' : 'btn--staal'}`}
-                  onClick={() => setEditing(true)}
-                >
-                  {now >= goal.value ? 'Nieuw doel' : 'Aanpassen'}
-                </button>
-              </div>
-              <span className="goal__track goal__bar" aria-hidden>
-                <span style={{ width: `${reached(goal, now) * 100}%` }} />
+        <button type="button" className="goal press" onClick={() => setEditing(true)}>
+          <span className="goal__text num">
+            <span>
+              <b>{goal ? `Doel ${goalText(goal.value)}` : 'Kies een doel'}</b>
+              {goal && (now >= goal.value ? ' gehaald' : ` · nog ${text(gap(goal.value - now, k.digits), k.digits)}`)}
+            </span>
+            {goal && (
+              <span className="goal__sub">
+                laatste {last.length === 1 ? 'wedstrijd' : last.length}: {fmt2(now)}
               </span>
-            </>
-          ) : (
-            <button type="button" className="btn btn--staal press" onClick={() => setEditing(true)}>
-              Kies een doel
-            </button>
-          )}
-        </div>
+            )}
+          </span>
+          <Chevron size={16} />
+        </button>
       )}
 
       {editing && now !== null && (

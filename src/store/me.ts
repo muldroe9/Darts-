@@ -91,7 +91,7 @@ export function myCricket(history: Match[], name: string): MyCricket[] {
 }
 
 /** Playing alone is no match to win, nor is one that was stopped: they count for the averages, not for won and lost. */
-const versus = (m: Match) => m.players.length > 1 && !m.stopped;
+export const versus = (m: Match) => m.players.length > 1 && !m.stopped;
 
 export interface X01Totals {
   /** Matches against somebody. */
@@ -114,8 +114,13 @@ export interface X01Totals {
   s140: number;
   s180: number;
   legs: number;
-  /** How often each finish was taken out. */
+  /** How often each finish was taken out, and how many visits started on it. */
   finishes: Map<number, number>;
+  tries: Map<number, number>;
+  /** The start score that the darts per leg are about. */
+  start: number | null;
+  /** The match in which each record was first set. */
+  recordIn: { finish: X01Match | null; leg: X01Match | null; average: X01Match | null };
 }
 
 /** Totals over a list of the owner's X01 matches; averages are weighted by darts, not by match. */
@@ -150,22 +155,36 @@ export function x01Totals(rows: MyX01[]): X01Totals {
     s180: 0,
     legs: 0,
     finishes: new Map(),
+    tries: new Map(),
+    start: start ?? null,
+    recordIn: { finish: null, leg: null, average: null },
   };
   for (const r of rows) {
-    for (const f of r.stats.finishes ?? []) t.finishes.set(f, (t.finishes.get(f) ?? 0) + 1);
+    for (const f of r.stats.finishes) t.finishes.set(f, (t.finishes.get(f) ?? 0) + 1);
+    for (const f of r.stats.tries) t.tries.set(f, (t.tries.get(f) ?? 0) + 1);
     const st = r.stats;
     scored += (st.average * st.darts) / 3;
     darts += st.darts;
     nine += (st.firstNine * st.firstNineDarts) / 3;
     nineDarts += st.firstNineDarts;
     // One good visit and stopping is no best match.
-    if (st.darts && !r.match.stopped) t.bestAverage = Math.max(t.bestAverage ?? 0, st.average);
-    t.highestFinish = Math.max(t.highestFinish, st.highestFinish);
+    if (st.darts && !r.match.stopped && st.average >= (t.bestAverage ?? 0)) {
+      t.bestAverage = st.average;
+      t.recordIn.average = r.match;
+    }
+    // The rows run from new to old, so with equals the one who was first keeps the record.
+    if (st.highestFinish && st.highestFinish >= t.highestFinish) {
+      t.highestFinish = st.highestFinish;
+      t.recordIn.finish = r.match;
+    }
     t.highestScore = Math.max(t.highestScore, st.highestScore);
     if (r.match.config.start === start) {
       legsWon += st.legsWon;
       wonDarts += st.wonLegDarts;
-      if (st.bestLeg !== null) t.bestLeg = t.bestLeg === null ? st.bestLeg : Math.min(t.bestLeg, st.bestLeg);
+      if (st.bestLeg !== null && st.bestLeg <= (t.bestLeg ?? Infinity)) {
+        t.bestLeg = st.bestLeg;
+        t.recordIn.leg = r.match;
+      }
     }
     t.checkoutHits += st.checkoutHits;
     t.checkoutChances += st.checkoutChances;
@@ -186,6 +205,8 @@ export interface CricketTotals {
   wins: number;
   mpr: number | null;
   bestMpr: number | null;
+  /** The match of that best number. */
+  bestIn: CricketMatch | null;
   marks: number;
 }
 
@@ -193,11 +214,13 @@ export function cricketTotals(rows: MyCricket[]): CricketTotals {
   const marks = rows.reduce((n, r) => n + r.marks, 0);
   const rounds = rows.reduce((n, r) => n + r.rounds, 0);
   const whole = rows.filter((r) => r.rounds && !r.match.stopped);
+  const best = whole.reduce<MyCricket | null>((b, r) => (!b || r.mpr >= b.mpr ? r : b), null);
   return {
     matches: rows.filter((r) => versus(r.match)).length,
     wins: rows.filter((r) => r.won && versus(r.match)).length,
     mpr: rounds ? marks / rounds : null,
-    bestMpr: whole.length ? Math.max(...whole.map((r) => r.mpr)) : null,
+    bestMpr: best ? best.mpr : null,
+    bestIn: best ? best.match : null,
     marks,
   };
 }

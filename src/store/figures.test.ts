@@ -45,6 +45,25 @@ describe('totals from different start scores', () => {
     expect(x01Totals(myX01([s301], 'Rick'))).toMatchObject({ bestLeg: 6, legStart: null });
   });
 
+  it('keeps the match in which a record was set first', () => {
+    const rows = myX01([s501(3), s501(2), s301], 'Rick');
+    const { recordIn } = x01Totals(rows);
+    expect(recordIn.leg).toBe(rows[1].match);
+    expect(recordIn.finish).toBe(rows[2].match);
+    expect(recordIn.average).toBe(rows[2].match);
+  });
+
+  it('counts every visit on a finish, taken out or not', () => {
+    // 301: 121 left after 180, missed once, then 61 left and out. No finish: the 301 it started on.
+    const m = x01(['Rick'], [t(0, 180), t(0, 60), t(0, 61)]);
+    const all = x01Totals(myX01([m], 'Rick'));
+    expect([...all.tries]).toEqual([
+      [121, 1],
+      [61, 1],
+    ]);
+    expect([...all.finishes]).toEqual([[61, 1]]);
+  });
+
   it('counts the real darts in the first nine', () => {
     // 301 in six darts, then 420 with the first nine of a 501.
     expect(x01Totals(myX01([s301, s501(2)], 'Rick')).firstNine).toBeCloseTo(((301 + 420) / 15) * 3, 6);

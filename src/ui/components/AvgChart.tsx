@@ -44,8 +44,9 @@ export function AvgChart(props: {
   minSpan: number;
   /** A line to reach. */
   goal?: number;
+  format?: (n: number) => string;
 }) {
-  const { points, name, minSpan, goal } = props;
+  const { points, name, minSpan, goal, format = fmt2 } = props;
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(320);
   const [active, setActive] = useState<number | null>(null);
@@ -104,7 +105,7 @@ export function AvgChart(props: {
         width={w}
         height={H}
         role="img"
-        aria-label={`${name} per ${props.per}${goal === undefined ? '' : `, doel ${tickText(goal)}`}: ${points.map((p) => `${p.label} ${fmt2(p.value)}`).join(', ')}`}
+        aria-label={`${name} per ${props.per}${goal === undefined ? '' : `, doel ${tickText(goal)}`}: ${points.map((p) => `${p.label} ${format(p.value)}`).join(', ')}`}
         tabIndex={0}
         onPointerMove={pick}
         onPointerDown={pick}
@@ -149,7 +150,7 @@ export function AvgChart(props: {
         <circle cx={x(lastI)} cy={y(points[lastI].value)} r="5" fill="#CCFF33" stroke="#17171A" strokeWidth="2" />
         {active !== lastI && (
           <text x={x(lastI) + 9} y={y(points[lastI].value) + 4} className="chart__direct">
-            {fmt2(points[lastI].value)}
+            {format(points[lastI].value)}
           </text>
         )}
         {a && active !== null && (
@@ -169,7 +170,7 @@ export function AvgChart(props: {
       </svg>
       {a && (
         <div className="chart__tip" style={{ left: tipLeft }} role="status">
-          <span className="chart__tip-value x num">{fmt2(a.value)}</span>
+          <span className="chart__tip-value x num">{format(a.value)}</span>
           <span className="chart__tip-label">{a.note ?? a.label}</span>
         </div>
       )}

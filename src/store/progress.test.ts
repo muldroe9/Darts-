@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanGoals, perStep, reached } from './progress';
+import { cleanGoals, perStep } from './progress';
 import { normalizePrefs } from './storage';
 
 const row = (y: number, m: number, d: number, v: number, h = 12) => ({ at: new Date(y, m - 1, d, h).getTime(), v });
@@ -40,11 +40,6 @@ it('shows nothing for no matches', () => {
 });
 
 describe('a goal', () => {
-  it('fills from where it was set to the goal, never outside', () => {
-    const g = { value: 50, from: 40 };
-    expect([30, 40, 45, 50, 60].map((n) => reached(g, n))).toEqual([0, 0, 0.5, 1, 1]);
-  });
-
   it('comes whole out of a back-up, or not at all', () => {
     expect(cleanGoals({ x01: { value: 50, from: 41.2 }, cricket: { value: 'veel' } })).toEqual({
       x01: { value: 50, from: 41.2 },

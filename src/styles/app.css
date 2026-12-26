@@ -2920,23 +2920,6 @@ button.visits__cell:active {
   font-size: 14px;
 }
 
-/* Statistiek: finishes by range and the most common ones. */
-.goal__track {
-  margin: 0;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--staal);
-  overflow: hidden;
-}
-
-.goal__track span {
-  display: block;
-  height: 100%;
-  min-width: 0;
-  border-radius: 5px;
-  background: var(--volt);
-}
-
 .fchips {
   list-style: none;
   margin: 8px 0 0;
@@ -3787,14 +3770,6 @@ button.notice {
 }
 
 /* ---------- Tegen vrienden, records ---------- */
-
-.botrec__friend {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 64px;
-}
 
 .botrec__who {
   overflow: hidden;
@@ -4721,54 +4696,6 @@ button.notice {
   white-space: nowrap;
 }
 
-.goal {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 14px;
-  border-top: 1px solid var(--staal);
-}
-
-.goal__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.goal__text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.goal__title {
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.goal__sub {
-  font-size: 13px;
-  color: var(--grijs);
-}
-
-.goal__btn {
-  flex: none;
-  height: 44px;
-  padding: 0 14px;
-  font-size: 14px;
-}
-
-.goal__bar {
-  display: block;
-}
-
-/* Never empty: a start is a start. */
-.goal__bar span {
-  min-width: 10px;
-}
-
 /* ---------- Tablet: a scoreboard to read from the oche ----------
    The board takes the room that is there; numbers grow with their card, so they fill any tablet. */
 
@@ -5371,14 +5298,6 @@ button.notice {
   grid-column: 1 / -1;
 }
 
-.pair--top {
-  align-items: start;
-}
-
-.pair:empty {
-  display: none;
-}
-
 /* The games are pages, so tabs; the period below them is the setting that all numbers follow. */
 .filters {
   gap: 14px;
@@ -5418,80 +5337,6 @@ button.notice {
   background: var(--volt);
 }
 
-.seg--quiet {
-  flex: none;
-  gap: 0;
-  padding: 0;
-  background: none;
-}
-
-.card .seg--quiet {
-  background: none;
-}
-
-.seg--quiet .seg__opt {
-  flex: none;
-  height: 40px;
-  padding: 0 11px;
-  border-radius: 20px;
-  font-size: 13px;
-  color: var(--grijs);
-}
-
-.seg--quiet .seg__opt[aria-checked='true'] {
-  background: var(--staal);
-  color: var(--wit);
-}
-
-/* The card that leads. */
-.stats-page .hero {
-  position: relative;
-  overflow: hidden;
-  gap: 18px;
-  padding: 20px 18px 18px;
-  background:
-    radial-gradient(110% 80% at 100% 0%, rgb(204 255 51 / 0.17), transparent 62%), linear-gradient(170deg, #1e1e22, #141416);
-  box-shadow: inset 0 0 0 1px rgb(204 255 51 / 0.22);
-}
-
-.hero > * {
-  position: relative;
-}
-
-.hero > .hero__art {
-  position: absolute;
-  top: -88px;
-  right: -88px;
-  width: 210px;
-  height: 210px;
-  opacity: 0.26;
-  pointer-events: none;
-}
-
-.hero__top {
-  display: flex;
-  flex-direction: column;
-}
-
-.hero__top .label {
-  margin: 0;
-}
-
-.hero__value {
-  margin: 12px 0 0;
-  font-weight: 900;
-  font-size: 60px;
-  line-height: 0.9;
-  letter-spacing: -0.04em;
-  color: var(--volt);
-}
-
-.hero__trend {
-  margin: 12px 0 0;
-  font-size: 13px;
-  color: var(--grijs);
-}
-
 .delta {
   font-family: var(--text);
   font-stretch: 100%;
@@ -5505,102 +5350,6 @@ button.notice {
   color: var(--volt);
 }
 
-.hero__chart {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.hero__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  column-gap: 8px;
-  min-height: 40px;
-}
-
-.hero__bar .seg--quiet {
-  margin-right: -8px;
-}
-
-.hero .goal {
-  border-top-color: rgb(255 255 255 / 0.08);
-}
-
-/* Numbers in a grid with hairlines between them. */
-.figs {
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  row-gap: 18px;
-  flex: 1;
-}
-
-.figs--3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.fig {
-  padding: 0 14px;
-  border-left: 1px solid var(--lijn);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.figs:not(.figs--3) .fig:nth-child(odd),
-.figs--3 .fig:nth-child(3n + 1) {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.figs:not(.figs--3) .fig:nth-child(even),
-.figs--3 .fig:nth-child(3n) {
-  padding-right: 0;
-}
-
-.fig__label {
-  font-size: 13px;
-  color: var(--grijs);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.fig__value {
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
-  font-weight: 800;
-  font-size: 28px;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-.figs--3 .fig__value {
-  font-size: 22px;
-}
-
-.fig__sub {
-  margin: 0;
-  font-size: 12px;
-  color: var(--grijs);
-}
-
-.meter {
-  display: block;
-  margin: 0;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--lijn);
-  overflow: hidden;
-}
-
 .meter span {
   display: block;
   height: 100%;
@@ -5608,131 +5357,8 @@ button.notice {
   background: var(--volt);
 }
 
-/* Label on the left, number on the right. */
-.lines {
-  margin: -6px 0 -10px;
-}
-
-.lines__row {
-  min-height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 15px;
-  color: var(--zacht);
-}
-
-.lines__row + .lines__row {
-  border-top: 1px solid var(--staal);
-}
-
-.lines__row dd {
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.lines__row .x {
-  font-weight: 800;
-  font-size: 20px;
-  color: var(--wit);
-}
-
-.lines__unit {
-  font-size: 12px;
-  color: var(--grijs);
-}
-
-/* Counts as columns. */
-.cols {
-  margin: 0;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-  flex: 1;
-}
-
-.cols__col {
-  display: grid;
-  grid-template-rows: minmax(132px, 1fr) auto auto;
-  text-align: center;
-}
-
-.cols__plot {
-  grid-row: 1;
-  margin: 0;
-  /* Room for the number above the highest column. */
-  padding-top: 26px;
-  border-bottom: 1px solid var(--lijn);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 0;
-}
-
-.cols__n {
-  flex: none;
-  margin: -26px 0 6px;
-  font-weight: 800;
-  font-size: 17px;
-  line-height: 20px;
-}
-
-.cols__bar {
-  width: 24px;
-  flex: 0 1 auto;
-  min-height: 0;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(var(--volt), rgb(204 255 51 / 0.45));
-  transform-origin: bottom;
-  animation: col-up 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes col-up {
-  from {
-    transform: scaleY(0);
-  }
-}
-
-.cols__label {
-  grid-row: 2;
-  margin-top: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--zacht);
-  white-space: nowrap;
-}
-
-.cols__sub {
-  grid-row: 3;
-  margin: 2px 0 0;
-  font-size: 11px;
-  color: var(--grijs);
-  white-space: nowrap;
-}
-
 .botrec {
   margin: -8px 0 -10px;
-}
-
-.botrec__score {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  min-width: 52px;
-  text-align: right;
-  font-weight: 800;
-  font-size: 18px;
-  line-height: 1;
-}
-
-.botrec__bot .botrec__score {
-  font-size: 15px;
 }
 
 /* The match list. */
@@ -5795,63 +5421,558 @@ button.notice {
   color: var(--grijs);
 }
 
+/* The number that leads, with its line; bright green is for those two alone. */
+.stats-page .hero {
+  background: linear-gradient(170deg, #202024, #131315);
+  gap: 14px;
+  padding-bottom: 4px;
+}
+
+.hero__top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  column-gap: 12px;
+  row-gap: 12px;
+}
+
+.hero__name {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--grijs);
+}
+
+.hero__value {
+  margin: 0;
+  font-weight: 900;
+  font-size: 58px;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: var(--volt);
+}
+
+.hero__value--long {
+  font-size: 48px;
+}
+
+.hero__trend {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--grijs);
+}
+
+.hero__trend .x {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.hero__trend .hero__up {
+  color: var(--volt);
+}
+
+.hero__chart {
+  min-width: 0;
+}
+
+.goal {
+  width: 100%;
+  min-height: 52px;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--grijs);
+  text-align: left;
+}
+
+.goal b {
+  font-weight: 600;
+  color: var(--wit);
+}
+
+.goal__text {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+
+.goal__sub {
+  font-size: 13px;
+}
+
+.goal svg,
+.srow__head svg:last-child {
+  flex: none;
+  color: var(--dim);
+}
+
+.goal svg {
+  transform: rotate(-90deg);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Beside a taller card the last one of a stack fills up. */
+.stack > :last-child {
+  flex: 1;
+}
+
+.pair:has([aria-expanded='true']) {
+  align-items: start;
+}
+
+.stack:empty {
+  display: none;
+}
+
+/* One number per row, with its course; the row opens. */
+.stats-page .srows {
+  padding: 4px 18px;
+  gap: 0;
+}
+
+.srow {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.srow + .srow {
+  border-top: 1px solid var(--staal);
+}
+
+.srow__head {
+  width: 100%;
+  min-height: 74px;
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr) 46px 16px;
+  align-items: center;
+  gap: 10px;
+  color: var(--wit);
+  text-align: left;
+}
+
+.srow__main {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.srow__label {
+  font-size: 13px;
+  color: var(--grijs);
+  white-space: nowrap;
+}
+
+.srow__value {
+  font-weight: 800;
+  font-size: 23px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.srow__head .delta {
+  grid-column: 3;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.srow__head > svg:last-child:not(.spark) {
+  grid-column: 4;
+  transition: transform 200ms ease;
+}
+
+.srow__head[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+
+.spark {
+  grid-column: 2;
+  width: 100%;
+  max-width: 130px;
+  height: auto;
+  justify-self: center;
+  overflow: visible;
+}
+
+.spark__area {
+  fill: var(--wit);
+  opacity: 0.06;
+}
+
+.spark__line {
+  fill: none;
+  stroke: var(--zacht);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.spark__end {
+  fill: var(--volt);
+  stroke: var(--grafiet);
+  stroke-width: 2;
+}
+
+.srow__open {
+  padding: 2px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ends {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.ends > div + div {
+  border-left: 1px solid var(--lijn);
+  padding-left: 16px;
+}
+
+.ends dt,
+.ends dd {
+  margin: 0;
+  font-size: 12px;
+  color: var(--grijs);
+}
+
+.ends dd {
+  margin-top: 5px;
+  white-space: nowrap;
+}
+
+.ends .x {
+  margin-right: 4px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--wit);
+}
+
+/* Won and lost. */
+.stats-page .wins {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+
+.ring {
+  display: block;
+  width: 100%;
+}
+
+.ring__won {
+  stroke: var(--volt);
+}
+
+.ring__lost {
+  stroke: #34343a;
+}
+
+.ring__text {
+  fill: var(--wit);
+  font-family: var(--display);
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.ring__text--full {
+  font-size: 18px;
+}
+
+.wins__side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.wins__counts {
+  margin: 0;
+  display: flex;
+  gap: 26px;
+}
+
+.wins__counts dt {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--grijs);
+}
+
+.wins__counts dd {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.wins__counts .wins__lost {
+  color: var(--grijs);
+}
+
+.form {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.form li {
+  flex: 1;
+  max-width: 24px;
+  height: 22px;
+  border-radius: 6px;
+  background: #2a2a2f;
+  color: var(--grijs);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+}
+
+.form .form--won {
+  background: rgb(204 255 51 / 0.16);
+  color: var(--volt);
+}
+
+/* Numbers with hairlines between them. */
+.cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 18px;
+}
+
+.cells:only-child {
+  margin: auto 0;
+}
+
+.cells--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cells--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cell {
+  min-width: 0;
+  padding: 0 0 0 12px;
+  border-radius: 0;
+  border-left: 1px solid var(--lijn);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  color: var(--wit);
+}
+
+.cell:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.cell__label,
+.cell__sub {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--grijs);
+}
+
+.cell__label {
+  white-space: nowrap;
+}
+
+.cell__value {
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 22px;
+  letter-spacing: -0.02em;
+}
+
+.cell__value--long {
+  font-size: 19px;
+}
+
+.cells--4 .cell__value {
+  font-size: 20px;
+}
+
+/* How often each range of finishes is taken out. */
+.bands {
+  margin: -6px 0 -8px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.bands__row {
+  min-height: 36px;
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 38px 64px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.bands__row dt {
+  color: var(--zacht);
+}
+
+.bands__row dd {
+  margin: 0;
+  text-align: right;
+}
+
+.bands__pct {
+  font-weight: 700;
+}
+
+.bands__of {
+  color: var(--grijs);
+  white-space: nowrap;
+}
+
+.bands__row .meter {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--lijn);
+  overflow: hidden;
+}
+
+.bands__row .meter span {
+  border-radius: 3px;
+}
+
+.botrec__score {
+  text-align: right;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.botrec__bot .botrec__score {
+  font-size: 15px;
+}
+
+button.botrec__bot {
+  width: 100%;
+  min-height: 48px;
+  color: var(--wit);
+  text-align: left;
+}
+
+button.botrec__bot .wl {
+  justify-self: center;
+}
+
+.botrec__bot .botrec__step {
+  display: block;
+}
+
 @media (max-width: 360px) {
   .hero__value {
-    font-size: 52px;
+    font-size: 46px;
   }
 
-  .fig__value {
-    font-size: 24px;
+  .hero__value--long {
+    font-size: 38px;
   }
 
-  .figs--3 .fig {
-    padding: 0 8px;
-  }
-
-  .figs--3 .fig__value {
-    font-size: 18px;
-  }
-
-  .figs--3 .fig__label {
+  .hero__trend {
     font-size: 11px;
   }
 
-  .cols__sub {
-    font-size: 10px;
+  .stats-page .card {
+    padding-inline: 14px;
   }
 
-  .cols__label {
+  .srow__head {
+    grid-template-columns: 96px minmax(0, 1fr) 42px 16px;
+    gap: 8px;
+  }
+
+  .srow__label {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+
+  .srow__value {
+    font-size: 20px;
+  }
+
+  .stats-page .wins {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .form {
+    gap: 3px;
+  }
+
+  .cell {
+    padding-left: 8px;
+  }
+
+  .cell__label,
+  .cell__sub {
     font-size: 11px;
     letter-spacing: -0.02em;
   }
 
-  .stats-page .card__title {
-    font-size: 14px;
+  .cell__value {
+    font-size: 19px;
   }
 
-  .seg--tabs .seg__opt {
-    flex: auto;
-    font-size: 13px;
+  .cell__value--long {
+    font-size: 16px;
   }
 
-  .stats-page .card__head {
-    white-space: nowrap;
+  .cells--4 .cell__value {
+    font-size: 16px;
   }
 
-  .stats-page .card__head .card__side {
-    font-size: 11px;
-  }
-
-  .botrec__name {
-    font-size: 15px;
+  .bands__row {
+    grid-template-columns: 56px minmax(0, 1fr) 34px 58px;
+    gap: 8px;
+    font-size: 12px;
   }
 
   .botrec__row {
     gap: 9px;
   }
 
-  .seg--quiet .seg__opt {
-    padding: 0 8px;
+  .seg--tabs .seg__opt {
+    flex: auto;
+    font-size: 13px;
   }
 }
 
@@ -5862,52 +5983,45 @@ button.notice {
   }
 
   .stats-page .hero {
-    padding: 26px;
+    padding: 26px 26px 12px;
     display: grid;
     grid-template-columns: 250px minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: 1fr auto;
     column-gap: 32px;
   }
 
-  .hero__chart {
-    grid-column: 2;
-    grid-row: 1 / 3;
-  }
-
-  /* Off the chart, behind the number. */
-  .hero > .hero__art {
-    top: -158px;
-    right: auto;
-    left: -158px;
-    width: 300px;
-    height: 300px;
-    opacity: 0.2;
+  .hero__top {
+    align-content: start;
   }
 
   .hero__value {
     font-size: 72px;
   }
 
-  .hero .goal {
-    align-self: end;
+  .hero__value--long {
+    font-size: 60px;
   }
 
-  /* The bar above the button, next to the words it belongs to. */
-  .hero .goal__row {
-    display: contents;
+  .hero__value,
+  .hero__trend {
+    grid-column: 1 / -1;
   }
 
-  .hero .goal__btn {
-    order: 2;
+  .hero__trend {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 14px;
   }
 
-  .cols__col {
-    grid-template-rows: minmax(150px, 1fr) auto auto;
+  .hero__chart {
+    grid-column: 2;
+    grid-row: 1 / 3;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cols__bar {
-    animation: none;
+  .srow__head > svg:last-child:not(.spark) {
+    transition: none;
   }
 }
