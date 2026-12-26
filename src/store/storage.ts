@@ -156,11 +156,13 @@ export interface Settings {
   /** The four score keys on the X01 keypad. */
   quick: number[];
   botPace: BotPace;
+  /** Read a spoken score back out loud. */
+  aloud: boolean;
   /** Version of the defaults these settings were last brought up to. */
   v?: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { quick: [100, 60, 45, 26], botPace: 'quick', v: 2 };
+export const DEFAULT_SETTINGS: Settings = { quick: [100, 60, 45, 26], botPace: 'quick', aloud: true, v: 2 };
 /** The first defaults: settings still on them are moved to the current ones. */
 const FIRST_QUICK = [180, 100, 60, 45];
 
@@ -306,14 +308,15 @@ function loadSettings(s: Partial<Settings> | undefined): Settings {
     Array.isArray(s?.quick) && s.quick.length === 4 && s.quick.every((n) => Number.isInteger(n))
       ? s.quick
       : DEFAULT_SETTINGS.quick;
+  const aloud = s?.aloud !== false;
   const pace: BotPace = s?.botPace === 'quick' ? 'quick' : 'calm';
   // Settings from before version 2 that were never changed get the new defaults: the score keys people
   // actually throw, and the bot at the quick pace. A choice made since then stays.
   if (s && s.v !== 2) {
     const untouched = quick.length === 4 && quick.every((n, i) => n === FIRST_QUICK[i]);
-    return { quick: untouched ? DEFAULT_SETTINGS.quick : quick, botPace: pace === 'calm' ? 'quick' : pace, v: 2 };
+    return { quick: untouched ? DEFAULT_SETTINGS.quick : quick, botPace: pace === 'calm' ? 'quick' : pace, aloud, v: 2 };
   }
-  return { quick, botPace: s ? pace : DEFAULT_SETTINGS.botPace, v: 2 };
+  return { quick, botPace: s ? pace : DEFAULT_SETTINGS.botPace, aloud, v: 2 };
 }
 
 export function newId(): string {

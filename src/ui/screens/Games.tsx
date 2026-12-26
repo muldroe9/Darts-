@@ -814,13 +814,13 @@ export function ScoringScreen(props: {
   const quick = new Set(props.settings.quick.map(String));
   const shown = s.over ? (s.winner ?? 0) : p;
 
-  const submit = (score: number) => {
-    if (s.over) return;
+  const submit = (score: number): string | null => {
+    if (s.over) return null;
     if (!isPossibleScore(score)) {
       setShake((k) => k + 1);
       setNote(`${score} kan niet met drie pijlen.`);
       setInput('');
-      return;
+      return 'Kan niet';
     }
     setNote(null);
     setInput('');
@@ -835,14 +835,15 @@ export function ScoringScreen(props: {
         sub: n === 1 ? `gemiddeld over ${config.visits} beurten` : `${players[w]} wint`,
       };
     });
+    return String(score);
   };
 
   const press = (k: string) => {
     if (s.over) return;
     if (k === '⌫') return setInput((x) => x.slice(0, -1));
     if (input === '' && ((k === 'OK' && !calm(700)) || (quick.has(k) && !calm(350)))) return;
-    if (k === 'OK') return submit(input === '' ? (mic.named ?? 0) : parseInt(input, 10));
-    if (quick.has(k) && input === '') return submit(parseInt(k, 10));
+    if (k === 'OK') return void submit(input === '' ? (mic.named ?? 0) : parseInt(input, 10));
+    if (quick.has(k) && input === '') return void submit(parseInt(k, 10));
     if (quick.has(k)) return;
     const next = input === '0' ? k : input + k;
     if (next.length > 3 || parseInt(next, 10) > 180) {
@@ -879,11 +880,13 @@ export function ScoringScreen(props: {
     visit: match.visits.length,
     toGo: null,
     onSaid: (h) => {
-      if (h.kind === 'score') {
-        if (calm(700)) submit(h.score);
-      } else if (h.kind === 'undo') undo();
-      else if (h.kind === 'ok' && input !== '') submit(parseInt(input, 10));
+      if (h.kind === 'score') return calm(700) ? submit(h.score) : null;
+      if (h.kind === 'ok') return input !== '' ? submit(parseInt(input, 10)) : null;
+      if (h.kind !== 'undo' || !v.canUndo) return null;
+      undo();
+      return 'Hersteld';
     },
+    aloud: props.settings.aloud,
     onProblem: setNote,
   });
 

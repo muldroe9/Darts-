@@ -174,6 +174,21 @@ export function Profile(props: {
               onChange={(v) => props.onSettings({ ...settings, botPace: v })}
             />
           </div>
+
+          <div className="setting">
+            <span className="setting__text">
+              <span className="setting__title">Ingesproken score herhalen</span>
+            </span>
+            <Segmented<'on' | 'off'>
+              label="Ingesproken score herhalen"
+              value={settings.aloud ? 'on' : 'off'}
+              options={[
+                { value: 'on', label: 'Hardop' },
+                { value: 'off', label: 'Stil' },
+              ]}
+              onChange={(v) => props.onSettings({ ...settings, aloud: v === 'on' })}
+            />
+          </div>
         </section>
 
         <section className="card">

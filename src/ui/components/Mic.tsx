@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { hear, parseSpoken, type Said } from '../../game/spoken';
 import { speechReady, speechSupported, useSpeech } from '../speech';
+import { talk } from '../voice';
 import { Sheet } from './Controls';
 import { Microphone } from './Icons';
 
@@ -19,7 +20,10 @@ export function useMic(opts: {
   visit: number;
   /** What is left of the leg, null in a game without a finish. */
   toGo: number | null;
-  onSaid: (s: Exclude<Said, { kind: 'more' }>) => void;
+  /** Does what was said, and gives back what to say in return: the score that went in, for one. */
+  onSaid: (s: Exclude<Said, { kind: 'more' }>) => string | null;
+  /** Read back out loud. */
+  aloud: boolean;
   onProblem: (text: string) => void;
 }): {
   key: ReactNode;
@@ -47,12 +51,16 @@ export function useMic(opts: {
       const said = hear(text, namedOf(now.current), opts.toGo);
       if (!said) return;
       if (conf < (said.kind === 'undo' || said.kind === 'bust' ? SURE : HEARD)) {
-        if (said.kind === 'score' || said.kind === 'more') opts.onProblem('Niet goed verstaan. Zeg het nog eens.');
+        if (said.kind === 'score' || said.kind === 'more') {
+          opts.onProblem('Niet goed verstaan. Zeg het nog eens.');
+          if (opts.aloud) talk('Nog een keer');
+        }
         return;
       }
       if (said.kind === 'more') return keep(said.named);
       keep([]);
-      opts.onSaid(said);
+      const reply = opts.onSaid(said);
+      if (reply && opts.aloud) talk(reply);
     },
   });
   const [intro, setIntro] = useState(false);

@@ -187,21 +187,21 @@ export function X01Screen(props: {
   /** The answer for a visit where no dart can have gone at a finishing double (none at all for single out). */
   const noDouble = config.outRule === 'single' ? undefined : 0;
 
-  /** `said` is how many darts were named, when the visit was said dart by dart. */
-  const submit = (score: number, said: number | null = null) => {
-    if (over || botTurn) return;
+  /** `said` is how many darts were named, when the visit was said dart by dart. Gives back what to read out. */
+  const submit = (score: number, said: number | null = null): string | null => {
+    if (over || botTurn) return null;
     const c = checkTurn(config, state, score);
     if (!c.ok) {
       setMsg({ text: c.reason, tone: 'plain' });
       setShake((n) => n + 1);
       setInput('');
       buzz([40, 40, 40]);
-      return;
+      return 'Kan niet';
     }
     // A typed bust is a bust like the Bust key: asked about the double the same way.
     if (c.bust) {
       bustWith(score);
-      return;
+      return 'Bust';
     }
     // Darts at the double are only asked when the score thrown can have left a finish on.
     const most = state.opened[p] ? doubleChancesIn(remaining, score, 3, config.outRule, c.finishes) : 0;
@@ -220,6 +220,7 @@ export function X01Screen(props: {
       // Saying 0 out loud: a visit without the answer would count as one dart at the double.
       enter(score, 3, false, noDouble);
     }
+    return String(score);
   };
 
   /** The finish with `darts` darts used: what can have gone at the double then. */
@@ -343,33 +344,39 @@ export function X01Screen(props: {
   };
 
   /** What was said does what the keys do, at once; an answer to a question closes it. */
-  const said = (h: Parameters<Parameters<typeof useMic>[0]['onSaid']>[0]) => {
-    if (over || botTurn) return;
+  const said = (h: Parameters<Parameters<typeof useMic>[0]['onSaid']>[0]): string | null => {
+    if (over || botTurn) return null;
     if (ask) {
       if (h.kind === 'ok' && ask.finish) saveFinish(ask);
-      if (h.kind !== 'score' || h.darts !== null) return;
+      if (h.kind !== 'score' || h.darts !== null) return null;
       if (!ask.finish) {
         if (dblOptions(ask).includes(h.score)) answer(h.score);
       } else if (!ask.known && range(ask.min, 3).length > 1) {
         // First the darts used, then those at the double when that is still open.
-        if (!range(ask.min, 3).includes(h.score)) return;
+        if (!range(ask.min, 3).includes(h.score)) return null;
         const next = { ...finishWith(ask, h.score), known: true };
         if (next.most > 0 && dblOptions(next).length > 1) setAsk(next);
         else saveFinish(next);
       } else if (dblOptions(ask).includes(h.score)) saveFinish({ ...ask, dbl: h.score });
-      return;
+      return null;
     }
-    if (h.kind === 'score') {
-      if (calm(700)) submit(h.score, h.darts);
-    } else if (h.kind === 'bust') bust();
-    else if (h.kind === 'undo') undo();
-    else if (input !== '') submit(parseInt(input, 10));
+    if (h.kind === 'score') return calm(700) ? submit(h.score, h.darts) : null;
+    if (h.kind === 'ok') return input !== '' ? submit(parseInt(input, 10)) : null;
+    if (h.kind === 'bust') {
+      if (!canBust) return null;
+      bust();
+      return 'Bust';
+    }
+    if (!canUndo) return null;
+    undo();
+    return 'Hersteld';
   };
   const mic = useMic({
     deaf: over || botTurn || visits || editing !== null || picking,
     visit: match.turns.length,
     toGo: state.opened[p] && !ask ? remaining : null,
     onSaid: said,
+    aloud: settings.aloud,
     onProblem: (text) => setMsg({ text, tone: 'plain', short: true }),
   });
 

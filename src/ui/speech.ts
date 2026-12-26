@@ -3,6 +3,7 @@ import wasmUrl from '@lichess-org/vosk-browser/dist/vosk.wasm?url';
 import workerUrl from '@lichess-org/vosk-browser/dist/vosk.worker.js?url';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { spokenPhrases } from '../game/spoken';
+import { hush, isTalking, unlockVoice } from './voice';
 
 /**
  * Saying the score. Speech is recognized on the device itself, with a Dutch model that is fetched once: the
@@ -179,13 +180,19 @@ export function useSpeech(opts: {
     setState('loading');
     // Made in the tap itself: an iPhone keeps a sound context made later silent.
     const ctx = new AudioContext();
-    const undo: (() => void)[] = [() => void ctx.close().catch(() => {})];
+    const undo: (() => void)[] = [() => void ctx.close().catch(() => {}), hush];
     close.current = () =>
       undo
         .splice(0)
         .reverse()
         .forEach((f) => f());
-    void ctx.resume().catch(() => {});
+    const wake = () => {
+      if (run.current === id && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {});
+    };
+    wake();
+    // On an iPhone the voice, or a message coming in, can put the microphone on hold.
+    ctx.onstatechange = wake;
+    unlockVoice();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -198,7 +205,7 @@ export function useSpeech(opts: {
       const off = await listen(c, ctx, stream, {
         said: (text, conf) => run.current === id && latest.current.onHeard(text, conf),
         busy: (t) => run.current === id && setBusy(t),
-        deaf: () => latest.current.deaf,
+        deaf: () => latest.current.deaf || isTalking(),
       });
       if (run.current !== id) return off();
       undo.push(off);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeBackup, mergeHistory, parseBackup, toCsv } from './backup';
 import { createMatch } from './match';
-import { DEFAULT_PREFS, type Match, type X01Match } from './storage';
+import { DEFAULT_PREFS, type Match, type Settings, type X01Match } from './storage';
 
 function x01Played(): X01Match {
   const m = createMatch('x01', ['Noor', 'Sam'], { ...DEFAULT_PREFS.x01, start: 301, legsToWin: 1 }) as X01Match;
@@ -81,10 +81,11 @@ describe('csv', () => {
 describe('settings defaults', () => {
   it('moves untouched old defaults to the new ones and keeps choices', async () => {
     const { normalizePrefs } = await import('./storage');
-    const old = normalizePrefs({ settings: { quick: [180, 100, 60, 45], botPace: 'calm' } });
-    expect(old.settings).toEqual({ quick: [100, 60, 45, 26], botPace: 'quick', v: 2 });
-    const chosen = normalizePrefs({ settings: { quick: [180, 100, 60, 26], botPace: 'calm', v: 2 } });
-    expect(chosen.settings).toEqual({ quick: [180, 100, 60, 26], botPace: 'calm', v: 2 });
-    expect(normalizePrefs({}).settings).toEqual({ quick: [100, 60, 45, 26], botPace: 'quick', v: 2 });
+    const old = normalizePrefs({ settings: { quick: [180, 100, 60, 45], botPace: 'calm' } as Settings });
+    expect(old.settings).toEqual({ quick: [100, 60, 45, 26], botPace: 'quick', aloud: true, v: 2 });
+    const chosen = normalizePrefs({ settings: { quick: [180, 100, 60, 26], botPace: 'calm', v: 2 } as Settings });
+    expect(chosen.settings).toEqual({ quick: [180, 100, 60, 26], botPace: 'calm', aloud: true, v: 2 });
+    expect(normalizePrefs({ settings: { ...chosen.settings, aloud: false } }).settings.aloud).toBe(false);
+    expect(normalizePrefs({}).settings).toEqual({ quick: [100, 60, 45, 26], botPace: 'quick', aloud: true, v: 2 });
   });
 });
