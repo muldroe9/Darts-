@@ -11,7 +11,7 @@ import {
   type GameDart,
   type GameEvent,
 } from '../../game/party';
-import { checkoutRoute, isPossibleScore } from '../../game/checkout';
+import { checkoutRoute, dartText, isPossibleScore } from '../../game/checkout';
 import { fmt2, fmtPct } from '../../game/stats';
 import { replayCheckout, replayScoring, scoringAverage } from '../../game/training';
 import { MODE_NAME } from '../../store/match';
@@ -95,11 +95,13 @@ function Frame(props: {
         {props.cards.map((c, i) => (
           <div
             key={i}
-            className={`prow${c.on ? ' prow--on' : ''}${c.won ? ' prow--won' : ''}${c.out ? ' prow--out' : ''}`}
+            className={`prow${c.on ? ' prow--on' : ''}${c.won ? ' prow--won' : ''}${c.out && !props.over ? ' prow--out' : ''}`}
             aria-current={c.on ? 'true' : undefined}
           >
             <span className="prow__who">
-              <span className="prow__name">{c.name}</span>
+              <span className="prow__name">
+                <span className="prow__label">{c.name}</span>
+              </span>
               {(c.badge || (c.lives && !many)) && (
                 <span className="prow__meta">
                   {c.badge && <span className="prow__sets">{c.badge}</span>}
@@ -224,7 +226,7 @@ function Keys(props: {
         <button
           key={k.label + (k.sub ?? '')}
           type="button"
-          className={`key press${k.tone === 'volt' ? ' key--ok' : k.tone === 'plain' ? ' key--miss' : ''}${k.sub ? ' key--two' : ''}${/^[A-Za-z]{4,}$/.test(k.label) ? ' key--word' : ''}`}
+          className={`key press${k.tone === 'volt' ? ' key--ok' : k.tone === 'plain' ? ' key--miss' : ''}${k.sub ? ' key--two' : ''}`}
           aria-label={k.aria ?? k.label}
           disabled={k.disabled}
           onClick={k.onClick}
@@ -326,7 +328,7 @@ export function ClockScreen(props: { match: ClockMatch; onChange: (m: ClockMatch
 
   return (
     <Frame
-      title={`Klok · ronde ${s.round}`}
+      title={`Rond de klok · ronde ${s.round}`}
       quiet={!over && !closing}
       cards={players.map((name, i) => ({
         name,
@@ -766,7 +768,7 @@ export function CheckoutScreen(props: { match: CheckoutMatch; onChange: (m: Chec
             <Turn name={players[p]} />
             {route ? (
               <>
-                Uitgooi <strong className="target x">{route.map((d) => d.label).join(' ')}</strong>
+                Uitgooi <strong className="target x">{route.map((d) => dartText(d.label)).join(' ')}</strong>
               </>
             ) : (
               'Niet uit te gooien in één beurt'

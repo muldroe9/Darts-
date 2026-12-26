@@ -128,6 +128,9 @@ export function minDartsToFinish(remaining: number, rule: OutRule = 'double'): n
   return null;
 }
 
+/** How a label looks on the screen. */
+export const dartText = (label: string) => (label === 'BULL' ? 'Bull' : label);
+
 /** Three-dart totals that cannot be thrown. */
 const IMPOSSIBLE = new Set([163, 166, 169, 172, 173, 175, 176, 178, 179]);
 

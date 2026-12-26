@@ -81,7 +81,9 @@ export function Profile(props: {
   const saveQuick = (i: number) => {
     const n = parseInt(quick[i], 10);
     if (!Number.isInteger(n) || n < 10 || !isPossibleScore(n)) {
-      setQuickError(`${quick[i] || 'Leeg'} kan niet als snelknop: kies een score van 10 tot 180 die met drie pijlen kan.`);
+      setQuickError(
+        n >= 10 && n <= 180 ? `${n} kan niet met drie pijlen.` : `${quick[i] || 'Leeg'} kan niet. Kies een score van 10 tot 180.`,
+      );
       setQuick(settings.quick.map(String));
       return;
     }
@@ -123,7 +125,7 @@ export function Profile(props: {
 
         <section className="card">
           <div className="card__head">
-            <h2 className="card__title">Instellingen</h2>
+            <h2 className="card__title x">Instellingen</h2>
           </div>
 
           <div className="setting">
@@ -131,7 +133,14 @@ export function Profile(props: {
               <span className="setting__title" id="quick-title">
                 Snelknoppen bij X01
               </span>
-              <span className="setting__sub">Kies de scores die je vaak gooit.</span>
+              {/* An error takes the place of the hint, so nothing below it moves away from a finger. */}
+              {quickError ? (
+                <span className="setting__sub setting__sub--error" role="alert">
+                  {quickError}
+                </span>
+              ) : (
+                <span className="setting__sub">Kies de scores die je vaak gooit.</span>
+              )}
             </span>
             <div className="quick-edit" role="group" aria-labelledby="quick-title">
               {quick.map((v, i) => (
@@ -152,11 +161,6 @@ export function Profile(props: {
                 />
               ))}
             </div>
-            {quickError && (
-              <p className="setting__error" role="alert">
-                {quickError}
-              </p>
-            )}
           </div>
 
           <div className="setting">
@@ -192,7 +196,7 @@ export function Profile(props: {
 
         <section className="card">
           <div className="card__head">
-            <h2 className="card__title">Tegenstanders</h2>
+            <h2 className="card__title x">Tegenstanders</h2>
             <button type="button" className="link-btn press" aria-expanded={openBots} onClick={() => setOpenBots((o) => !o)}>
               {openBots ? 'Klaar' : 'Namen aanpassen'}
             </button>
@@ -230,7 +234,7 @@ export function Profile(props: {
 
         <section className="card">
           <div className="card__head">
-            <h2 className="card__title">Je gegevens</h2>
+            <h2 className="card__title x">Je gegevens</h2>
           </div>
           <p className="hint" style={{ margin: 0 }}>
             Alles staat alleen op dit toestel. Maak af en toe een back-up.
@@ -281,12 +285,7 @@ export function Profile(props: {
               {note.text}
             </p>
           )}
-          <button
-            type="button"
-            className="btn btn--danger press"
-            style={{ alignSelf: 'flex-start', paddingLeft: 0 }}
-            onClick={() => setConfirm(true)}
-          >
+          <button type="button" className="btn btn--danger press" onClick={() => setConfirm(true)}>
             Alle wedstrijden wissen
           </button>
         </section>

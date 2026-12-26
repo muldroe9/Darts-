@@ -62,7 +62,7 @@ export function AimArt({ className }: { className?: string }) {
  * a visor, antennas that grow, a crown on the top step. The mouth and the sides tell the bots on a level
  * apart. Colour comes from the parent.
  */
-export function BotFace({ bot, size = 24 }: { bot: number; size?: number }) {
+function features(bot: number) {
   const l = levelOf(bot);
   const v = Math.max(
     0,
@@ -115,6 +115,11 @@ export function BotFace({ bot, size = 24 }: { bot: number; size?: number }) {
         {l >= 4 && <circle cx="12" cy="3.4" r="1.2" fill="currentColor" stroke="none" />}
       </>
     );
+  return { eyes, mouth, extra, top, brow: v === 2 || v === 3 };
+}
+
+export function BotFace({ bot, size = 24 }: { bot: number; size?: number }) {
+  const { eyes, mouth, extra, top } = features(bot);
   return (
     <svg
       width={size}
@@ -132,6 +137,27 @@ export function BotFace({ bot, size = 24 }: { bot: number; size?: number }) {
       {eyes}
       {mouth}
       {extra}
+    </svg>
+  );
+}
+
+/** Only the eyes and the mouth, to light up on the screen of the big robot. */
+export function BotLook({ bot }: { bot: number }) {
+  const { eyes, mouth, extra, brow } = features(bot);
+  return (
+    <svg
+      className="robot__look"
+      viewBox="4.5 7.6 15 11.6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {eyes}
+      {mouth}
+      {brow && extra}
     </svg>
   );
 }

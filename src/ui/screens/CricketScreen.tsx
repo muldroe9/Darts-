@@ -147,7 +147,7 @@ export function CricketScreen(props: {
           <Close />
         </button>
         <span className="topbar__title x num">
-          {config.variant === 'cutthroat' ? 'Cut-throat' : 'Cricket'} · Leg {state.leg + 1} · ronde {state.round}
+          {config.variant === 'cutthroat' ? 'Cut-throat' : 'Cricket'} · leg {state.leg + 1} · ronde {state.round}
         </span>
         <button
           type="button"
@@ -168,7 +168,7 @@ export function CricketScreen(props: {
         {players.map((name, i) => (
           <div
             key={i}
-            className={`cpoint${i === p && !over ? ' cpoint--on' : ''}${two && i === 1 ? ' cpoint--right' : ''}`}
+            className={`cpoint${i === p && !over ? ' cpoint--on' : ''}${over && state.winner === i ? ' cpoint--won' : ''}${two && i === 1 ? ' cpoint--right' : ''}`}
             aria-current={i === p && !over ? 'true' : undefined}
           >
             <span className="cpoint__name">
@@ -278,7 +278,7 @@ export function CricketScreen(props: {
                   ? 'Mis'
                   : t === 25
                     ? mult === 2
-                      ? 'BULL'
+                      ? 'Bull'
                       : '25'
                     : mult === 1
                       ? String(t)

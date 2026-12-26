@@ -42,6 +42,8 @@ VIEWS = {
     # The cards on the home screen.
     'samen': dict(res=[522, 630], darts=[[-0.03, 1.015, 0.2, 0.08, 0.5], [0.34, 0.42, 0.22, 0.02, 0.9, 'w']], cam=[0.75, -2.75, 3.1], to=[0.16, 0.7, 0.42], focus=[0.05, 0.8, 0.7], lens=44),
     'bot': dict(res=[522, 630], darts=[], thing='bot', lights=[[[-2.8, -3.6, 2.4], [0, 0, 0], 2.2, 330, '#ffffff'], [[2.8, 0.8, 1.6], [0, 0, 0], 1.2, 210, '#ccff33'], [[-2.6, 1.6, 1.4], [0, 0, 0.2], 1, 110, '#ccff33'], [[0.6, -1.4, 4], [0, 0, 0], 2, 150, '#ffffff']], cam=[-1.7, -5.4, 0.7], to=[-0.02, 0, -0.22], focus=[0, -0.7, 0], lens=54, f=1.4),
+    # The same robot with an empty screen: the app draws the face of the opponent on it.
+    'foe': dict(res=[780, 800], blank=True, darts=[], thing='bot', lights=[[[-2.8, -3.6, 2.4], [0, 0, 0], 2.2, 330, '#ffffff'], [[2.8, 0.8, 1.6], [0, 0, 0], 1.2, 210, '#ccff33'], [[-2.6, 1.6, 1.4], [0, 0, 0.2], 1, 110, '#ccff33'], [[0.6, -1.4, 4], [0, 0, 0], 2, 150, '#ffffff']], cam=[-1.7, -5.4, 0.7], to=[-0.02, 0, -0.22], focus=[0, -0.7, 0], lens=54, f=1.4),
     'cup': dict(res=[462, 330], darts=[], thing='cup', lights=[[[-2.6, -3.4, -0.4], [0, 0, 1.6], 1.5, 150, '#fff4e0'], [[1.9, -4.2, -0.6], [0, 0, 1.6], 0.8, 70, '#ffffff'], [[-2.2, -3.2, 3.4], [0, 0, 1], 1.6, 170, '#fff0d0'], [[0.4, 2.6, 2.8], [0, 0, 1.4], 1.6, 110, '#ffcf7a'], [[-4.5, -0.6, 1.2], [0, 0, 1.5], 2, 120, '#ffe2a8'], [[4.2, -0.8, 1.2], [0, 0, 1.5], 1.4, 90, '#ffe2a8']], cam=[-0.9, -6.2, 2.3], to=[0, 0, 1.05], focus=[0, -0.3, 1.3], lens=60, f=2),
     'clock': dict(res=[522, 384], darts=[[0.53, 1.62, 0.1, 0.06, 0.5]], cam=[1.0, -0.5, 4.5], to=[0.1, 1.3, 0.25], focus=[0.5, 1.6, 0.3], lens=44),
     'bobs': dict(res=[522, 384], darts=[[0.0, 1.66, 0.12, 0.08, 0.5]], cam=[-0.9, -0.9, 2.6], to=[-0.22, 1.55, 0.72], focus=[0, 1.66, 0.6], lens=46),
@@ -305,13 +307,14 @@ if o.get('thing') == 'bot':
     rbox((1.72, 1.25, 1.36), (0, 0, 0), 0.36, SHELL, seg=14)
     rbox((1.40, 0.2, 0.98), (0, -0.565, 0.0), 0.095, EDGE)
     rbox((1.30, 0.2, 0.88), (0, -0.59, 0.0), 0.09, GLASS)
-    for x in (-0.31, 0.31):
+    for x in () if o.get('blank') else (-0.31, 0.31):
         ob = rbox((0.19, 0.36, 0.05), (x, -0.70, 0.08), 0.09, EYE)
         ob.rotation_euler = (math.pi / 2, 0, 0)
         ob.modifiers['b'].affect = 'EDGES'
         ob.modifiers['b'].use_clamp_overlap = False
         pill(ob)
-    rbox((0.42, 0.05, 0.055), (0, -0.70, -0.24), 0.02, MOUTH)
+    if not o.get('blank'):
+        rbox((0.42, 0.05, 0.055), (0, -0.70, -0.24), 0.02, MOUTH)
     for x in (-0.93, 0.93):
         bpy.ops.mesh.primitive_cylinder_add(radius=0.27, depth=0.2, location=(x, 0, 0), rotation=(0, math.pi / 2, 0), vertices=64)
         q = bpy.context.object

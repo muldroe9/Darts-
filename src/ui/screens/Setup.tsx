@@ -7,14 +7,34 @@ import type { CheckoutConfig, ScoringConfig } from '../../game/training';
 import type { X01Config } from '../../game/x01';
 import { MODE_NAME } from '../../store/match';
 import { knownNames, lastMates, myX01, x01Totals } from '../../store/me';
-import { isGameMode, type AnyConfig, type Configs, type Match, type MatchMode, type Mode, type Prefs } from '../../store/storage';
+import {
+  isGameMode,
+  type AnyConfig,
+  type Configs,
+  type GameMode,
+  type Match,
+  type MatchMode,
+  type Mode,
+  type Prefs,
+} from '../../store/storage';
 import { BotFace } from '../components/Art';
+import { Hero, type Shot } from '../components/Photo';
 import { Segmented, Stepper } from '../components/Controls';
 import { Names } from '../components/Names';
 import { Arrow, Back, Close, Grip, Minus, Plus } from '../components/Icons';
 import { useSortable } from '../useSortable';
 
 const MAX_PLAYERS = 6;
+
+const SHOT: Record<GameMode, Shot> = {
+  clock: 'clock',
+  bobs27: 'bobs',
+  checkout: 'c121',
+  scoring: 'scoren',
+  shanghai: 'shanghai',
+  killer: 'killer',
+};
+
 /** Without a bot played before: the one on the owner's own average, or the bottom of the ladder. */
 function firstLevel(history: Match[], name: string): number {
   const average = x01Totals(myX01(history, name).slice(0, 10)).average;
@@ -144,12 +164,15 @@ export function Setup(props: {
         <button type="button" className="round-btn press" aria-label="Terug" onClick={props.onBack}>
           <Back />
         </button>
-        {game ? <span className="topbar__title x">Nieuw spel</span> : <h1 className="topbar__title x">{title}</h1>}
-        <span />
       </header>
 
+      <Hero
+        of={isGameMode(mode) ? SHOT[mode] : title === 'Tegen de bot' ? 'bot' : 'samen'}
+        title={game ? MODE_NAME[mode] : title}
+      />
+
       <div className="setup">
-        {mode === 'x01' || mode === 'cricket' ? (
+        {!game && (
           <Segmented<MatchMode>
             label="Spel"
             value={mode}
@@ -161,14 +184,12 @@ export function Setup(props: {
             display
             large
           />
-        ) : (
-          <h1 className="setup__title x">{MODE_NAME[mode]}</h1>
         )}
 
-        <div className="field">
-          <span className="label" id="players-label">
+        <section className="section">
+          <h2 className="section__title x" id="players-label">
             Spelers
-          </span>
+          </h2>
           <div className="players" role="list" aria-labelledby="players-label">
             {entries.map((e, i) => (
               <div className="player" role="listitem" key={e.key} {...sort.row(i)}>
@@ -267,271 +288,276 @@ export function Setup(props: {
               {hasPerson ? 'Killer speel je met minstens twee spelers.' : 'Voeg minstens één speler toe die zelf gooit.'}
             </p>
           )}
-        </div>
+        </section>
 
-        {!game && entries.length > 1 && (
-          <div className="field">
-            <span className="label">Wie begint</span>
-            <Segmented
-              label="Wie begint"
-              value={bull ? 'bull' : 'order'}
-              options={[
-                { value: 'bull', label: 'Bullen' },
-                { value: 'order', label: 'Op volgorde' },
-              ]}
-              onChange={(v) => setBull(v === 'bull')}
-            />
-          </div>
-        )}
-
-        {mode === 'clock' && (
-          <>
-            <div className="field">
-              <span className="label">Wat telt</span>
-              <Segmented
-                label="Wat telt als raak"
-                value={clock.hit}
-                options={[
-                  { value: 'single', label: 'Alles' },
-                  { value: 'double', label: 'Dubbels' },
-                  { value: 'triple', label: 'Triples' },
-                ]}
-                onChange={(hit) => setClock({ ...clock, hit })}
-              />
-              <p className="hint">
-                {clock.hit === 'single'
-                  ? 'Gooi 1 tot en met 20 op volgorde.'
-                  : clock.hit === 'double'
-                    ? 'Gooi D1 tot en met D20 op volgorde.'
-                    : 'Gooi T1 tot en met T20 op volgorde.'}{' '}
-                {entries.length > 1 && 'De minste pijlen wint.'}
-              </p>
-            </div>
-            {clock.hit === 'single' && (
-              <div className="field">
-                <span className="label">Sprongen</span>
+        <section className="section">
+          <h2 className="section__title x">Instellingen</h2>
+          <div className="card">
+            {!game && entries.length > 1 && (
+              <div className="setting">
+                <span className="setting__title">Wie begint</span>
                 <Segmented
-                  label="Sprongen"
-                  value={clock.jumps ? 'ja' : 'nee'}
+                  label="Wie begint"
+                  value={bull ? 'bull' : 'order'}
                   options={[
-                    { value: 'nee', label: 'Uit' },
-                    { value: 'ja', label: 'Aan' },
+                    { value: 'bull', label: 'Bullen' },
+                    { value: 'order', label: 'Op volgorde' },
                   ]}
-                  onChange={(v) => setClock({ ...clock, jumps: v === 'ja' })}
-                />
-                <p className="hint">Dubbel is twee nummers verder, triple drie.</p>
-              </div>
-            )}
-            {clock.hit !== 'triple' && (
-              <div className="field">
-                <span className="label">Bull</span>
-                <Segmented
-                  label="Bull"
-                  value={clock.bull ? 'bull' : '20'}
-                  options={[
-                    { value: '20', label: 'Zonder bull' },
-                    { value: 'bull', label: 'Met bull' },
-                  ]}
-                  onChange={(v) => setClock({ ...clock, bull: v === 'bull' })}
+                  onChange={(v) => setBull(v === 'bull')}
                 />
               </div>
             )}
-          </>
-        )}
-        {mode === 'checkout' && (
-          <>
-            <div className="field">
-              <span className="label">Begin op</span>
-              <Segmented
-                label="Begin op"
-                display
-                value={String(checkout.start)}
-                options={[
-                  { value: '61', label: '61' },
-                  { value: '81', label: '81' },
-                  { value: '121', label: '121' },
-                ]}
-                onChange={(v) => setCheckout({ ...checkout, start: Number(v) as CheckoutConfig['start'] })}
-              />
-              <p className="hint">Negen pijlen per finish. Gelukt: één hoger. Mis: één lager.</p>
-            </div>
-            <div className="field">
-              <span className="label">Pogingen</span>
-              <Segmented
-                label="Pogingen"
-                display
-                value={String(checkout.attempts)}
-                options={[
-                  { value: '10', label: '10' },
-                  { value: '20', label: '20' },
-                ]}
-                onChange={(v) => setCheckout({ ...checkout, attempts: v === '20' ? 20 : 10 })}
-              />
-            </div>
-          </>
-        )}
-        {mode === 'scoring' && (
-          <div className="field">
-            <span className="label">Beurten</span>
-            <Segmented
-              label="Beurten"
-              display
-              value={String(scoring.visits)}
-              options={[
-                { value: '10', label: '10' },
-                { value: '20', label: '20' },
-              ]}
-              onChange={(v) => setScoring({ visits: v === '20' ? 20 : 10 })}
-            />
-            <p className="hint">Gooi elke beurt op de T20.</p>
-          </div>
-        )}
-        {mode === 'bobs27' && (
-          <div className="field">
-            <span className="label">Rondes</span>
-            <Segmented
-              label="Rondes"
-              value={bobs.bull ? 'bull' : '20'}
-              options={[
-                { value: '20', label: 'D1 tot D20' },
-                { value: 'bull', label: 'Met de bull' },
-              ]}
-              onChange={(v) => setBobs({ bull: v === 'bull' })}
-            />
-            <p className="hint">
-              Je begint met 27 punten. Raak telt de dubbel erbij, drie keer mis gaat hij eraf. Onder nul lig je eruit.
-            </p>
-          </div>
-        )}
-        {mode === 'shanghai' && (
-          <div className="field">
-            <span className="label">Rondes</span>
-            <Segmented
-              label="Rondes"
-              display
-              value={shanghai.rounds}
-              options={[7, 10, 20].map((n) => ({ value: n as ShanghaiConfig['rounds'], label: String(n) }))}
-              onChange={(rounds) => setShanghai({ rounds })}
-            />
-            <p className="hint">Elke ronde het volgende nummer. Enkel, dubbel en triple in één beurt wint direct.</p>
-          </div>
-        )}
-        {mode === 'killer' && (
-          <div className="field">
-            <span className="label">Levens</span>
-            <Segmented
-              label="Levens"
-              display
-              value={killer.lives}
-              options={[3, 5].map((n) => ({ value: n as KillerConfig['lives'], label: String(n) }))}
-              onChange={(lives) => setKiller({ lives })}
-            />
-            <p className="hint">
-              Raak eerst je eigen dubbel. Daarna kost elke dubbel een leven, ook die van jezelf. De laatste wint.
-            </p>
-          </div>
-        )}
 
-        {game ? null : mode === 'x01' ? (
-          <>
-            <div className="field">
-              <span className="label">Startscore</span>
-              <Segmented
-                label="Startscore"
-                display
-                value={x01.start}
-                options={[301, 501, 701, 1001].map((n) => ({ value: n, label: String(n) }))}
-                onChange={(start) => setX01({ ...x01, start })}
-              />
-            </div>
-            <div className="field">
-              <span className="label">Uitgooien</span>
-              <Segmented
-                label="Uitgooien"
-                value={x01.outRule}
-                options={[
-                  { value: 'double', label: 'Dubbel' },
-                  { value: 'master', label: 'Master' },
-                  { value: 'single', label: 'Enkel' },
-                ]}
-                onChange={(outRule) => setX01({ ...x01, outRule })}
-              />
-            </div>
-            <div className="field">
-              <span className="label">Ingooien</span>
-              <Segmented
-                label="Ingooien"
-                value={x01.inRule}
-                options={[
-                  { value: 'straight', label: 'Direct' },
-                  { value: 'double', label: 'Dubbel in' },
-                ]}
-                onChange={(inRule) => setX01({ ...x01, inRule })}
-              />
-            </div>
-            <div className="field">
-              <span className="label">Wedstrijd</span>
-              <Segmented
-                label="Wedstrijdvorm"
-                value={useSets ? 'sets' : 'legs'}
-                options={[
-                  { value: 'legs', label: 'Legs' },
-                  { value: 'sets', label: 'Sets' },
-                ]}
-                onChange={(v) => setUseSets(v === 'sets')}
-              />
-              {useSets && (
-                <Stepper
-                  title="Sets"
-                  sub="Om te winnen"
-                  value={x01.setsToWin}
-                  min={1}
-                  max={7}
-                  onChange={(setsToWin) => setX01({ ...x01, setsToWin })}
+            {mode === 'clock' && (
+              <>
+                <div className="setting">
+                  <span className="setting__title">Wat telt</span>
+                  <Segmented
+                    label="Wat telt als raak"
+                    value={clock.hit}
+                    options={[
+                      { value: 'single', label: 'Alles' },
+                      { value: 'double', label: 'Dubbels' },
+                      { value: 'triple', label: 'Triples' },
+                    ]}
+                    onChange={(hit) => setClock({ ...clock, hit })}
+                  />
+                  <p className="hint">
+                    {clock.hit === 'single'
+                      ? 'Gooi 1 tot en met 20 op volgorde.'
+                      : clock.hit === 'double'
+                        ? 'Gooi D1 tot en met D20 op volgorde.'
+                        : 'Gooi T1 tot en met T20 op volgorde.'}{' '}
+                    {entries.length > 1 && 'De minste pijlen wint.'}
+                  </p>
+                </div>
+                {clock.hit === 'single' && (
+                  <div className="setting">
+                    <span className="setting__title">Sprongen</span>
+                    <Segmented
+                      label="Sprongen"
+                      value={clock.jumps ? 'ja' : 'nee'}
+                      options={[
+                        { value: 'nee', label: 'Uit' },
+                        { value: 'ja', label: 'Aan' },
+                      ]}
+                      onChange={(v) => setClock({ ...clock, jumps: v === 'ja' })}
+                    />
+                    <p className="hint">Dubbel is twee nummers verder, triple drie.</p>
+                  </div>
+                )}
+                {clock.hit !== 'triple' && (
+                  <div className="setting">
+                    <span className="setting__title">Bull</span>
+                    <Segmented
+                      label="Bull"
+                      value={clock.bull ? 'bull' : '20'}
+                      options={[
+                        { value: '20', label: 'Zonder bull' },
+                        { value: 'bull', label: 'Met bull' },
+                      ]}
+                      onChange={(v) => setClock({ ...clock, bull: v === 'bull' })}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+            {mode === 'checkout' && (
+              <>
+                <div className="setting">
+                  <span className="setting__title">Begin op</span>
+                  <Segmented
+                    label="Begin op"
+                    display
+                    value={String(checkout.start)}
+                    options={[
+                      { value: '61', label: '61' },
+                      { value: '81', label: '81' },
+                      { value: '121', label: '121' },
+                    ]}
+                    onChange={(v) => setCheckout({ ...checkout, start: Number(v) as CheckoutConfig['start'] })}
+                  />
+                  <p className="hint">Negen pijlen per finish. Gelukt: één hoger. Mis: één lager.</p>
+                </div>
+                <div className="setting">
+                  <span className="setting__title">Pogingen</span>
+                  <Segmented
+                    label="Pogingen"
+                    display
+                    value={String(checkout.attempts)}
+                    options={[
+                      { value: '10', label: '10' },
+                      { value: '20', label: '20' },
+                    ]}
+                    onChange={(v) => setCheckout({ ...checkout, attempts: v === '20' ? 20 : 10 })}
+                  />
+                </div>
+              </>
+            )}
+            {mode === 'scoring' && (
+              <div className="setting">
+                <span className="setting__title">Beurten</span>
+                <Segmented
+                  label="Beurten"
+                  display
+                  value={String(scoring.visits)}
+                  options={[
+                    { value: '10', label: '10' },
+                    { value: '20', label: '20' },
+                  ]}
+                  onChange={(v) => setScoring({ visits: v === '20' ? 20 : 10 })}
                 />
-              )}
-              <Stepper
-                title={useSets ? 'Legs per set' : 'Legs'}
-                sub="Om te winnen"
-                value={x01.legsToWin}
-                min={1}
-                max={11}
-                onChange={(legsToWin) => setX01({ ...x01, legsToWin })}
-              />
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="field">
-              <span className="label">Variant</span>
-              <Segmented
-                label="Variant"
-                value={cricket.variant}
-                options={[
-                  { value: 'standard', label: 'Standaard' },
-                  { value: 'cutthroat', label: 'Cut-throat' },
-                ]}
-                onChange={(variant) => setCricket({ ...cricket, variant })}
-              />
-              <p className="hint">
-                {cricket.variant === 'standard'
-                  ? 'Sluit 15 tot 20 en de bull. De meeste punten wint.'
-                  : 'Punten gaan naar wie het nummer nog open heeft. De minste punten wint.'}
-              </p>
-            </div>
-            <div className="field">
-              <span className="label">Wedstrijd</span>
-              <Stepper
-                title="Legs"
-                sub="Om te winnen"
-                value={cricket.legsToWin}
-                min={1}
-                max={11}
-                onChange={(legsToWin) => setCricket({ ...cricket, legsToWin })}
-              />
-            </div>
-          </>
-        )}
+                <p className="hint">Gooi elke beurt op de T20.</p>
+              </div>
+            )}
+            {mode === 'bobs27' && (
+              <div className="setting">
+                <span className="setting__title">Rondes</span>
+                <Segmented
+                  label="Rondes"
+                  value={bobs.bull ? 'bull' : '20'}
+                  options={[
+                    { value: '20', label: 'D1 tot D20' },
+                    { value: 'bull', label: 'Met de bull' },
+                  ]}
+                  onChange={(v) => setBobs({ bull: v === 'bull' })}
+                />
+                <p className="hint">
+                  Je begint met 27 punten. Raak telt de dubbel erbij, drie keer mis gaat hij eraf. Onder nul lig je eruit.
+                </p>
+              </div>
+            )}
+            {mode === 'shanghai' && (
+              <div className="setting">
+                <span className="setting__title">Rondes</span>
+                <Segmented
+                  label="Rondes"
+                  display
+                  value={shanghai.rounds}
+                  options={[7, 10, 20].map((n) => ({ value: n as ShanghaiConfig['rounds'], label: String(n) }))}
+                  onChange={(rounds) => setShanghai({ rounds })}
+                />
+                <p className="hint">Elke ronde het volgende nummer. Enkel, dubbel en triple in één beurt wint direct.</p>
+              </div>
+            )}
+            {mode === 'killer' && (
+              <div className="setting">
+                <span className="setting__title">Levens</span>
+                <Segmented
+                  label="Levens"
+                  display
+                  value={killer.lives}
+                  options={[3, 5].map((n) => ({ value: n as KillerConfig['lives'], label: String(n) }))}
+                  onChange={(lives) => setKiller({ lives })}
+                />
+                <p className="hint">
+                  Raak eerst je eigen dubbel. Daarna kost elke dubbel een leven, ook die van jezelf. De laatste wint.
+                </p>
+              </div>
+            )}
+
+            {game ? null : mode === 'x01' ? (
+              <>
+                <div className="setting">
+                  <span className="setting__title">Startscore</span>
+                  <Segmented
+                    label="Startscore"
+                    display
+                    value={x01.start}
+                    options={[301, 501, 701, 1001].map((n) => ({ value: n, label: String(n) }))}
+                    onChange={(start) => setX01({ ...x01, start })}
+                  />
+                </div>
+                <div className="setting">
+                  <span className="setting__title">Uitgooien</span>
+                  <Segmented
+                    label="Uitgooien"
+                    value={x01.outRule}
+                    options={[
+                      { value: 'double', label: 'Dubbel' },
+                      { value: 'master', label: 'Master' },
+                      { value: 'single', label: 'Enkel' },
+                    ]}
+                    onChange={(outRule) => setX01({ ...x01, outRule })}
+                  />
+                </div>
+                <div className="setting">
+                  <span className="setting__title">Ingooien</span>
+                  <Segmented
+                    label="Ingooien"
+                    value={x01.inRule}
+                    options={[
+                      { value: 'straight', label: 'Direct' },
+                      { value: 'double', label: 'Dubbel in' },
+                    ]}
+                    onChange={(inRule) => setX01({ ...x01, inRule })}
+                  />
+                </div>
+                <div className="setting">
+                  <span className="setting__title">Wedstrijd</span>
+                  <Segmented
+                    label="Wedstrijdvorm"
+                    value={useSets ? 'sets' : 'legs'}
+                    options={[
+                      { value: 'legs', label: 'Legs' },
+                      { value: 'sets', label: 'Sets' },
+                    ]}
+                    onChange={(v) => setUseSets(v === 'sets')}
+                  />
+                  {useSets && (
+                    <Stepper
+                      title="Sets"
+                      sub="Om te winnen"
+                      value={x01.setsToWin}
+                      min={1}
+                      max={7}
+                      onChange={(setsToWin) => setX01({ ...x01, setsToWin })}
+                    />
+                  )}
+                  <Stepper
+                    title={useSets ? 'Legs per set' : 'Legs'}
+                    sub="Om te winnen"
+                    value={x01.legsToWin}
+                    min={1}
+                    max={11}
+                    onChange={(legsToWin) => setX01({ ...x01, legsToWin })}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="setting">
+                  <span className="setting__title">Variant</span>
+                  <Segmented
+                    label="Variant"
+                    value={cricket.variant}
+                    options={[
+                      { value: 'standard', label: 'Standaard' },
+                      { value: 'cutthroat', label: 'Cut-throat' },
+                    ]}
+                    onChange={(variant) => setCricket({ ...cricket, variant })}
+                  />
+                  <p className="hint">
+                    {cricket.variant === 'standard'
+                      ? 'Sluit 15 tot 20 en de bull. De meeste punten wint.'
+                      : 'Punten gaan naar wie het nummer nog open heeft. De minste punten wint.'}
+                  </p>
+                </div>
+                <div className="setting">
+                  <span className="setting__title">Wedstrijd</span>
+                  <Stepper
+                    title="Legs"
+                    sub="Om te winnen"
+                    value={cricket.legsToWin}
+                    min={1}
+                    max={11}
+                    onChange={(legsToWin) => setCricket({ ...cricket, legsToWin })}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        </section>
       </div>
 
       <div className="dock">

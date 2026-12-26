@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { BOT_LEVELS, MAX_LEVEL, drawBot, levelOf, persona, rosterAt, tier } from '../../game/bot';
 import { botRecords } from '../../store/me';
 import type { Match, Prefs } from '../../store/storage';
-import { BotFace } from '../components/Art';
+import { BotLook } from '../components/Art';
+import { Robot } from '../components/Photo';
 import { Arrow, Back, Shuffle } from '../components/Icons';
 
 /** Who you play: the opponents drawn on the averages picked in the setup, each still to be swapped for another. */
@@ -48,8 +49,9 @@ export function FoeScreen(props: {
           return (
             <section key={i} className={`foe tier-${tier(bot)}`} aria-label="Tegenstander">
               {/* A new key per opponent, so each one comes in as somebody new. */}
-              <span className="foe__face" key={`face-${bot}`}>
-                <BotFace bot={bot} size={seats.length === 1 ? 84 : 44} />
+              <span className="robot" key={`face-${bot}`}>
+                <Robot />
+                <BotLook bot={bot} />
               </span>
               <span className="foe__text" key={`text-${bot}`}>
                 <span className="foe__kicker num">

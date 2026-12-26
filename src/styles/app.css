@@ -1,15 +1,27 @@
 /* OCHE · Arena. One bright colour: volt is for whose turn, the main action and the finishing double. */
 :root {
   --zwart: #0b0b0c;
-  --grafiet: #17171a;
-  --staal: #232327;
-  --lijn: #2e2e33;
+  --grafiet: #191c17;
+  --staal: #272a22;
+  --lijn: #363a30;
   --wit: #f4f4f2;
-  --zacht: #c9c9ce;
-  --grijs: #9c9ca3;
-  --dim: #85858c;
+  --zacht: #c8cbc1;
+  --grijs: #a9ada3;
+  --dim: #92968c;
   --volt: #ccff33;
   --bust: #ff5a4e;
+
+  /* Green is won and better, coral is lost and worse, gold is for records and the 180.
+     None of them says it alone: there is always a sign, an arrow or a letter with it. */
+  --op: var(--volt);
+  --af: #ff6f52;
+  --goud: #ffc24a;
+
+  /* Every surface: a touch lighter above, with a hair of light on its edge. */
+  --card: linear-gradient(180deg, #1d201a, #151713);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(0 0 0 / 0.14));
+  --volt-vlak: linear-gradient(170deg, rgb(255 255 255 / 0.14), transparent 45%, rgb(20 60 0 / 0.1));
+  --rand: inset 0 0 0 1px rgb(255 255 255 / 0.05);
 
   --display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   --text: 'Barlow', system-ui, -apple-system, sans-serif;
@@ -132,6 +144,10 @@ button:disabled {
   width: 100%;
   max-width: 480px;
   min-height: 100dvh;
+  position: relative;
+  isolation: isolate;
+  background: var(--zwart);
+  overflow-x: clip;
   margin: 0 auto;
   padding: calc(var(--safe-top) + 14px) var(--pad) calc(var(--safe-bottom) + 18px);
   display: flex;
@@ -154,10 +170,9 @@ button:disabled {
 .topbar__title {
   text-align: center;
   font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--grijs);
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--zacht);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -167,7 +182,8 @@ button:disabled {
   width: 44px;
   height: 44px;
   border-radius: 22px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -179,10 +195,8 @@ button:disabled {
 }
 
 .label {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--grijs);
 }
 
@@ -215,7 +229,7 @@ button:disabled {
 .cta {
   height: 60px;
   border-radius: 20px;
-  background: var(--volt);
+  background: var(--volt-vlak) var(--volt);
   color: var(--zwart);
   display: flex;
   align-items: center;
@@ -240,7 +254,8 @@ button:disabled {
 .btn {
   height: 52px;
   border-radius: 18px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   color: var(--wit);
   font-weight: 600;
   font-size: 15px;
@@ -252,21 +267,23 @@ button:disabled {
 }
 
 .btn--volt {
-  background: var(--volt);
+  background: var(--volt-vlak) var(--volt);
   color: var(--zwart);
 }
 
 .btn--staal {
-  background: var(--staal);
+  background: var(--sheen) var(--staal);
 }
 
 .btn--ghost {
   background: transparent;
+  box-shadow: none;
   color: var(--grijs);
 }
 
 .btn--danger {
   background: transparent;
+  box-shadow: none;
   color: var(--bust);
 }
 
@@ -277,7 +294,8 @@ button:disabled {
   gap: 4px;
   padding: 4px;
   border-radius: 18px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
 }
 
 .seg__opt {
@@ -296,7 +314,7 @@ button:disabled {
 }
 
 .seg__opt[aria-checked='true'] {
-  background: var(--wit);
+  background: linear-gradient(180deg, #fff, #e6e8e0);
   color: var(--zwart);
   font-weight: 600;
 }
@@ -326,7 +344,8 @@ button:disabled {
 .stepper {
   height: 64px;
   border-radius: 18px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   padding: 0 10px 0 16px;
   display: flex;
   align-items: center;
@@ -414,7 +433,8 @@ button:disabled {
 .section__title {
   margin: 0;
   font-weight: 800;
-  font-size: 18px;
+  font-size: 23px;
+  line-height: 1.1;
 }
 
 .empty {
@@ -491,13 +511,6 @@ button:disabled {
   padding-bottom: 96px;
 }
 
-.setup__title {
-  margin: 0 4px;
-  font-weight: 900;
-  font-size: 44px;
-  line-height: 1;
-}
-
 .field {
   display: flex;
   flex-direction: column;
@@ -510,7 +523,8 @@ button:disabled {
 
 .players {
   border-radius: 20px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   padding: 4px 0;
 }
 
@@ -726,6 +740,11 @@ button:disabled {
   color: var(--dim);
 }
 
+.cta:disabled .cta__arrow {
+  background: rgb(0 0 0 / 0.3);
+  color: inherit;
+}
+
 .btn:disabled {
   color: var(--dim);
 }
@@ -809,6 +828,7 @@ button:disabled {
 
 .pad {
   margin-top: auto;
+  padding-top: 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -824,7 +844,8 @@ button:disabled {
 .key {
   height: var(--key);
   border-radius: 18px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   color: var(--wit);
   font-family: var(--display);
   font-weight: 700;
@@ -832,14 +853,14 @@ button:disabled {
 }
 
 .key--quick {
-  background: var(--staal);
+  background: var(--sheen) var(--staal);
   color: var(--volt);
   font-weight: 800;
   font-size: 16px;
 }
 
 .key--ok {
-  background: var(--volt);
+  background: var(--volt-vlak) var(--volt);
   color: var(--zwart);
   font-weight: 900;
   font-size: 18px;
@@ -847,6 +868,7 @@ button:disabled {
 
 .key--plain {
   background: transparent;
+  box-shadow: none;
   font-family: var(--text);
   font-weight: 500;
   font-size: 16px;
@@ -870,7 +892,7 @@ button:disabled {
 }
 
 .key--quick:active {
-  background: #303036;
+  background: #33372c;
 }
 
 .key--ok:active {
@@ -903,10 +925,11 @@ button:disabled {
 .prow {
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   border-radius: 26px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   color: var(--zacht);
   padding: 0 20px 0 22px;
-  height: 96px;
+  height: 110px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -926,9 +949,8 @@ button:disabled {
 }
 
 .prow--on {
-  background: var(--volt);
+  background: var(--volt-vlak) var(--volt);
   color: var(--zwart);
-  height: 124px;
 }
 
 .prow--won {
@@ -979,11 +1001,9 @@ button:disabled {
 }
 
 .prow__tag {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  padding: 3px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 7px;
   border-radius: 6px;
   background: var(--staal);
   color: var(--grijs);
@@ -1168,7 +1188,8 @@ button:disabled {
 .slot {
   height: 52px;
   border-radius: 16px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   color: var(--wit);
   display: flex;
   align-items: center;
@@ -1202,11 +1223,13 @@ button:disabled {
 
 .slot--empty {
   background: transparent;
+  box-shadow: none;
   border: 1px dashed var(--lijn);
 }
 
 .slot--finish {
   background: transparent;
+  box-shadow: none;
   border: 2px solid var(--volt);
   color: var(--volt);
 }
@@ -1214,7 +1237,8 @@ button:disabled {
 .entry {
   height: var(--key);
   border-radius: 18px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   padding: 0 20px;
   display: flex;
   align-items: center;
@@ -1402,7 +1426,8 @@ button:disabled {
 .cpoint {
   height: 92px;
   border-radius: 24px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   color: var(--zacht);
   padding: 14px 18px;
   display: flex;
@@ -1412,8 +1437,13 @@ button:disabled {
 }
 
 .cpoint--on {
-  background: var(--volt);
+  background: var(--volt-vlak) var(--volt);
   color: var(--zwart);
+}
+
+.cpoint--won {
+  box-shadow: inset 0 0 0 2px var(--volt);
+  color: var(--wit);
 }
 
 .cpoint--right {
@@ -1473,10 +1503,31 @@ button:disabled {
   font-size: 13px;
 }
 
+.cpoints--many .dots {
+  gap: 2px;
+}
+
+.cpoints--many .dot {
+  width: 6px;
+  height: 6px;
+}
+
+/* Five or six beside each other: the legs under the points. */
+.cpoints--many:has(.cpoint:nth-child(5)) .cpoint {
+  padding: 8px;
+}
+
+.cpoints--many:has(.cpoint:nth-child(5)) .cpoint__foot {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
 .board {
   margin-top: 10px;
   border-radius: 24px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   padding: 4px 8px;
   /* The board gives way on short screens so the keys always fit. */
   flex: 0 1 auto;
@@ -1486,6 +1537,7 @@ button:disabled {
 }
 
 .board__row {
+  container-type: size;
   flex: 1 1 40px;
   min-height: 24px;
   max-height: 40px;
@@ -1505,7 +1557,8 @@ button:disabled {
 .board__num {
   text-align: center;
   font-weight: 800;
-  font-size: 20px;
+  font-size: min(20px, 80cqh);
+  line-height: 1;
 }
 
 .board__num--closed {
@@ -1517,6 +1570,12 @@ button:disabled {
   display: flex;
   justify-content: center;
   color: var(--zacht);
+}
+
+.board__marks svg {
+  display: block;
+  width: min(26px, 86cqh);
+  height: min(26px, 86cqh);
 }
 
 .board__marks--on {
@@ -1695,11 +1754,11 @@ button:disabled {
   :root {
     --key: 50px;
   }
-  .prow {
-    height: 84px;
+  .pad {
+    padding-top: 0;
   }
-  .prow--on {
-    height: 106px;
+  .prow {
+    height: 95px;
   }
   .prow__who {
     gap: 4px;
@@ -1745,12 +1804,9 @@ button:disabled {
     gap: 6px;
   }
   .prow {
-    height: 62px;
+    height: 70px;
     border-radius: 20px;
     padding: 0 16px 0 18px;
-  }
-  .prow--on {
-    height: 78px;
   }
   .prow__sub {
     display: none;
@@ -1952,7 +2008,7 @@ button:disabled {
 
 .card {
   border-radius: 24px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
   padding: 16px;
   display: flex;
@@ -1969,8 +2025,9 @@ button:disabled {
 
 .card__title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
 }
 
 /* Chart */
@@ -2046,7 +2103,8 @@ button:disabled {
 
 .profile__card {
   border-radius: 24px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   padding: 16px;
   display: flex;
   align-items: center;
@@ -2099,8 +2157,7 @@ button:disabled {
   }
 
   .topbar--wide .topbar__title {
-    font-size: 12px;
-    letter-spacing: 0.03em;
+    font-size: 15px;
   }
 }
 
@@ -2162,7 +2219,7 @@ span.visits__cell {
 }
 
 button.visits__cell:active {
-  background: #303036;
+  background: #33372c;
 }
 
 .visits__score {
@@ -2251,8 +2308,29 @@ button.visits__cell:active {
   color: var(--grijs);
 }
 
+.setting__sub--error {
+  color: var(--bust);
+}
+
 .setting .seg {
-  background: var(--zwart);
+  background: #0c0e0a;
+}
+
+.setting:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Inside a card a stepper is a line of the card. */
+.setting .stepper {
+  height: 48px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.setting .hint {
+  margin: 0;
 }
 
 .quick-edit {
@@ -2284,6 +2362,10 @@ button.visits__cell:active {
   gap: 10px;
 }
 
+.entry__label {
+  white-space: nowrap;
+}
+
 .entry:not(.entry--bot) .entry__label {
   flex: 1;
   min-width: 0;
@@ -2300,9 +2382,7 @@ button.visits__cell:active {
   box-shadow: inset 0 0 0 1.5px var(--bust);
   color: var(--bust);
   font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 14px;
   flex: none;
 }
 
@@ -2430,7 +2510,8 @@ button.visits__cell:active {
   position: relative;
   height: 36px;
   border-radius: 11px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
   color: var(--dim);
   display: flex;
   flex-direction: column;
@@ -2520,7 +2601,7 @@ button.visits__cell:active {
 .notice {
   width: 100%;
   border-radius: 22px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
   box-shadow: inset 0 0 0 1px rgb(204 255 51 / 0.22);
   padding: 14px 12px 14px 14px;
   display: flex;
@@ -2611,12 +2692,12 @@ button.notice {
 
 .foe {
   position: relative;
-  border-radius: 22px;
-  background: var(--grafiet);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  border-radius: 24px;
+  background: linear-gradient(180deg, #020202, #0b0c0a 45%, #151713);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
   padding: 16px 16px 14px;
   display: grid;
-  grid-template-columns: 64px 1fr;
+  grid-template-columns: 84px 1fr;
   grid-template-areas:
     'face text'
     'ladder ladder'
@@ -2625,20 +2706,7 @@ button.notice {
 }
 
 .foe.tier-boss {
-  background: radial-gradient(120% 120% at 0% 0%, rgb(204 255 51 / 0.16), transparent 60%), var(--grafiet);
-  box-shadow: inset 0 0 0 1px rgb(204 255 51 / 0.3);
-}
-
-.foe__face {
-  grid-area: face;
-  width: 64px;
-  height: 64px;
-  border-radius: 20px;
-  background: var(--staal);
-  color: var(--tier);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  box-shadow: inset 0 0 0 1px rgb(255 194 74 / 0.4);
 }
 
 .foe__text {
@@ -2650,11 +2718,9 @@ button.notice {
 }
 
 .foe__kicker {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--tier);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--grijs);
 }
 
 .foe__name {
@@ -2700,7 +2766,7 @@ button.notice {
   box-shadow: 0 0 0 2px var(--wit);
 }
 
-.foe__face,
+.robot,
 .foe__text {
   animation: foe-in 0.28s ease both;
 }
@@ -2713,7 +2779,7 @@ button.notice {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .foe__face,
+  .robot,
   .foe__text {
     animation: none;
   }
@@ -2741,16 +2807,9 @@ button.notice {
     'text'
     'ladder'
     'draw';
-  gap: 20px;
-  padding: 28px 20px 20px;
-  border-radius: 28px;
-}
-
-.foes--one .foe__face {
-  width: 132px;
-  height: 132px;
-  border-radius: 40px;
-  justify-self: center;
+  gap: 18px;
+  padding: 0 20px 20px;
+  overflow: hidden;
 }
 
 .foes--one .foe__text {
@@ -2759,12 +2818,10 @@ button.notice {
   gap: 8px;
 }
 
-.foes--one .foe__kicker {
-  font-size: 12px;
-}
-
 .foes--one .foe__name {
-  font-size: 28px;
+  font-size: 32px;
+  line-height: 1.12;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
@@ -2774,14 +2831,8 @@ button.notice {
   }
 
   .foes--one .foe {
-    gap: 14px;
-    padding: 18px 16px 16px;
-  }
-
-  .foes--one .foe__face {
-    width: 104px;
-    height: 104px;
-    border-radius: 32px;
+    gap: 12px;
+    padding: 0 16px 16px;
   }
 }
 
@@ -2894,7 +2945,8 @@ button.notice {
   margin: 4px 0 2px;
   font-size: 30px;
   font-weight: 900;
-  line-height: 1.05;
+  line-height: 1.25;
+  padding-bottom: 0.12em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2945,7 +2997,8 @@ button.notice {
   min-height: 44px;
   padding: 0 14px;
   border-radius: 14px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
 }
 
 .bull__pos {
@@ -3034,16 +3087,6 @@ button.notice {
   fill: var(--zacht);
   font-family: var(--display);
   font-weight: 800;
-}
-
-/* In the close-up the numbers sit on the beds: a dark edge keeps them readable on cream and red. */
-.db__num--near {
-  fill: var(--wit);
-  paint-order: stroke;
-  stroke: rgb(11 11 12 / 0.8);
-  stroke-width: 2px;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
 }
 
 .db__dart circle {
@@ -3154,13 +3197,6 @@ button.notice {
 }
 
 @media (max-width: 360px) {
-  /* Word keys (Enkel, Dubbel, Triple) in the narrow text face, so they fit four abreast. */
-  .keys--game .key--word {
-    font-family: var(--text);
-    font-size: 16px;
-    font-weight: 700;
-  }
-
   .prow__rem {
     font-size: 46px;
   }
@@ -3341,7 +3377,7 @@ button.notice {
 /* A record: bigger than a game shot, and on screen long enough to read. */
 .moment--record {
   animation-duration: 2800ms;
-  background: radial-gradient(circle at 50% 50%, rgb(204 255 51 / 0.2), transparent 60%), rgb(11 11 12 / 0.95);
+  background: radial-gradient(circle at 50% 50%, rgb(255 194 74 / 0.2), transparent 60%), rgb(11 11 12 / 0.95);
 }
 
 .moment--record .moment__inner {
@@ -3349,8 +3385,8 @@ button.notice {
 }
 
 .moment--record .moment__big {
-  font-size: min(15.5vw, 84px);
-  text-transform: uppercase;
+  font-size: min(18vw, 92px);
+  color: var(--goud);
 }
 
 /* ---------- Sheets taller than the screen scroll ---------- */
@@ -3405,11 +3441,7 @@ button.notice {
   }
 
   .screen--fixed .prow {
-    height: 54px;
-  }
-
-  .screen--fixed .prow--on {
-    height: 66px;
+    height: 60px;
   }
 
   .screen--fixed .standings--many .prow {
@@ -3439,8 +3471,17 @@ button.notice {
     font-size: 20px;
   }
 
-  .screen--fixed .cpoints--many .dots {
-    display: none;
+  .screen--fixed .cpoints--many .dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .screen--fixed .cpoints--many:has(.cpoint:nth-child(5)) .cpoint {
+    padding: 4px 8px;
+  }
+
+  .screen--fixed .cpoints--many:has(.cpoint:nth-child(5)) .cpoint__foot {
+    gap: 1px;
   }
 
   .screen--fixed .board {
@@ -3451,7 +3492,7 @@ button.notice {
 
   .screen--fixed .board__row {
     flex: none;
-    height: 21px;
+    height: clamp(21px, calc((100dvh - var(--safe-top) - var(--safe-bottom) - 226px) / 7), 40px);
     min-height: 0;
   }
 
@@ -3492,7 +3533,7 @@ button.notice {
 }
 
 .dmap__field {
-  fill: #1d1d21;
+  fill: #1d201a;
 }
 
 .dmap__field--b,
@@ -3626,11 +3667,6 @@ button.notice {
 
 /* ---------- Toernooi ---------- */
 
-.cupart {
-  flex: none;
-  display: block;
-}
-
 .cups {
   display: flex;
   flex-direction: column;
@@ -3641,25 +3677,17 @@ button.notice {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
-  padding: 14px 16px;
+  gap: 12px;
+  padding: 12px 16px 12px 8px;
   border-radius: 24px;
   color: var(--wit);
   text-align: left;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
 }
 
 .cups__row[aria-checked='true'] {
   box-shadow: inset 0 0 0 2px var(--volt);
-}
-
-.cups__row .cupart {
-  color: var(--grijs);
-}
-
-.cups__row--won .cupart {
-  color: var(--volt);
 }
 
 .cups__text {
@@ -3678,13 +3706,14 @@ button.notice {
 
 .cups__name {
   font-weight: 800;
-  font-size: 19px;
+  font-size: 22px;
+  line-height: 1.1;
 }
 
 .cups__won {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--volt);
+  color: var(--goud);
 }
 
 .cups__steps {
@@ -3714,9 +3743,18 @@ button.notice {
   padding-bottom: 120px;
 }
 
-.bracket .label {
-  display: block;
-  margin: 0 4px 10px;
+.bracket .section__title {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin: 0 2px 10px;
+}
+
+.bracket__legs {
+  font-family: var(--text);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--grijs);
 }
 
 .bracket__games {
@@ -3729,12 +3767,7 @@ button.notice {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 14px;
-  padding-left: 10px;
-}
-
-.bracket__final .cupart {
-  color: var(--volt);
+  gap: 6px;
 }
 
 .bracket__game {
@@ -3744,7 +3777,7 @@ button.notice {
   border-radius: 18px;
   color: var(--wit);
   text-align: left;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05);
 }
 
@@ -3753,7 +3786,7 @@ button.notice {
 }
 
 .bracket__game--next {
-  background: var(--volt);
+  background: var(--volt-vlak) var(--volt);
   color: var(--zwart);
 }
 
@@ -3824,22 +3857,20 @@ button.notice {
   gap: 8px;
   padding: 22px 16px 24px;
   border-radius: 28px;
-  color: var(--zwart);
   text-align: center;
-  background: linear-gradient(160deg, #d6ff57, var(--volt) 55%, #b9ec1f);
+  background: radial-gradient(90% 60% at 50% 34%, rgb(255 194 74 / 0.14), transparent 70%), #020202;
+  box-shadow: inset 0 0 0 1px rgb(255 194 74 / 0.4);
 }
 
 .cupwin--lost {
-  color: var(--wit);
-  background: var(--grafiet);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  background: var(--card);
+  box-shadow: var(--rand);
 }
 
 .cupwin__kicker {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--goud);
 }
 
 .cupwin__name {
@@ -3858,7 +3889,8 @@ button.notice {
   margin: 0;
   padding: 4px 16px;
   border-radius: 22px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
 }
 
 .cuproute li {
@@ -3906,12 +3938,12 @@ button.notice {
 
 /* A miss looks the same in every game. */
 .key--miss {
-  background: var(--staal);
+  background: var(--sheen) var(--staal);
   color: var(--wit);
 }
 
 .key--miss:active {
-  background: #303036;
+  background: #33372c;
 }
 
 .lives .dots {
@@ -3990,7 +4022,8 @@ button.notice {
   margin-top: 22px;
   padding: 24px 20px;
   border-radius: 26px;
-  background: var(--grafiet);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
 }
 
 .blank__title {
@@ -4020,11 +4053,7 @@ button.notice {
 /* Two with a keypad and the strip of visits (Scoren) on a short phone: lower cards, so OK stays on screen. */
 @media (max-height: 700px) and (max-width: 699px) {
   .screen--fixed:has(.track--tight) .standings:not(.standings--many) .prow {
-    height: 64px;
-  }
-
-  .screen--fixed:has(.track--tight) .standings:not(.standings--many) .prow--on {
-    height: 84px;
+    height: 74px;
   }
 
   .screen--fixed:has(.track--tight) .standings:not(.standings--many) .prow--on .prow__rem {
@@ -4082,14 +4111,6 @@ button.notice {
   display: none;
 }
 
-@media (max-width: 400px) {
-  .keys--game .key--word {
-    font-family: var(--text);
-    font-size: 17px;
-    font-weight: 700;
-  }
-}
-
 @media (max-height: 700px) and (orientation: portrait) {
   .board__row {
     min-height: 20px;
@@ -4109,11 +4130,6 @@ button.notice {
   .board__row--head {
     flex-basis: 18px;
     min-height: 18px;
-  }
-
-  .board__num {
-    font-size: 16px;
-    line-height: 1;
   }
 
   .standings--many:has(.prow:nth-child(5)) .prow,
@@ -4187,10 +4203,6 @@ button.notice {
       flex-grow 280ms var(--ease),
       background-color 280ms var(--ease),
       color 280ms var(--ease);
-  }
-
-  .screen--fixed .standings:not(.standings--many) .prow--on {
-    flex-grow: 1.25;
   }
 
   .screen--fixed .standings .prow .prow__rem {
@@ -4478,10 +4490,6 @@ button.notice {
   .screen--fixed .keys--game .key {
     height: clamp(76px, 14vh, 120px);
     font-size: 28px;
-  }
-
-  .screen--fixed .keys--game .key--word {
-    font-size: 22px;
   }
 
   .screen--fixed .key__sub {
@@ -4877,25 +4885,8 @@ ul.card.botrec {
   display: none;
 }
 
-/* The colours of the home screen, the statistics and the result. Green is won and better, coral is lost and worse, gold is for records and the 180.
-   None of them says it alone: there is always a sign, an arrow or a letter with it. */
-.screen--home,
-.screen--stats,
-.screen--result {
-  position: relative;
-  isolation: isolate;
-  --card: linear-gradient(180deg, #1d201a, #151713);
-  --grijs: #a9ada3;
-  --dim: #92968c;
-  --op: var(--volt);
-  --af: #ff6f52;
-  --goud: #ffc24a;
-}
-
 /* A glow from above, so the page is not flat black. */
-.screen--home::before,
-.screen--stats::before,
-.screen--result::before {
+.screen::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -5906,9 +5897,7 @@ button.botrec__bot .wl {
 
 /* Where the page is wider than the screen in it, the glow fades out before its edge. */
 @media (min-width: 500px) {
-  .screen--home::before,
-  .screen--stats::before,
-  .screen--result::before {
+  .screen::before {
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
   }
@@ -6935,5 +6924,354 @@ button.botrec__bot .wl {
     padding-right: 7px;
     gap: 5px;
     font-size: 12px;
+  }
+}
+
+/* ---------- The lead of a screen where a game is set up ---------- */
+
+.lead {
+  margin-top: 24px;
+}
+
+.lead__title {
+  margin: 0 2px;
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+/* The picture of the card that led here. Its black falls away against the page. */
+.lead__shot {
+  position: absolute;
+  z-index: -1;
+  top: var(--safe-top);
+  right: 0;
+  width: 250px;
+  height: 184px;
+  object-fit: cover;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 96%), linear-gradient(90deg, transparent, #000 46%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, #000 50%, transparent 96%), linear-gradient(90deg, transparent, #000 46%);
+  mask-composite: intersect;
+  animation: fade 500ms ease-out both;
+}
+
+.lead__shot--samen {
+  object-position: 50% 36%;
+}
+
+.lead__shot--bot {
+  right: -14px;
+  width: 172px;
+  height: 160px;
+  object-position: 50% 15%;
+}
+
+.lead__shot--cup {
+  width: 230px;
+  height: 164px;
+  right: 6px;
+}
+
+.lead + .setup > .section:first-child {
+  margin-top: 12px;
+}
+
+.section .card > .hint {
+  margin: 0;
+}
+
+/* ---------- The cup ---------- */
+
+.trophy {
+  width: 92px;
+  aspect-ratio: 462 / 330;
+  flex: none;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.trophy--1 {
+  filter: hue-rotate(-16deg) saturate(0.85) brightness(0.86);
+}
+
+.trophy--2 {
+  filter: grayscale(1) brightness(1.15);
+}
+
+.trophy--4 {
+  filter: brightness(1.2);
+}
+
+.cupwin .trophy {
+  width: min(100%, 290px);
+}
+
+/* ---------- The opponent: the robot with a face of its own ---------- */
+
+.robot {
+  /* How far the picture is blown up in its box, and how much of its side and top falls off. */
+  --zoom: 1.5;
+  --side: 25cqw;
+  --top: 17cqw;
+  grid-area: face;
+  position: relative;
+  align-self: start;
+  width: 84px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  mix-blend-mode: screen;
+  container-type: inline-size;
+}
+
+.foes--one .robot {
+  --zoom: 1;
+  --side: 0cqw;
+  --top: 9cqw;
+  justify-self: center;
+  width: min(100%, 300px, 38dvh);
+  aspect-ratio: 1 / 0.78;
+  -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent);
+  mask-image: linear-gradient(180deg, #000 68%, transparent);
+}
+
+.robot__body {
+  position: absolute;
+  left: calc(-1 * var(--side));
+  top: calc(-1 * var(--top));
+  width: calc(100cqw * var(--zoom));
+}
+
+/* The middle of the screen in the picture, which is turned a little. */
+.robot__look {
+  position: absolute;
+  left: calc(55.6cqw * var(--zoom) - var(--side));
+  top: calc(48cqw * var(--zoom) - var(--top));
+  width: calc(33cqw * var(--zoom));
+  transform: translate(-50%, -50%) rotate(-2.5deg);
+  color: var(--volt);
+  filter: drop-shadow(0 0 5px rgb(204 255 51 / 0.5));
+}
+
+.tier-boss .robot__look {
+  color: var(--goud);
+  filter: drop-shadow(0 0 5px rgb(255 194 74 / 0.6));
+}
+
+/* ---------- The score fills the screen ----------
+   On a phone upright the cards take the room that is left, and the numbers grow with them. */
+
+@media (max-width: 699px) and (min-height: 701px) and (orientation: portrait) {
+  .standings:not(.standings--many) {
+    flex: 1 1 228px;
+    min-height: 0;
+    max-height: 332px;
+  }
+
+  .standings:not(.standings--many):has(.prow:only-child) {
+    flex-basis: 150px;
+    max-height: 286px;
+  }
+
+  .standings:not(.standings--many) .prow {
+    container-type: size;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    transition:
+      flex-grow 280ms var(--ease),
+      background-color 280ms var(--ease),
+      color 280ms var(--ease);
+  }
+
+  .standings:not(.standings--many) .prow .prow__rem {
+    font-size: min(68cqh, 74cqw / max(3, var(--len, 3)));
+    transition: font-size 280ms var(--ease);
+  }
+
+  /* One fact a line, whatever the width of the number, so nothing moves when the turn changes. */
+  .standings:not(.standings--many) .prow:not(:only-child) .prow__sub {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .standings:not(.standings--many) .prow .prow__name {
+    font-size: 19px;
+  }
+
+  .standings:not(.standings--many) .prow .prow__name--long {
+    font-size: 16px;
+  }
+
+  .standings:not(.standings--many) .prow--on .prow__rem {
+    font-size: min(78cqh, 86cqw / max(3, var(--len, 3)));
+  }
+
+  /* Alone at the board: one number, as big as it goes. */
+  .standings:not(.standings--many) .prow:only-child {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 20px 16px;
+  }
+
+  .prow:only-child .prow__who {
+    order: 2;
+    flex: none;
+    align-items: center;
+  }
+
+  .prow:only-child .prow__sub {
+    justify-content: center;
+    font-size: 15px;
+  }
+
+  .standings:not(.standings--many) .prow:only-child .prow__rem {
+    font-size: min(60cqh, 160cqw / max(3, var(--len, 3)));
+    line-height: 0.95;
+  }
+
+  .cpoints:not(.cpoints--many) .cpoint__pts {
+    font-size: 42px;
+  }
+}
+
+@media (max-width: 699px) and (min-height: 780px) and (orientation: portrait) {
+  .standings--many:not(:has(~ .track--tight)) {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(78px, 1fr);
+    max-height: 288px;
+  }
+
+  .standings--many:not(:has(~ .track--tight)):has(.prow:nth-child(5)) {
+    max-height: 366px;
+  }
+
+  .standings--many:not(:has(~ .track--tight)) .prow,
+  .standings--many:not(:has(~ .track--tight)) .prow--on {
+    container-type: size;
+    height: auto;
+    row-gap: 0;
+  }
+
+  .standings--many:not(:has(~ .track--tight)) .prow .prow__rem {
+    font-size: min(56cqh, 108cqw / max(3, var(--len, 3)), 60px);
+  }
+
+  .track:not(.track--tight) .track__cell {
+    height: 46px;
+    font-size: 17px;
+  }
+
+  .keys--game .key {
+    height: calc(var(--key) + 22px);
+  }
+
+  .board {
+    flex: 1 1 auto;
+    max-height: 372px;
+  }
+
+  .board__row {
+    max-height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lead__shot {
+    animation: none;
+  }
+
+  .standings:not(.standings--many) .prow {
+    transition: none;
+  }
+}
+
+@media (min-width: 500px) {
+  .lead__shot {
+    right: 24px;
+    -webkit-mask-image:
+      linear-gradient(180deg, #000 50%, transparent 96%), linear-gradient(90deg, transparent, #000 40%, #000 70%, transparent);
+    mask-image:
+      linear-gradient(180deg, #000 50%, transparent 96%), linear-gradient(90deg, transparent, #000 40%, #000 70%, transparent);
+  }
+}
+
+@media (max-width: 340px) {
+  .lead__title {
+    font-size: 38px;
+  }
+
+  .lead__shot {
+    width: 210px;
+    height: 156px;
+  }
+}
+
+/* Under a long title the picture starts further to the right. */
+@media (max-width: 499px) {
+  .lead__shot--samen,
+  .lead__shot--clock {
+    right: -34px;
+    -webkit-mask-image:
+      linear-gradient(180deg, #000 50%, transparent 96%), linear-gradient(90deg, transparent 14%, rgb(0 0 0 / 0.35) 40%, #000 62%);
+    mask-image:
+      linear-gradient(180deg, #000 50%, transparent 96%), linear-gradient(90deg, transparent 14%, rgb(0 0 0 / 0.35) 40%, #000 62%);
+  }
+}
+
+@media (max-width: 370px) {
+  .standings:not(.standings--many) .prow .prow__name {
+    font-size: 17px;
+  }
+
+  .standings:not(.standings--many) .prow .prow__name--long {
+    font-size: 14px;
+  }
+}
+
+@media (max-height: 779px) and (orientation: portrait) {
+  .board__row {
+    min-height: 19px;
+  }
+
+  .board__row--head {
+    flex-basis: 22px;
+    min-height: 20px;
+  }
+}
+
+@media (max-height: 600px) and (orientation: portrait) {
+  .board {
+    padding-block: 2px;
+  }
+
+  .board__row {
+    min-height: 16px;
+  }
+
+  .cpoints--many .cpoint.cpoint {
+    padding-block: 5px;
+  }
+
+  .board__row--head {
+    flex-basis: 17px;
+    min-height: 17px;
+  }
+}
+
+/* Four beside each other on a phone: the legs under the points as well. */
+@media (max-width: 500px) {
+  .cpoints--many:has(.cpoint:nth-child(4)) .cpoint {
+    padding: 8px;
+  }
+
+  .cpoints--many:has(.cpoint:nth-child(4)) .cpoint__foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
 }

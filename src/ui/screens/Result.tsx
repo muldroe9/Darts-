@@ -141,11 +141,13 @@ function Verdict({ match: m, winner, left, mine }: { match: Match; winner: numbe
   const about = [modeLine(m), shortDate(m.finishedAt ?? m.startedAt)];
   // The name of the game leads where nobody won, and is not said twice.
   const title = named || (duel && legsGame);
+  // Alone, a won Shanghai has the same word as the game.
+  const quiet = headline(m) === modeTitle(m) ? 'Gewonnen met een' : modeTitle(m);
   return (
     <section className="card verdict" aria-label="Uitslag">
       <Photo of={photo} />
       <h1 className={`verdict__who x${named ? '' : ' verdict__who--quiet'}`}>
-        {named ? `${m.players[winner]} wint` : title ? 'Gestopt' : modeTitle(m)}
+        {named ? `${m.players[winner]} wint` : title ? 'Gestopt' : quiet}
       </h1>
       <p className={`verdict__score x num${size}`} aria-label={spoken}>
         {score}

@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { type Hit } from '../../game/board';
 import { botX01Turn, persona } from '../../game/bot';
-import { checkoutRoute, doubleChances, doubleChancesIn, routeAfter, type Dart, type RoutePlan } from '../../game/checkout';
+import {
+  checkoutRoute,
+  dartText,
+  doubleChances,
+  doubleChancesIn,
+  routeAfter,
+  type Dart,
+  type RoutePlan,
+} from '../../game/checkout';
 import { fmt2, x01Stats } from '../../game/stats';
 import { checkTurn, editTurn, onFinish, replayX01, type X01Turn } from '../../game/x01';
 import { legRecord, type Bests } from '../../store/records';
@@ -15,7 +23,13 @@ import { useMic } from '../components/Mic';
 import { buzz, useCalm, useWakeLock } from '../device';
 
 /** A line under the scores. `undo` adds a button to take the visit back, `short` makes it leave sooner. */
-type Msg = { text: string; tone: 'bust' | 'volt' | 'plain'; undo?: boolean; short?: boolean } | null;
+type Msg = {
+  text: string;
+  tone: 'bust' | 'volt' | 'plain';
+  undo?: boolean;
+  short?: boolean;
+  /** Taking it back takes the visit of the player before the bot too. */ bot?: boolean;
+} | null;
 
 /** The keypad: digits on the left, the player's four score keys down the right. */
 const layout = (q: string[]) => ['1', '2', '3', q[0], '4', '5', '6', q[1], '7', '8', '9', q[2], '⌫', '0', 'OK', q[3]];
@@ -123,7 +137,7 @@ export function X01Screen(props: {
     const name = players[r.player];
     setInput('');
     if (r.bust) {
-      setMsg({ text: `Bust. Terug naar ${r.before}.`, tone: 'bust', undo: true });
+      setMsg({ text: `Bust. Terug naar ${r.before}.`, tone: 'bust', undo: true, bot: isBot(match, r.player) });
       setBustRow({ player: r.player, id: ++momentId });
       buzz([30, 60, 30]);
     } else if (r.checkout) {
@@ -148,7 +162,7 @@ export function X01Screen(props: {
       buzz();
     } else {
       // Show what went in, so a typo is seen at once and taken back with one tap.
-      setMsg({ text: `${name}: ${r.scored}`, tone: 'plain', undo: true, short: true });
+      setMsg({ text: `${name}: ${r.scored}`, tone: 'plain', undo: true, short: true, bot: isBot(match, r.player) });
       if (r.scored === 180) {
         const who = botAt(match, r.player);
         const said = who === null ? undefined : persona(who).on180;
@@ -500,7 +514,7 @@ export function X01Screen(props: {
             </span>
             {!over && msg?.undo && canUndo && (
               <button type="button" className="msg__undo press" onClick={undo}>
-                <Undo size={16} /> Herstel
+                <Undo size={16} /> {msg.bot ? 'Herstel jouw beurt' : 'Herstel'}
               </button>
             )}
           </div>
@@ -522,12 +536,12 @@ export function X01Screen(props: {
                     aria-label={`Eerste pijl: ${d.label}. Aanpassen`}
                     onClick={() => setPicking(true)}
                   >
-                    {d.label}
+                    {dartText(d.label)}
                   </button>
                 );
               return (
                 <span key={i} className={`slot x ${cls}`} aria-hidden>
-                  {d?.label ?? ''}
+                  {d ? dartText(d.label) : ''}
                 </span>
               );
             })}
@@ -554,7 +568,7 @@ export function X01Screen(props: {
               <span className="entry__darts">
                 {[0, 1, 2].map((i) => (
                   <span key={i} className={`dart x${botHits[i] ? ' dart--in' : ''}`}>
-                    {botHits[i]?.label ?? ''}
+                    {botHits[i] ? dartText(botHits[i].label) : ''}
                   </span>
                 ))}
               </span>

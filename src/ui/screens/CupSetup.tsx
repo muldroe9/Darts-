@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BOT_LEVELS, MAX_LEVEL, MIN_LEVEL } from '../../game/bot';
 import { CUPS, cupFor, type FriendsSetup } from '../../game/cup';
 import { knownNames, lastMates, myX01, x01Totals } from '../../store/me';
 import type { Match, Prefs } from '../../store/storage';
 import { Segmented, Stepper } from '../components/Controls';
 import { Names } from '../components/Names';
-import { CupArt, rankOf } from '../components/CupArt';
+import { CupPhoto, Hero, rankOf } from '../components/Photo';
 import { Arrow, Back, Close, Plus } from '../components/Icons';
 
 const MAX = 8;
@@ -24,12 +24,6 @@ export function CupSetup(props: {
   const average = useMemo(() => x01Totals(myX01(history, prefs.name).slice(0, 10)).average, [history, prefs.name]);
   const [kind, setKind] = useState<'solo' | 'friends'>('solo');
   const [cup, setCup] = useState(() => cupFor(average));
-  // The cup picked beforehand can be far down the list: open with it in view.
-  const picked = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const t = requestAnimationFrame(() => picked.current?.scrollIntoView({ block: 'center' }));
-    return () => cancelAnimationFrame(t);
-  }, [kind]);
   const known = useMemo(() => knownNames(history), [history]);
   const won = (i: number) => prefs.trophies.filter((t) => t.cup === i).length;
 
@@ -65,9 +59,9 @@ export function CupSetup(props: {
         <button type="button" className="round-btn press" aria-label="Terug" onClick={props.onBack}>
           <Back />
         </button>
-        <h1 className="topbar__title x">Toernooi</h1>
-        <span />
       </header>
+
+      <Hero of="cup" title="Toernooi" />
 
       <div className="setup">
         <Segmented
@@ -87,14 +81,13 @@ export function CupSetup(props: {
             {CUPS.map((c, i) => (
               <button
                 key={c.name}
-                ref={cup === i ? picked : undefined}
                 type="button"
                 role="radio"
                 aria-checked={cup === i}
                 className={`cups__row press${won(i) ? ' cups__row--won' : ''}`}
                 onClick={() => setCup(i)}
               >
-                <CupArt rank={rankOf(i)} size={52} />
+                <CupPhoto rank={rankOf(i)} />
                 <span className="cups__text">
                   <span className="cups__head">
                     <span className="cups__name x">{c.name}</span>
@@ -114,10 +107,10 @@ export function CupSetup(props: {
           </div>
         ) : (
           <>
-            <div className="field">
-              <span className="label" id="cup-players">
+            <section className="section">
+              <h2 className="section__title x" id="cup-players">
                 Spelers
-              </span>
+              </h2>
               <div className="players" role="list" aria-labelledby="cup-players">
                 {names.map((n, i) => (
                   <div className="player" role="listitem" key={i}>
@@ -165,49 +158,54 @@ export function CupSetup(props: {
                   {twice} staat er twee keer in. Geef iedereen een eigen naam.
                 </p>
               )}
-            </div>
+            </section>
 
-            <div className="field">
-              <span className="label">Schema</span>
-              <Segmented
-                label="Schema"
-                value={field}
-                options={[
-                  { value: 4, label: 'Met 4', disabled: names.length > 4 },
-                  { value: 8, label: 'Met 8' },
-                ]}
-                onChange={(v) => setSize(v as 4 | 8)}
-              />
-              {bots > 0 && (
-                <Stepper
-                  title={bots === 1 ? '1 bot' : `${bots} bots`}
-                  sub="Gemiddelde"
-                  value={BOT_LEVELS[level - 1].average}
-                  min={BOT_LEVELS[MIN_LEVEL - 1].average}
-                  max={BOT_LEVELS[MAX_LEVEL - 1].average}
-                  onChange={(v) => setLevel(v > BOT_LEVELS[level - 1].average ? level + 1 : level - 1)}
-                />
-              )}
-            </div>
+            <section className="section">
+              <h2 className="section__title x">Instellingen</h2>
+              <div className="card">
+                <div className="setting">
+                  <span className="setting__title">Schema</span>
+                  <Segmented
+                    label="Schema"
+                    value={field}
+                    options={[
+                      { value: 4, label: 'Met 4', disabled: names.length > 4 },
+                      { value: 8, label: 'Met 8' },
+                    ]}
+                    onChange={(v) => setSize(v as 4 | 8)}
+                  />
+                  {bots > 0 && (
+                    <Stepper
+                      title={bots === 1 ? '1 bot' : `${bots} bots`}
+                      sub="Gemiddelde"
+                      value={BOT_LEVELS[level - 1].average}
+                      min={BOT_LEVELS[MIN_LEVEL - 1].average}
+                      max={BOT_LEVELS[MAX_LEVEL - 1].average}
+                      onChange={(v) => setLevel(v > BOT_LEVELS[level - 1].average ? level + 1 : level - 1)}
+                    />
+                  )}
+                </div>
 
-            <div className="field">
-              <span className="label">Wedstrijd</span>
-              <Segmented
-                label="Startscore"
-                value={start}
-                options={[
-                  { value: 301, label: '301' },
-                  { value: 501, label: '501' },
-                ]}
-                onChange={setStart}
-                display
-              />
-              <Stepper title="Legs" sub={`Finale tot ${legs + 1}`} value={legs} min={1} max={5} onChange={setLegs} />
-            </div>
+                <div className="setting">
+                  <span className="setting__title">Wedstrijd</span>
+                  <Segmented
+                    label="Startscore"
+                    value={start}
+                    options={[
+                      { value: 301, label: '301' },
+                      { value: 501, label: '501' },
+                    ]}
+                    onChange={setStart}
+                    display
+                  />
+                  <Stepper title="Legs" sub={`Finale tot ${legs + 1}`} value={legs} min={1} max={5} onChange={setLegs} />
+                </div>
+              </div>
+            </section>
 
             {honours.size > 0 && (
-              <div className="field">
-                <span className="label">Vriendenbeker gewonnen</span>
+              <div className="section">
+                <h2 className="section__title x">Vriendenbeker gewonnen</h2>
                 <ul className="fchips">
                   {[...honours]
                     .sort((a, b) => b[1] - a[1])
@@ -231,7 +229,8 @@ export function CupSetup(props: {
           disabled={kind === 'friends' && !!twice}
           onClick={() => (kind === 'solo' ? props.onSolo(cup) : props.onFriends({ players, size: field, start, legs, level }))}
         >
-          Loten
+          {/* The cup picked beforehand can be further down than the screen shows. */}
+          {kind === 'solo' ? `Loten voor de ${CUPS[cup].name}` : 'Loten'}
           <span className="cta__arrow">
             <Arrow />
           </span>

@@ -4,7 +4,7 @@ import { cupName, cupWinner, openGames, roundName, roundOf, roundsOf, sidesOf, w
 import type { Prefs } from '../../store/storage';
 import { BotFace } from '../components/Art';
 import { Sheet } from '../components/Controls';
-import { CupArt, rankOf } from '../components/CupArt';
+import { CupPhoto, rankOf } from '../components/Photo';
 import { Arrow, Back, Person } from '../components/Icons';
 
 /** The bracket, with the next game ready; and the cup once somebody has won it. */
@@ -112,7 +112,7 @@ export function CupScreen(props: {
         {winner !== null && (
           <section className={`cupwin${person ? '' : ' cupwin--lost'}`} aria-label="Uitslag van het toernooi">
             <span className="cupwin__kicker">{person ? 'Toernooi gewonnen' : 'Winnaar'}</span>
-            {person && <CupArt rank={rankOf(c.cup)} size={170} />}
+            {person && <CupPhoto rank={rankOf(c.cup)} />}
             <span className="cupwin__name x">{person && solo ? cupName(c) : nameOf(winner)}</span>
             {person && solo && <span className="cupwin__sub">Voor {nameOf(winner)}</span>}
             {!person && solo && <span className="cupwin__out">Jij lag eruit in de {roundName(c, lastSolo).toLowerCase()}</span>}
@@ -136,14 +136,17 @@ export function CupScreen(props: {
         {!(person && solo) &&
           rounds.map((r, i) => (
             <section key={i} className="bracket" aria-label={roundName(c, i)}>
-              <h2 className="label">
-                {roundName(c, i)} · tot {c.legs[i]} {c.legs[i] === 1 ? 'leg' : 'legs'}
+              <h2 className="section__title x">
+                {roundName(c, i)}
+                <span className="bracket__legs">
+                  tot {c.legs[i]} {c.legs[i] === 1 ? 'leg' : 'legs'}
+                </span>
               </h2>
               {r.length > 1 ? (
                 <div className="bracket__games">{r.map(game)}</div>
               ) : (
                 <div className="bracket__final">
-                  <CupArt rank={rankOf(c.cup)} size={54} />
+                  <CupPhoto rank={rankOf(c.cup)} />
                   {game(r[0])}
                 </div>
               )}

@@ -35,7 +35,7 @@ export interface CricketState {
 
 export function targetLabel(t: Target | 0, mult = 1): string {
   if (t === 0) return 'Mis';
-  if (t === 25) return mult === 2 ? 'BULL' : '25';
+  if (t === 25) return mult === 2 ? 'Bull' : '25';
   return mult === 3 ? `T${t}` : mult === 2 ? `D${t}` : `${t}`;
 }
 

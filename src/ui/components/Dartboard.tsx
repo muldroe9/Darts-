@@ -80,13 +80,11 @@ export function Dartboard(props: { radius: number; darts: BoardDart[]; onMark?: 
   const full = radius >= FULL;
   // Room around the whole board for the numbers; the close-up shows just its square.
   const half = full ? 200 : radius;
-  const numSize = full ? 15 : radius * 0.1;
-  /** Where a number goes: in the ring round the whole board, or at the edge of the close-up on its own bed. */
+  /** Where a number goes: in the ring round the whole board. The close-up is about the bull and has none. */
   const numAt = (t: number) => {
     const dx = Math.sin(t);
     const dy = -Math.cos(t);
-    const r = full ? 186 : (half - numSize * 0.85) / Math.max(Math.abs(dx), Math.abs(dy));
-    return { x: dx * r, y: dy * r };
+    return { x: dx * 186, y: dy * 186 };
   };
   const dot = half * 0.028;
   const clip = useId();
@@ -148,7 +146,7 @@ export function Dartboard(props: { radius: number; darts: BoardDart[]; onMark?: 
           {full ? (
             <circle r={R.doubleOut + 0.6} />
           ) : (
-            <rect x={-half} y={-half} width={2 * half} height={2 * half} rx={half * 0.12} />
+            <rect x={-half} y={-half} width={2 * half} height={2 * half} rx={half * 0.18} />
           )}
         </clipPath>
         {loupe && (
@@ -160,20 +158,21 @@ export function Dartboard(props: { radius: number; darts: BoardDart[]; onMark?: 
       {full ? (
         <circle r={half * 0.995} className="db__surround" />
       ) : (
-        <rect x={-half} y={-half} width={2 * half} height={2 * half} rx={half * 0.12} className="db__surround" />
+        <rect x={-half} y={-half} width={2 * half} height={2 * half} rx={half * 0.18} className="db__surround" />
       )}
       <g clipPath={`url(#${clip})`}>
         <Beds />
       </g>
-      <g className={`db__num${full ? '' : ' db__num--near'}`} fontSize={numSize}>
-        {ORDER.map((n, i) => {
-          const at = numAt((i * 18 * Math.PI) / 180);
-          return (
-            <text key={n} x={at.x} y={at.y} dominantBaseline="central" textAnchor="middle">
-              {n}
-            </text>
-          );
-        })}
+      <g className="db__num" fontSize={15}>
+        {full &&
+          ORDER.map((n, i) => {
+            const at = numAt((i * 18 * Math.PI) / 180);
+            return (
+              <text key={n} x={at.x} y={at.y} dominantBaseline="central" textAnchor="middle">
+                {n}
+              </text>
+            );
+          })}
       </g>
       {marks()}
       {loupe && drag && (
