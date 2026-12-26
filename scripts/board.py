@@ -52,18 +52,8 @@ VIEWS = {
     # The same robot with an empty screen: the app draws the face of the opponent on it.
     'foe': dict(res=[780, 800], blank=True, darts=[], thing='bot', lights=[[[-2.8, -3.6, 2.4], [0, 0, 0], 2.2, 330, '#ffffff'], [[2.8, 0.8, 1.6], [0, 0, 0], 1.2, 210, '#ccff33'], [[-2.6, 1.6, 1.4], [0, 0, 0.2], 1, 110, '#ccff33'], [[0.6, -1.4, 4], [0, 0, 0], 2, 150, '#ffffff']], cam=[-1.7, -5.4, 0.7], to=[-0.02, 0, -0.22], focus=[0, -0.7, 0], lens=54, f=1.4),
     'cup': dict(res=[462, 330], darts=[], thing='cup', lights=[[[-2.6, -3.4, -0.4], [0, 0, 1.6], 1.5, 150, '#fff4e0'], [[1.9, -4.2, -0.6], [0, 0, 1.6], 0.8, 70, '#ffffff'], [[-2.2, -3.2, 3.4], [0, 0, 1], 1.6, 170, '#fff0d0'], [[0.4, 2.6, 2.8], [0, 0, 1.4], 1.6, 110, '#ffcf7a'], [[-4.5, -0.6, 1.2], [0, 0, 1.5], 2, 120, '#ffe2a8'], [[4.2, -0.8, 1.2], [0, 0, 1.5], 1.4, 90, '#ffe2a8']], cam=[-0.9, -6.2, 2.3], to=[0, 0, 1.05], focus=[0, -0.3, 1.3], lens=60, f=2),
-    # The small cards: one object each, without the board, in the top right corner.
-    **{
-        n: dict(dict(res=[522, 384], darts=[], thing=n, lights=STUDIO, cam=[-1.3, -7.4, 1.5], to=[0, 0, 0], focus=[0, -0.5, 0], lens=52, f=2.8, sx=-0.215, sy=-0.12), **v)
-        for n, v in {
-            'clock': {},
-            'bobs': dict(cam=[-2.2, -7.0, 1.5], lens=56, to=[-0.05, 0, 0.12], sy=-0.165),
-            'c121': dict(cam=[-0.9, -7.4, 0.9], to=[0.12, 0, 0.12], lens=50),
-            'scoren': dict(cam=[-0.6, -7.4, 0.6], lens=58, to=[0, 0, 0.12]),
-            'shanghai': dict(cam=[-0.6, -7.4, 0.9], to=[0, 0, -0.12], lens=50),
-            'killer': dict(cam=[-1.9, -7.1, 0.5], to=[0, 0, 0.12]),
-        }.items()
-    },
+    # Three darts without a board, for the match going on.
+    'darts': dict(res=[522, 384], darts=[], thing='darts', lights=STUDIO, cam=[-0.6, -7.4, 0.6], to=[0, 0, 0.12], focus=[0, -0.5, 0], lens=58, f=2.8, sx=-0.215, sy=-0.12),
     # The big moments, full screen: a 180 dart by dart, the winning double and the cup.
     **{
         f'hit{n}': dict(
@@ -92,7 +82,9 @@ sc.cycles.samples = o.get('s', 48)
 sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = o.get('res', [600, 450])
 sc.render.resolution_percentage = int(os.environ.get('SCALE', 100))
-sc.render.film_transparent = False
+# The pictures have no background of their own; only the big moments fill the screen with black.
+BLACK = name == 'shot' or name.startswith('hit')
+sc.render.film_transparent = not BLACK
 sc.view_settings.view_transform = 'AgX'
 sc.view_settings.look = 'AgX - Punchy'
 sc.view_settings.exposure = o.get('exp', 0)
@@ -381,106 +373,7 @@ if o.get('thing') == 'cup':
 
 
 
-def smooth(ob, m=None):
-    if m:
-        ob.data.materials.append(m)
-    for p in ob.data.polygons:
-        p.use_smooth = True
-    return ob
-
-
-def ball(loc, r, m=None, scale=(1, 1, 1)):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=64, ring_count=32)
-    ob = bpy.context.object
-    ob.scale = scale
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    return smooth(ob, m)
-
-
-def disc(r, depth, y, m, bev=0.0, loc=(0, 0)):
-    """A round plate that faces the camera."""
-    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=depth, location=(loc[0], y, loc[1]), rotation=(math.pi / 2, 0, 0), vertices=128)
-    ob = bpy.context.object
-    ob.data.materials.append(m)
-    if bev:
-        d = ob.modifiers.new('b', 'BEVEL')
-        d.width = bev
-        d.segments = 6
-    return ob
-
-
-def empty(loc=(0, 0, 0), rot=(0, 0, 0), scale=1):
-    e = bpy.data.objects.new('e', None)
-    sc.collection.objects.link(e)
-    e.location, e.rotation_euler, e.scale = loc, rot, (scale,) * 3
-    return e
-
-
-if o.get('thing') == 'clock':
-    CASE = mat('case', '#6a6d74', 0.32, 0.5)
-    FACE = mat('face', '#060607', 0.3)
-    TICK = mat('tick', '#e9e9ea', 0.5, emit=0.25)
-    HAND = mat('hand', '#a6f000', 0.5, emit=0.9)
-    disc(0.86, 0.5, 0, CASE, 0.1, (0, -0.1))
-    disc(0.73, 0.06, -0.25, FACE, 0.01, (0, -0.1))
-    for i in range(12):
-        a = math.radians(i * 30)
-        t = rbox((0.055 if i % 3 == 0 else 0.03, 0.02, 0.15 if i % 3 == 0 else 0.09), (math.sin(a) * 0.6, -0.285, -0.1 + math.cos(a) * 0.6), 0.008, TICK, seg=2)
-        t.rotation_euler = (0, a, 0)
-    for a, l, w in ((-55, 0.38, 0.075), (62, 0.52, 0.055)):
-        a = math.radians(a)
-        t = rbox((w, 0.03, l), (math.sin(a) * l * 0.42, -0.31, -0.1 + math.cos(a) * l * 0.42), 0.014, HAND, seg=4)
-        t.rotation_euler = (0, a, 0)
-    disc(0.075, 0.08, -0.31, HAND, 0.02, (0, -0.1))
-    for s in (-1, 1):
-        e = empty((s * 0.5, 0, 0.68), (0, s * 0.6, 0))
-        lathe([(0, 0.27), (0.1, 0.26), (0.2, 0.21), (0.28, 0.12), (0.31, 0.0), (0.29, -0.02), (0.0, 0.0)], CASE, e, 96)
-        lathe([(0, 0.34), (0.035, 0.33), (0.04, 0.3), (0.03, 0.25), (0, 0.25)], STEEL, e)
-        rod((s * 0.42, 0, -0.68), (s * 0.66, 0, -1.02), 0.07, CASE)
-        ball((s * 0.66, 0, -1.02), 0.09, CASE)
-    rod((0, 0, 0.7), (0, 0, 0.98), 0.03, STEEL)
-    ball((0, 0, 1.0), 0.09, HAND)
-
-if o.get('thing') == 'bobs':
-    for t, x, z, size, m in (('x', -0.62, -0.62, 1.5, mat('sil', '#dcdcd6', 0.4, 0.1)), ('2', 0.42, -0.82, 2.5, mat('two', '#b4ee12', 0.28, 0.15, emit=0.12))):
-        c = bpy.data.curves.new('t', 'FONT')
-        c.body = t
-        c.font = f
-        c.size = size
-        c.align_x = 'CENTER'
-        c.extrude = 0.2
-        c.bevel_depth = 0.035
-        c.bevel_resolution = 5
-        c.resolution_u = 24
-        c.materials.append(m)
-        ob = bpy.data.objects.new('t', c)
-        sc.collection.objects.link(ob)
-        ob.location = (x, 0, z)
-        ob.rotation_euler = (math.pi / 2, 0, 0)
-
-if o.get('thing') == 'c121':
-    A, B = mat('a', '#b4ee12', 0.55, emit=0.12), mat('bb', '#141417', 0.5)
-    e = empty((-0.62, 0, 0), (0, 0.2, 0))
-    W, H, N, C = 1.62, 1.08, 72, 48
-    v = []
-    for j in range(C + 1):
-        for i in range(N + 1):
-            s, t = i / N, j / C
-            v.append((0.03 + s * W, math.sin(s * 7.2 + t * 0.9) * 0.17 * min(1, s * 2.2), 0.98 - t * H - s * 0.1 + math.sin(s * 6.2) * 0.05))
-    fs = [(j * (N + 1) + i, j * (N + 1) + i + 1, (j + 1) * (N + 1) + i + 1, (j + 1) * (N + 1) + i) for j in range(C) for i in range(N)]
-    ob = mesh('flag', v, fs, A, True)
-    ob.data.materials.append(B)
-    for q, p in enumerate(ob.data.polygons):
-        p.material_index = ((q % N) // (N // 6) + (q // N) // (C // 4)) % 2
-    d = ob.modifiers.new('s', 'SOLIDIFY')
-    d.thickness = 0.02
-    ob.parent = e
-    q = rod((0, 0, -1.25), (0, 0, 1.08), 0.045, STEEL)
-    q.parent = e
-    q = ball((0, 0, 1.1), 0.085, STEEL)
-    q.parent = e
-
-if o.get('thing') == 'scoren':
+if o.get('thing') == 'darts':
     TUNG = mat('tung2', '#a9a9b2', 0.42, 0.75)
     STEEL = mat('steel2', '#e6e6ea', 0.4, 0.6)
     BLK = mat('blk2', '#2a2a2e', 0.4)
@@ -492,77 +385,6 @@ if o.get('thing') == 'scoren':
         e.location = (x, y, -0.92)
         e.rotation_mode = 'ZYX'
         e.rotation_euler = (tx, ty, r)
-
-if o.get('thing') == 'shanghai':
-    PAPER = mat('paper', '#d92a12', 0.55, emit=0.16)
-    GOLD = mat('gold', '#f0b23a', 0.25, 1)
-    seg, n = 240, 40
-    v = []
-    for s in range(seg):
-        a = 2 * math.pi * s / seg
-        rib = 1 - 0.1 * abs(math.cos(a * 8)) ** 4
-        for k in range(n + 1):
-            u = -1.16 + 2.32 * k / n
-            r = 0.92 * math.cos(u) ** 0.62
-            v.append((math.cos(a) * r * (1 - (1 - rib) * math.cos(u)), math.sin(a) * r * (1 - (1 - rib) * math.cos(u)), 0.68 * math.sin(u) / math.sin(1.16)))
-    fs = [(s * (n + 1) + k, ((s + 1) % seg) * (n + 1) + k, ((s + 1) % seg) * (n + 1) + k + 1, s * (n + 1) + k + 1) for s in range(seg) for k in range(n)]
-    mesh('paper', v, fs, PAPER, True)
-    e = empty()
-    for z, s in ((0.66, 1), (-0.66, -1)):
-        lathe([(0, z), (0.52, z), (0.545, z + s * 0.02), (0.545, z + s * 0.12), (0.52, z + s * 0.14), (0, z + s * 0.14)], GOLD, e, 96)
-    rod((0, 0, 0.8), (0, 0, 1.02), 0.02, GOLD)
-    ball((0, 0, 1.05), 0.055, GOLD)
-    ball((0, 0, -0.9), 0.09, GOLD)
-    for i in range(22):
-        a = i * 2.4
-        r = 0.09 * math.sqrt(i / 22)
-        rod((math.cos(a) * r * 0.5, math.sin(a) * r * 0.5, -0.95), (math.cos(a) * r, math.sin(a) * r, -1.42), 0.014, PAPER)
-
-if o.get('thing') == 'killer':
-    BONE = mat('bone', '#d9d8d0', 0.5)
-    GLOW = mat('glow', '#ff3a1c', 0.5, emit=1.6)
-    HOLE = mat('hole', '#0a0a0b', 0.9)
-    parts = [ball((0, 0.12, 0.3), 0.9, None, (0.93, 1.05, 0.88)), ball((0, -0.5, 0.36), 0.46, None, (1.5, 0.8, 0.62)), rbox((0.84, 0.8, 0.74), (0, -0.36, -0.57), 0.24, BONE)]
-    parts += [ball((s * 0.5, -0.46, -0.2), 0.24, None, (0.9, 1, 0.7)) for s in (-1, 1)]
-    bpy.ops.object.select_all(action='DESELECT')
-    for q in parts:
-        q.select_set(True)
-        bpy.context.view_layer.objects.active = q
-        for md in list(q.modifiers):
-            bpy.ops.object.modifier_apply(modifier=md.name)
-    bpy.context.view_layer.objects.active = parts[0]
-    bpy.ops.object.join()
-    skull = bpy.context.object
-
-    def change(kind, **kw):
-        md = skull.modifiers.new('m', kind)
-        for a, b in kw.items():
-            setattr(md, a, b)
-        bpy.context.view_layer.objects.active = skull
-        bpy.ops.object.modifier_apply(modifier=md.name)
-
-    change('REMESH', mode='VOXEL', voxel_size=0.025)
-    change('SMOOTH', factor=0.6, iterations=16)
-    cut = [ball((s * 0.36, -0.93, 0.08), 0.29, None, (0.95, 1.5, 0.86)) for s in (-1, 1)]
-    for q, s in zip(cut, (-1, 1)):
-        q.rotation_euler = (0, s * 0.3, 0)
-    for s in (-1, 1):
-        n = ball((s * 0.065, -0.82, -0.27), 0.13, None, (0.6, 2, 1.25))
-        n.rotation_euler = (0, s * 0.35, 0)
-        cut.append(n)
-    for x in (-0.26, -0.13, 0, 0.13, 0.26):
-        cut.append(rbox((0.038, 0.6, 0.4), (x, -0.76, -0.84), 0.015, BONE, seg=3))
-    for q in cut:
-        change('BOOLEAN', operation='DIFFERENCE', solver='EXACT', object=q)
-        bpy.data.objects.remove(q, do_unlink=True)
-    change('REMESH', mode='VOXEL', voxel_size=0.016)
-    change('SMOOTH', factor=0.5, iterations=5)
-    skull.data.materials.clear()
-    smooth(skull, BONE)
-    for s in (-1, 1):
-        ball((s * 0.35, -0.62, 0.07), 0.25, HOLE, (1, 0.5, 0.92))
-        ball((s * 0.35, -0.75, 0.07), 0.07, GLOW)
-    ball((0, -0.52, -0.27), 0.13, HOLE, (1.2, 0.5, 1.2))
 
 
 def area(loc, to, size, en, col):
@@ -592,6 +414,7 @@ c.dof.use_dof = True
 c.dof.focus_distance = (Vector(o['focus']) - Vector(o['cam'])).length
 c.dof.aperture_fstop = o.get('f', 1.2)
 sc.render.image_settings.file_format = 'PNG'
+sc.render.image_settings.color_mode = 'RGB' if BLACK else 'RGBA'
 sc.render.filepath = out
 bpy.ops.render.render(write_still=True)
-Image.open(out).convert('RGB').save(os.path.join(os.environ.get('OUT') or os.path.join(ROOT, 'src/art'), name + '.webp'), quality=80, method=6)
+Image.open(out).convert('RGB' if BLACK else 'RGBA').save(os.path.join(os.environ.get('OUT') or os.path.join(ROOT, 'src/art'), name + '.webp'), quality=80, method=6)

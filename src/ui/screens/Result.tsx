@@ -127,7 +127,7 @@ function Verdict({ match: m, winner, left, mine }: { match: Match; winner: numbe
     score = n ? (
       <>
         {n}
-        {word && <small>{word}</small>}
+        {word && <small className={word.length > 8 ? 'verdict__under' : undefined}>{word}</small>}
       </>
     ) : (
       text

@@ -171,7 +171,7 @@ export function matchScore(m: Match): number[] {
   }
 }
 
-/** The big line on the result card. */
+/** The big line on the result card. The number comes first: the card sets it large and what follows small. */
 export function headline(m: Match): string {
   const w = winnerOf(m);
   const score = matchScore(m);
@@ -179,8 +179,7 @@ export function headline(m: Match): string {
   if (!isGameMode(m.mode)) {
     if (m.players.length === 1) {
       const s = soloResult(m);
-      if (!s) return '';
-      return m.mode === 'x01' ? `3-darts gem. ${s.value}` : `${s.value} marks`;
+      return s ? `${s.value} ${m.mode === 'x01' ? '3-darts gem.' : 'marks'}` : '';
     }
     // The winner's score comes first, whoever threw first.
     if (m.players.length === 2) return (w === 1 ? [score[1], score[0]] : score).join('–');
@@ -201,7 +200,7 @@ export function headline(m: Match): string {
       return best ? `${best} uit` : '0 uit';
     }
     case 'scoring':
-      return `3-darts gem. ${fmt2(scoringAverage(replay(m as ScoringMatch), w))}`;
+      return `${fmt2(scoringAverage(replay(m as ScoringMatch), w))} 3-darts gem.`;
     case 'shanghai':
       return replay(m as ShanghaiMatch).shanghai === w ? 'Shanghai' : `${score[w]} punten`;
     case 'killer':

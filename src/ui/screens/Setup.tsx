@@ -7,33 +7,15 @@ import type { CheckoutConfig, ScoringConfig } from '../../game/training';
 import type { X01Config } from '../../game/x01';
 import { MODE_NAME } from '../../store/match';
 import { knownNames, lastMates, myX01, x01Totals } from '../../store/me';
-import {
-  isGameMode,
-  type AnyConfig,
-  type Configs,
-  type GameMode,
-  type Match,
-  type MatchMode,
-  type Mode,
-  type Prefs,
-} from '../../store/storage';
+import { isGameMode, type AnyConfig, type Configs, type Match, type MatchMode, type Mode, type Prefs } from '../../store/storage';
 import { BotFace } from '../components/Art';
-import { Hero, type Shot } from '../components/Photo';
+import { Hero } from '../components/Photo';
 import { Segmented, Stepper } from '../components/Controls';
 import { Mates, Names } from '../components/Names';
 import { Arrow, Back, Close, Grip, Minus, Plus } from '../components/Icons';
 import { useSortable } from '../useSortable';
 
 const MAX_PLAYERS = 6;
-
-const SHOT: Record<GameMode, Shot> = {
-  clock: 'clock',
-  bobs27: 'bobs',
-  checkout: 'c121',
-  scoring: 'scoren',
-  shanghai: 'shanghai',
-  killer: 'killer',
-};
 
 /** Without a bot played before: the one on the owner's own average, or the bottom of the ladder. */
 function firstLevel(history: Match[], name: string): number {
@@ -176,7 +158,7 @@ export function Setup(props: {
       </header>
 
       <Hero
-        of={isGameMode(mode) ? SHOT[mode] : title === 'Tegen de bot' ? 'bot' : 'samen'}
+        of={isGameMode(mode) ? undefined : title === 'Tegen de bot' ? 'bot' : 'samen'}
         title={game ? MODE_NAME[mode] : title}
       />
 

@@ -33,6 +33,7 @@ export function Home(props: {
   const { prefs, current, history } = props;
   const [confirmStop, setConfirmStop] = useState(false);
   const live = current && winnerOf(current) === null ? current : null;
+  const shot = live && shotOf(live);
   const name = prefs.name.trim();
 
   /** The average now: over the last matches, and it says so once there are more than those. */
@@ -97,7 +98,7 @@ export function Home(props: {
         {live && (
           <section aria-label="Lopende wedstrijd">
             <button type="button" className="live press" onClick={props.onResume}>
-              <CardPhoto of={shotOf(live)} />
+              {shot && <CardPhoto of={shot} />}
               <span className="live__badge">
                 <span className="live__pulse" aria-hidden />
                 Bezig
@@ -222,23 +223,19 @@ export function Home(props: {
             </h2>
           </div>
           <div className="ptiles">
-            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('clock')}>
-              <CardPhoto of="clock" />
+            <button type="button" className="ptile press" onClick={() => props.onSetup('clock')}>
               <span className="ptile__title x">Rond de klok</span>
               <span className="ptile__sub">Van 1 tot 20</span>
             </button>
-            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('bobs27')}>
-              <CardPhoto of="bobs" />
+            <button type="button" className="ptile press" onClick={() => props.onSetup('bobs27')}>
               <span className="ptile__title x">Bob's 27</span>
               <span className="ptile__sub">Alle dubbels</span>
             </button>
-            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('checkout')}>
-              <CardPhoto of="c121" />
+            <button type="button" className="ptile press" onClick={() => props.onSetup('checkout')}>
               <span className="ptile__title x">121</span>
               <span className="ptile__sub">Uitgooien</span>
             </button>
-            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('scoring')}>
-              <CardPhoto of="scoren" />
+            <button type="button" className="ptile press" onClick={() => props.onSetup('scoring')}>
               <span className="ptile__title x">Scoren</span>
               <span className="ptile__sub">Punten op T20</span>
             </button>
@@ -252,13 +249,11 @@ export function Home(props: {
             </h2>
           </div>
           <div className="ptiles">
-            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('shanghai')}>
-              <CardPhoto of="shanghai" />
+            <button type="button" className="ptile press" onClick={() => props.onSetup('shanghai')}>
               <span className="ptile__title x">Shanghai</span>
               <span className="ptile__sub">Nummer per ronde</span>
             </button>
-            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('killer')}>
-              <CardPhoto of="killer" />
+            <button type="button" className="ptile press" onClick={() => props.onSetup('killer')}>
               <span className="ptile__title x">Killer</span>
               <span className="ptile__sub">Laatste over wint</span>
             </button>
@@ -316,17 +311,8 @@ function Standing({ match: m }: { match: Match }) {
   );
 }
 
-/** The picture of the match at the board: its own card, else who you play or just the darts. */
-function shotOf(m: Match): Shot {
-  if (m.mode !== 'x01' && m.mode !== 'cricket') return SHOTS[m.mode];
-  return m.players.some((_, i) => isBot(m, i)) ? 'bot' : 'scoren';
+/** The picture of the match at the board: who you play or just the darts. Training and party have none. */
+function shotOf(m: Match): Shot | null {
+  if (m.mode !== 'x01' && m.mode !== 'cricket') return null;
+  return m.players.some((_, i) => isBot(m, i)) ? 'bot' : 'darts';
 }
-
-const SHOTS = {
-  clock: 'clock',
-  bobs27: 'bobs',
-  checkout: 'c121',
-  scoring: 'scoren',
-  shanghai: 'shanghai',
-  killer: 'killer',
-} as const;

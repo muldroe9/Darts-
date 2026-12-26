@@ -1,15 +1,10 @@
-import bobs from '../../art/bobs.webp';
 import bot from '../../art/bot.webp';
-import c121 from '../../art/c121.webp';
-import clock from '../../art/clock.webp';
 import cricket from '../../art/cricket.webp';
 import cup from '../../art/cup.webp';
+import darts from '../../art/darts.webp';
 import foe from '../../art/foe.webp';
-import killer from '../../art/killer.webp';
 import party from '../../art/party.webp';
 import samen from '../../art/samen.webp';
-import scoren from '../../art/scoren.webp';
-import shanghai from '../../art/shanghai.webp';
 import training from '../../art/training.webp';
 import win from '../../art/win.webp';
 import x01 from '../../art/x01.webp';
@@ -21,7 +16,7 @@ export function Photo({ of }: { of: keyof typeof PHOTOS }) {
   return <img key={of} className={`photo photo--${of}`} src={PHOTOS[of]} width={1074} height={630} alt="" draggable={false} />;
 }
 
-const CARDS = { samen, bot, cup, clock, bobs, c121, scoren, shanghai, killer };
+const CARDS = { samen, bot, cup, darts };
 
 export type Shot = keyof typeof CARDS;
 
@@ -30,12 +25,11 @@ export function CardPhoto({ of }: { of: Shot }) {
   return <img className={`shot shot--${of}`} src={CARDS[of]} alt="" draggable={false} />;
 }
 
-/** The head of a screen where a game is set up: its name, with the picture of the card that led here. */
-export function Hero({ of, title }: { of: Shot; title: string }) {
-  const thing = of !== 'samen' && of !== 'bot' && of !== 'cup';
+/** The head of a screen where a game is set up: its name, with the picture of the card that led here if it had one. */
+export function Hero({ of, title }: { of?: Shot; title: string }) {
   return (
     <div className="lead">
-      <img className={`lead__shot lead__shot--${thing ? 'thing' : of}`} src={CARDS[of]} alt="" draggable={false} />
+      {of && <img className={`lead__shot lead__shot--${of}`} src={CARDS[of]} alt="" draggable={false} />}
       <h1 className="lead__title x">{title}</h1>
     </div>
   );
