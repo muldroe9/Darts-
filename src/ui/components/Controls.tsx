@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useBackCloses } from '../back';
 import { Minus, Plus } from './Icons';
@@ -89,14 +90,15 @@ export function Sheet(props: { title: string; text?: string; onClose?: () => voi
   useBackCloses(onClose);
   useEffect(() => {
     const first = ref.current?.querySelector<HTMLElement>('input, button');
-    first?.focus();
+    first?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose?.();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  return (
+  // Outside the page: a screen with a glow is a layer of its own, and the tab bar would lie over the sheet.
+  return createPortal(
     <div
       className="scrim"
       onClick={onClose}
@@ -118,6 +120,7 @@ export function Sheet(props: { title: string; text?: string; onClose?: () => voi
         {props.text && <p className="sheet__text">{props.text}</p>}
         {props.children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

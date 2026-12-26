@@ -1,7 +1,7 @@
-"""The dartboard pictures in src/art, one per tab of the statistics screen.
+"""The pictures in src/art: one per tab of the statistics screen, and one per card on the home screen.
 
 uv venv v --python 3.13 && uv pip install --python v/bin/python bpy pillow fonttools brotli
-v/bin/python scripts/board.py x01        (or cricket, training, party; about two minutes each)
+v/bin/python scripts/board.py x01        (or any other name in VIEWS; one or two minutes each)
 """
 
 import bpy, math, os, sys, tempfile
@@ -39,9 +39,19 @@ VIEWS = {
         focus=[0, 0.6, 0.55],
         lens=50,
     ),
+    # The cards on the home screen.
+    'samen': dict(res=[522, 630], darts=[[-0.03, 1.015, 0.2, 0.08, 0.5], [0.34, 0.42, 0.22, 0.02, 0.9, 'w']], cam=[0.75, -2.75, 3.1], to=[0.16, 0.7, 0.42], focus=[0.05, 0.8, 0.7], lens=44),
+    'bot': dict(res=[522, 630], darts=[], thing='bot', lights=[[[-2.8, -3.6, 2.4], [0, 0, 0], 2.2, 330, '#ffffff'], [[2.8, 0.8, 1.6], [0, 0, 0], 1.2, 210, '#ccff33'], [[-2.6, 1.6, 1.4], [0, 0, 0.2], 1, 110, '#ccff33'], [[0.6, -1.4, 4], [0, 0, 0], 2, 150, '#ffffff']], cam=[-1.7, -5.4, 0.7], to=[-0.02, 0, -0.22], focus=[0, -0.7, 0], lens=54, f=1.4),
+    'cup': dict(res=[462, 330], darts=[], thing='cup', lights=[[[-2.6, -3.4, -0.4], [0, 0, 1.6], 1.5, 150, '#fff4e0'], [[1.9, -4.2, -0.6], [0, 0, 1.6], 0.8, 70, '#ffffff'], [[-2.2, -3.2, 3.4], [0, 0, 1], 1.6, 170, '#fff0d0'], [[0.4, 2.6, 2.8], [0, 0, 1.4], 1.6, 110, '#ffcf7a'], [[-4.5, -0.6, 1.2], [0, 0, 1.5], 2, 120, '#ffe2a8'], [[4.2, -0.8, 1.2], [0, 0, 1.5], 1.4, 90, '#ffe2a8']], cam=[-0.9, -6.2, 2.3], to=[0, 0, 1.05], focus=[0, -0.3, 1.3], lens=60, f=2),
+    'clock': dict(res=[522, 384], darts=[[0.53, 1.62, 0.1, 0.06, 0.5]], cam=[1.0, -0.5, 4.5], to=[0.1, 1.3, 0.25], focus=[0.5, 1.6, 0.3], lens=44),
+    'bobs': dict(res=[522, 384], darts=[[0.0, 1.66, 0.12, 0.08, 0.5]], cam=[-0.9, -0.9, 2.6], to=[-0.22, 1.55, 0.72], focus=[0, 1.66, 0.6], lens=46),
+    'c121': dict(res=[522, 384], darts=[[0.0, 0.0, 0.16, 0.1, 0.5]], cam=[0.8, -2.5, 2.6], to=[-0.18, 0.12, 0.62], focus=[0, 0, 0.5], lens=46),
+    'scoren': dict(res=[522, 384], darts=[[-0.09, 1.015, 0.2, -0.05, 0.5], [0.0, 1.02, 0.16, 0.02, 0.9], [0.09, 1.01, 0.22, 0.1, 0.2]], cam=[0.8, -1.8, 2.7], to=[-0.18, 0.98, 0.72], focus=[0, 1, 0.7], lens=46),
+    'shanghai': dict(res=[522, 384], darts=[[0.0, 1.66, 0.14, 0.02, 0.5], [0.0, 1.015, 0.18, 0.0, 0.9], [0.0, 0.6, 0.22, 0.0, 0.3]], cam=[2.2, -1.4, 2.9], to=[-0.12, 1.0, 0.68], focus=[0, 1.0, 0.6], lens=42),
+    'killer': dict(res=[522, 384], darts=[[0.0, 1.66, 0.14, 0.05, 0.5, 'r'], [-0.5, 0.95, 0.24, -0.05, 0.2, 'w']], cam=[0.95, -1.5, 2.7], to=[-0.28, 1.4, 0.7], focus=[0, 1.66, 0.8], lens=46),
 }
 name = sys.argv[1]
-o = dict(VIEWS[name], lights=LIGHTS, f=0.45, s=int(os.environ.get('SAMPLES', 90)), res=[1074, 630])
+o = dict(dict(lights=LIGHTS, f=0.45, s=int(os.environ.get('SAMPLES', 90)), res=[1074, 630]), **VIEWS[name])
 tmp = tempfile.mkdtemp()
 out = os.path.join(tmp, name + '.png')
 font = TTFont(os.path.join(ROOT, 'src/fonts/barlow-condensed-latin-700.woff2'))
@@ -256,6 +266,90 @@ def dart(x, y, tx, ty, roll=0, fl=FL):
 
 for d in o['darts']:
     dart(*d[:5], fl={'w': FW, 'r': FR}.get(d[5] if len(d) > 5 else '', FL))
+
+
+def pill(ob):
+    """Round upright corners only: a flat capsule."""
+    me = ob.data
+    at = me.attributes.new('bevel_weight_edge', 'FLOAT', 'EDGE')
+    for e in me.edges:
+        a, b = (me.vertices[i].co for i in e.vertices)
+        at.data[e.index].value = 1.0 if abs(a.z - b.z) > 1e-4 else 0.0
+    ob.modifiers['b'].limit_method = 'WEIGHT'
+
+
+def rbox(size, loc, bev, m, parent=None, seg=8):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    ob = bpy.context.object
+    ob.scale = size
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    d = ob.modifiers.new('b', 'BEVEL')
+    d.width = bev
+    d.segments = seg
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    ob.data.materials.append(m)
+    return ob
+
+
+if o.get('thing'):
+    for ob in list(sc.collection.objects):
+        bpy.data.objects.remove(ob, do_unlink=True)
+
+if o.get('thing') == 'bot':
+    SHELL = mat('shell', '#6a6d74', 0.36, 0.35)
+    EDGE = mat('edge', '#17181b', 0.35, 0.3)
+    GLASS = mat('glass', '#020203', 0.06)
+    EYE = mat('eye', '#8ff000', 0.5, emit=1.15)
+    MOUTH = mat('mouth', '#8ff000', 0.5, emit=0.7)
+    rbox((1.72, 1.25, 1.36), (0, 0, 0), 0.36, SHELL, seg=14)
+    rbox((1.40, 0.2, 0.98), (0, -0.565, 0.0), 0.095, EDGE)
+    rbox((1.30, 0.2, 0.88), (0, -0.59, 0.0), 0.09, GLASS)
+    for x in (-0.31, 0.31):
+        ob = rbox((0.19, 0.36, 0.05), (x, -0.70, 0.08), 0.09, EYE)
+        ob.rotation_euler = (math.pi / 2, 0, 0)
+        ob.modifiers['b'].affect = 'EDGES'
+        ob.modifiers['b'].use_clamp_overlap = False
+        pill(ob)
+    rbox((0.42, 0.05, 0.055), (0, -0.70, -0.24), 0.02, MOUTH)
+    for x in (-0.93, 0.93):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.27, depth=0.2, location=(x, 0, 0), rotation=(0, math.pi / 2, 0), vertices=64)
+        q = bpy.context.object
+        q.data.materials.append(EDGE)
+        d = q.modifiers.new('b', 'BEVEL')
+        d.width = 0.05
+        d.segments = 5
+    rod((0, 0, 0.66), (0, 0, 1.02), 0.035, STEEL)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.105, location=(0, 0, 1.08), segments=40, ring_count=20)
+    bpy.context.object.data.materials.append(EYE)
+    for p in bpy.context.object.data.polygons:
+        p.use_smooth = True
+    rbox((0.62, 0.55, 0.3), (0, 0, -0.78), 0.1, EDGE)
+    rbox((2.3, 1.2, 1.2), (0, 0.05, -1.5), 0.45, SHELL, seg=14)
+
+if o.get('thing') == 'cup':
+    GOLD = mat('gold', '#f0b23a', 0.2, 1)
+    BASE = mat('base', '#0d0d0f', 0.18)
+    e = bpy.data.objects.new('cup', None)
+    sc.collection.objects.link(e)
+    lathe([(0, 0.92), (0.10, 0.93), (0.26, 1.02), (0.44, 1.22), (0.55, 1.5), (0.60, 1.85), (0.63, 2.05), (0.655, 2.07), (0.655, 2.11), (0.62, 2.12), (0.595, 2.07), (0.56, 1.85), (0.51, 1.5), (0.40, 1.25), (0.2, 1.1), (0, 1.06)], GOLD, e, 128)
+    lathe([(0.0, 0.4), (0.36, 0.4), (0.37, 0.43), (0.30, 0.48), (0.14, 0.56), (0.08, 0.68), (0.075, 0.74), (0.13, 0.78), (0.13, 0.82), (0.075, 0.86), (0.10, 0.93), (0, 0.94)], GOLD, e, 128)
+    lathe([(0, 0), (0.50, 0), (0.52, 0.02), (0.52, 0.16), (0.50, 0.18), (0.42, 0.19), (0.42, 0.38), (0.40, 0.40), (0, 0.40)], BASE, e, 128)
+    for s in (-1, 1):
+        cu = bpy.data.curves.new('h', 'CURVE')
+        cu.dimensions = '3D'
+        cu.bevel_depth = 0.042
+        cu.bevel_resolution = 8
+        cu.resolution_u = 24
+        sp = cu.splines.new('BEZIER')
+        pts = [((0.60, 1.9), (0.75, 2.02), (0.5, 1.8)), ((0.98, 1.78), (1.0, 1.6), (0.96, 1.95)), ((0.50, 1.36), (0.40, 1.33), (0.74, 1.36))]
+        sp.bezier_points.add(2)
+        for bp, (co, hr, hl) in zip(sp.bezier_points, pts):
+            bp.co = (s * co[0], 0, co[1])
+            bp.handle_right = (s * hr[0], 0, hr[1])
+            bp.handle_left = (s * hl[0], 0, hl[1])
+        cu.materials.append(GOLD)
+        sc.collection.objects.link(bpy.data.objects.new('h', cu))
 
 
 def area(loc, to, size, en, col):

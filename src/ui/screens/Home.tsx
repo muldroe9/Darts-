@@ -2,12 +2,11 @@ import { useMemo, useState } from 'react';
 import { cupName, cupWinner, openGames, roundName, roundOf, type Cup } from '../../game/cup';
 import { fmt2 } from '../../game/stats';
 import { hasProgress, matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
-import { greeting, initials, myX01, x01Totals, totals } from '../../store/me';
+import { greeting, initials, myX01, x01Totals } from '../../store/me';
 import type { Match, Mode, Prefs } from '../../store/storage';
-import { AimArt, BoardArt, BotArt, ClockArt, ScoreArt, TriArt } from '../components/Art';
 import { Sheet } from '../components/Controls';
-import { CupArt } from '../components/CupArt';
 import { Arrow, Close, Logo, Person, Play, Save, Share } from '../components/Icons';
+import { CardPhoto, Photo } from '../components/Photo';
 import { isIos, isStandalone } from '../device';
 
 /** How many matches the average on Home is about. */
@@ -36,7 +35,6 @@ export function Home(props: {
   const live = current && winnerOf(current) === null ? current : null;
   const name = prefs.name.trim();
 
-  const t = useMemo(() => totals(history, prefs.name), [history, prefs.name]);
   /** The average now: over the last matches, and it says so once there are more than those. */
   const [recentAvg, older] = useMemo(() => {
     const mine = myX01(history, prefs.name);
@@ -59,7 +57,7 @@ export function Home(props: {
   ];
 
   return (
-    <main className="screen screen--tabs">
+    <main className="screen screen--tabs screen--home">
       <header className="brand">
         <span className="brand__name x">
           <Logo />
@@ -72,122 +70,114 @@ export function Home(props: {
 
       <div className="home">
         <section className="hello" aria-label="Jij">
-          <span className="hello__kicker">{greeting()}</span>
-          <h1 className="hello__name x">{name || 'Welkom bij OCHE'}</h1>
-          <span className="hello__stats">
-            {recentAvg !== null ? (
-              <>
-                <span className="pill">
-                  <span className="pill__dot" aria-hidden />
-                  <span className="num">
-                    {older ? `laatste ${RECENT}: gem.` : 'gem.'} {fmt2(recentAvg)}
-                  </span>
-                </span>
-                {t.matches > 0 && (
-                  <span className="muted num">
-                    {t.matches} {t.matches === 1 ? 'wedstrijd' : 'wedstrijden'} · {t.wins} gewonnen
-                  </span>
-                )}
-              </>
-            ) : name ? (
-              <span className="muted num">
+          <div className="hello__who">
+            <span className="hello__label">{greeting()}</span>
+            <h1 className={`hello__name x${name.length > 10 ? ' hello__name--long' : ''}`}>{name || 'Welkom bij OCHE'}</h1>
+          </div>
+          {recentAvg !== null && (
+            <p className="hello__avg">
+              <span className="hello__label">{older ? `gem. laatste ${RECENT}` : 'gemiddelde'}</span>
+              <span className="hello__value x num">{fmt2(recentAvg)}</span>
+            </p>
+          )}
+          {recentAvg === null &&
+            (name ? (
+              <p className="hello__note">
                 {history.length
                   ? `${history.length} ${history.length === 1 ? 'potje' : 'potjes'} gespeeld`
                   : 'Gooi je eerste wedstrijd en je cijfers staan hier.'}
-              </span>
+              </p>
             ) : (
-              <button type="button" className="hello__link press" onClick={props.onProfile}>
+              <button type="button" className="hello__note hello__link press" onClick={props.onProfile}>
                 Zet je naam in je profiel, dan houden we jouw cijfers bij.
               </button>
-            )}
-          </span>
+            ))}
         </section>
 
         {live && (
-          <section className="section" aria-label="Lopende wedstrijd">
+          <section aria-label="Lopende wedstrijd">
             <button type="button" className="live press" onClick={props.onResume}>
-              <span className="live__top">
-                <span className="live__badge">
-                  <span className="live__pulse" aria-hidden />
-                  Bezig
-                </span>
-                <span className="live__mode x">{modeTitle(live)}</span>
+              <Photo of={photoOf(live)} />
+              <span className="live__badge">
+                <span className="live__pulse" aria-hidden />
+                Bezig
               </span>
-              <span className="live__score x num">{scoreLine(live)}</span>
+              <Standing match={live} />
               <span className="live__foot">
-                <span>Verder spelen · {modeLine(live)}</span>
+                <span>
+                  {modeTitle(live)} · {modeLine(live)}
+                </span>
                 <span className="live__go">
-                  <Play />
+                  <Play size={16} />
+                  Verder
                 </span>
               </span>
             </button>
-            <div className="resume-actions">
-              <button
-                type="button"
-                className="btn btn--ghost press"
-                onClick={() => (hasProgress(live) ? setConfirmStop(true) : props.onStop(false))}
-              >
-                Wedstrijd stoppen
-              </button>
-            </div>
+            <button
+              type="button"
+              className="live__stop press"
+              onClick={() => (hasProgress(live) ? setConfirmStop(true) : props.onStop(false))}
+            >
+              Wedstrijd stoppen
+            </button>
           </section>
         )}
 
-        <section className="play" aria-label="Spelen">
-          <button type="button" className="play__card play__card--volt press" onClick={props.onTogether}>
-            <BoardArt className="play__art play__art--board" color="rgb(11 11 12 / 0.22)" accent="#0B0B0C" />
-            <span className="play__title x">
-              Samen
-              <br />
-              spelen
-            </span>
-          </button>
-          <button type="button" className="play__card play__card--dark press" onClick={props.onVsBot}>
-            <BotArt className="play__art play__art--bot" />
-            <span className="play__title x">
-              Tegen
-              <br />
-              de bot
-            </span>
-          </button>
-        </section>
-
-        <button type="button" className="tcard press" onClick={props.onCup}>
-          <CupArt size={56} />
-          <span className="tcard__text">
-            <span className="tcard__title x">Toernooi</span>
-            {props.cup && cupWinner(props.cup) === null && (
-              <span className="tcard__sub">
-                {cupName(props.cup)} · {roundName(props.cup, roundOf(props.cup, openGames(props.cup)[0])).toLowerCase()}
+        <div className="cards">
+          <section className="play" aria-label="Spelen">
+            <button type="button" className="pcard play__card play__card--together press" onClick={props.onTogether}>
+              <CardPhoto of="samen" />
+              <span className="play__title x">
+                Samen
+                <br />
+                spelen
               </span>
-            )}
-          </span>
-          <Arrow size={20} />
-        </button>
-
-        {!live && (
-          <button type="button" className="quick press" onClick={props.onQuickStart}>
-            <span className="quick__top">
-              <span className="quick__go">
-                <Play size={20} />
+            </button>
+            <button type="button" className="pcard play__card play__card--bot press" onClick={props.onVsBot}>
+              <CardPhoto of="bot" />
+              <span className="play__title x">
+                Tegen
+                <br />
+                de bot
               </span>
+            </button>
+          </section>
+
+          <button type="button" className="pcard tcard press" onClick={props.onCup}>
+            <CardPhoto of="cup" />
+            <span className="tcard__text">
+              <span className="tcard__title x">Toernooi</span>
+              {props.cup && cupWinner(props.cup) === null && (
+                <span className="tcard__sub">
+                  {cupName(props.cup)} · {roundName(props.cup, roundOf(props.cup, openGames(props.cup)[0])).toLowerCase()}
+                </span>
+              )}
+            </span>
+            <Arrow size={20} />
+          </button>
+
+          {!live && (
+            <button type="button" className="quick press" onClick={props.onQuickStart}>
               <span className="quick__text">
-                <span className="quick__title">Snel starten</span>
-                <span className="quick__sub">In je eentje</span>
+                <span className="quick__head">
+                  <span className="quick__title x">Snel starten</span>
+                  <span className="quick__sub">in je eentje</span>
+                </span>
+                <span className="quick__facts">
+                  {quickFacts.map(([label, value]) => (
+                    <span key={label} className="quick__fact">
+                      <span className="quick__label">{label}</span>
+                      <span className="quick__value num">{value}</span>
+                    </span>
+                  ))}
+                </span>
               </span>
-            </span>
-            <span className="quick__match">
-              <span className="quick__facts">
-                {quickFacts.map(([label, value]) => (
-                  <span key={label} className="quick__fact">
-                    <span className="quick__label">{label}</span>
-                    <span className="quick__value num">{value}</span>
-                  </span>
-                ))}
+              <span className="quick__go">
+                <Play size={24} />
               </span>
-            </span>
-          </button>
-        )}
+            </button>
+          )}
+        </div>
 
         {/* Notices sit under the play cards, so starting a game never moves down. */}
         {installTip && (
@@ -232,23 +222,23 @@ export function Home(props: {
             </h2>
           </div>
           <div className="ptiles">
-            <button type="button" className="ptile press" onClick={() => props.onSetup('clock')}>
-              <ClockArt className="ptile__art" />
+            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('clock')}>
+              <CardPhoto of="clock" />
               <span className="ptile__title x">Rond de klok</span>
               <span className="ptile__sub">Van 1 tot 20</span>
             </button>
-            <button type="button" className="ptile press" onClick={() => props.onSetup('bobs27')}>
-              <ScoreArt text="27" className="ptile__art ptile__art--text" />
+            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('bobs27')}>
+              <CardPhoto of="bobs" />
               <span className="ptile__title x">Bob's 27</span>
               <span className="ptile__sub">Alle dubbels</span>
             </button>
-            <button type="button" className="ptile press" onClick={() => props.onSetup('checkout')}>
-              <ScoreArt text="121" className="ptile__art ptile__art--text" />
+            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('checkout')}>
+              <CardPhoto of="c121" />
               <span className="ptile__title x">121</span>
               <span className="ptile__sub">Uitgooien</span>
             </button>
-            <button type="button" className="ptile press" onClick={() => props.onSetup('scoring')}>
-              <ScoreArt text="T20" className="ptile__art ptile__art--text" />
+            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('scoring')}>
+              <CardPhoto of="scoren" />
               <span className="ptile__title x">Scoren</span>
               <span className="ptile__sub">Punten op T20</span>
             </button>
@@ -262,13 +252,13 @@ export function Home(props: {
             </h2>
           </div>
           <div className="ptiles">
-            <button type="button" className="ptile press" onClick={() => props.onSetup('shanghai')}>
-              <TriArt className="ptile__art" />
+            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('shanghai')}>
+              <CardPhoto of="shanghai" />
               <span className="ptile__title x">Shanghai</span>
               <span className="ptile__sub">Nummer per ronde</span>
             </button>
-            <button type="button" className="ptile press" onClick={() => props.onSetup('killer')}>
-              <AimArt className="ptile__art" />
+            <button type="button" className="pcard ptile press" onClick={() => props.onSetup('killer')}>
+              <CardPhoto of="killer" />
               <span className="ptile__title x">Killer</span>
               <span className="ptile__sub">Laatste over wint</span>
             </button>
@@ -311,9 +301,22 @@ export function Home(props: {
   );
 }
 
-function scoreLine(m: Match): string {
+/** The names with their score under each other; who is behind steps back. */
+function Standing({ match: m }: { match: Match }) {
   const score = matchScore(m);
-  if (m.players.length === 1) return `${m.players[0]} ${score[0]}`;
-  if (m.players.length === 2) return `${m.players[0]} ${score[0]}–${score[1]} ${m.players[1]}`;
-  return m.players.map((p, i) => `${p} ${score[i]}`).join(' · ');
+  const top = Math.max(...score);
+  return (
+    <span className={`standing x${m.players.length > 3 ? ' standing--many' : ''}`}>
+      {m.players.map((p, i) => (
+        <span key={i} className={`standing__row${score[i] < top ? ' standing__row--behind' : ''}`}>
+          <span className="standing__name">{p}</span> <span className="num">{score[i]}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function photoOf(m: Match) {
+  if (m.mode === 'x01' || m.mode === 'cricket') return m.mode;
+  return m.mode === 'shanghai' || m.mode === 'killer' ? 'party' : 'training';
 }
