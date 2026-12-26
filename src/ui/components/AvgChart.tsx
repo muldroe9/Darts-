@@ -5,6 +5,10 @@ export interface Point {
   id: string;
   value: number;
   label: string;
+  /** Place on the axis; a gap in time is a gap in the line. */
+  pos: number;
+  /** Under the number when touched, instead of the label. */
+  note?: string;
 }
 
 const H = 168;
@@ -32,8 +36,17 @@ const tickText = (v: number) =>
     ? String(v)
     : v.toFixed(v * 4 === Math.round(v * 4) && v * 2 !== Math.round(v * 2) ? 2 : 1).replace('.', ',');
 
-/** One series per match, oldest left: your three-dart average, or marks per round in Cricket. */
-export function AvgChart({ points, name = 'Gemiddelde', minSpan = 10 }: { points: Point[]; name?: string; minSpan?: number }) {
+/** One series, oldest left: your three-dart average, or marks per round in Cricket. */
+export function AvgChart(props: {
+  points: Point[];
+  name: string;
+  /** What one point stands for. */
+  per: string;
+  minSpan: number;
+  /** A line to reach. */
+  goal?: number;
+}) {
+  const { points, name, minSpan, goal } = props;
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(320);
   const [active, setActive] = useState<number | null>(null);
@@ -47,17 +60,23 @@ export function AvgChart({ points, name = 'Gemiddelde', minSpan = 10 }: { points
   }, []);
 
   const values = points.map((p) => p.value);
-  const t = ticks(Math.min(...values), Math.max(...values), minSpan);
+  const range = goal === undefined ? values : [...values, goal];
+  const t = ticks(Math.min(...range), Math.max(...range), minSpan);
   const yMin = t[0];
   const yMax = t[t.length - 1];
   const plotW = w - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
-  const x = (i: number) => PAD.left + (points.length === 1 ? plotW / 2 : (i / (points.length - 1)) * plotW);
+  const span = points[points.length - 1].pos - points[0].pos;
+  const x = (i: number) => PAD.left + (span ? (points[i].pos - points[0].pos) / span : 0.5) * plotW;
   const y = (v: number) => PAD.top + (1 - (v - yMin) / (yMax - yMin || 1)) * plotH;
 
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`).join(' ');
   const area = `${line} L${x(points.length - 1).toFixed(1)} ${PAD.top + plotH} L${x(0).toFixed(1)} ${PAD.top + plotH} Z`;
   const lastI = points.length - 1;
+  // The goal is named at the end of its line; next to the last number it steps aside.
+  const lastY = y(points[lastI].value);
+  const goalY = goal === undefined ? 0 : y(goal);
+  const goalTextY = Math.abs(goalY - lastY) < 15 ? lastY + (goalY <= lastY ? -15 : 15) : goalY;
 
   const pick = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -76,7 +95,7 @@ export function AvgChart({ points, name = 'Gemiddelde', minSpan = 10 }: { points
   };
 
   const a = active !== null ? points[active] : null;
-  const tipLeft = active !== null ? Math.min(Math.max(x(active), 60), w - 60) : 0;
+  const tipLeft = active !== null ? Math.min(Math.max(x(active), a?.note ? 96 : 60), w - (a?.note ? 96 : 60)) : 0;
 
   return (
     <div className="chart" ref={wrap}>
@@ -84,7 +103,7 @@ export function AvgChart({ points, name = 'Gemiddelde', minSpan = 10 }: { points
         width={w}
         height={H}
         role="img"
-        aria-label={`${name} per wedstrijd, ${points.length} wedstrijden, laatste ${fmt2(points[lastI].value)}`}
+        aria-label={`${name} per ${props.per}${goal === undefined ? '' : `, doel ${tickText(goal)}`}: ${points.map((p) => `${p.label} ${fmt2(p.value)}`).join(', ')}`}
         tabIndex={0}
         onPointerMove={pick}
         onPointerDown={pick}
@@ -106,6 +125,22 @@ export function AvgChart({ points, name = 'Gemiddelde', minSpan = 10 }: { points
             </text>
           </g>
         ))}
+        {goal !== undefined && (
+          <>
+            <line
+              x1={PAD.left}
+              x2={w - PAD.right + 4}
+              y1={goalY}
+              y2={goalY}
+              stroke="#9C9CA3"
+              strokeWidth="1.5"
+              strokeDasharray="6 4"
+            />
+            <text x={w - PAD.right + 9} y={goalTextY + 4} className="chart__goal">
+              Doel {tickText(goal)}
+            </text>
+          </>
+        )}
         {points.length > 1 && <path d={area} fill="url(#avgfill)" />}
         {points.length > 1 && (
           <path d={line} fill="none" stroke="#CCFF33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
@@ -134,7 +169,7 @@ export function AvgChart({ points, name = 'Gemiddelde', minSpan = 10 }: { points
       {a && (
         <div className="chart__tip" style={{ left: tipLeft }} role="status">
           <span className="chart__tip-value x num">{fmt2(a.value)}</span>
-          <span className="chart__tip-label">{a.label}</span>
+          <span className="chart__tip-label">{a.note ?? a.label}</span>
         </div>
       )}
     </div>

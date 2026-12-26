@@ -463,6 +463,7 @@ export function App() {
     screen = (
       <Stats
         onPlay={() => goTab('start')}
+        onGoals={(goals) => setPrefs((p) => ({ ...p, goals }))}
         prefs={prefs}
         history={history}
         onOpen={(id) => setView({ name: 'result', id, from: 'stats' })}

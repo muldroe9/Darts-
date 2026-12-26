@@ -1,3 +1,4 @@
+import { cleanGoals, type Goals } from './progress';
 import { isBotId } from '../game/bot';
 import { isCup, type Cup, type FriendsSetup } from '../game/cup';
 import type { CricketConfig, CricketEvent } from '../game/cricket';
@@ -136,6 +137,8 @@ export interface Prefs {
   trophies: Trophy[];
   /** The last tournament with friends as it was set up. */
   friends: FriendsSetup | null;
+  /** What the owner wants to reach, per game. */
+  goals: Goals;
 }
 
 export interface Trophy {
@@ -182,6 +185,7 @@ export const DEFAULT_PREFS: Prefs = {
   mates: [],
   trophies: [],
   friends: null,
+  goals: {},
 };
 
 const KEYS = { current: 'oche.current.v1', history: 'oche.history.v1', prefs: 'oche.prefs.v1', cup: 'oche.cup.v1' };
@@ -254,6 +258,7 @@ export function normalizePrefs(p: Partial<Prefs>): Prefs {
     mates: Array.isArray(p.mates) ? p.mates.filter((n) => typeof n === 'string') : [],
     trophies: Array.isArray(p.trophies) ? p.trophies.filter(isTrophy) : [],
     friends: cleanFriends(p.friends),
+    goals: cleanGoals(p.goals),
   };
 }
 

@@ -37,6 +37,8 @@ export function Stepper(props: {
   min: number;
   max: number;
   onChange: (n: number) => void;
+  /** How the number reads, when it is not the count itself. */
+  format?: (n: number) => string;
 }) {
   const { value, min, max, onChange } = props;
   return (
@@ -55,7 +57,7 @@ export function Stepper(props: {
         <Minus />
       </button>
       <span className="stepper__value x num" aria-live="polite">
-        {value}
+        {props.format ? props.format(value) : value}
       </span>
       <button
         type="button"

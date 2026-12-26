@@ -4833,3 +4833,75 @@ button.notice {
     padding-block: 4px;
   }
 }
+
+/* ---------- Progress and the goal ---------- */
+
+.card__side {
+  font-size: 13px;
+  color: var(--grijs);
+  white-space: nowrap;
+}
+
+.card > .seg {
+  background: var(--zwart);
+}
+
+.chart__goal {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--grijs);
+  font-family: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__tip-label {
+  white-space: nowrap;
+}
+
+.goal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--staal);
+}
+
+.goal__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.goal__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.goal__title {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.goal__sub {
+  font-size: 13px;
+  color: var(--grijs);
+}
+
+.goal__btn {
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.goal__bar {
+  display: block;
+}
+
+/* Never empty: a start is a start. */
+.goal__bar span {
+  min-width: 10px;
+}

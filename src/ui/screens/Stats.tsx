@@ -17,7 +17,8 @@ import {
 import { doubleTotals } from '../../store/doubles';
 import { BotFace } from '../components/Art';
 import { isGameMode, TRAINING_MODES, type CricketMatch, type Match, type Prefs, type X01Match } from '../../store/storage';
-import { AvgChart } from '../components/AvgChart';
+import type { Goals } from '../../store/progress';
+import { ProgressCard } from '../components/ProgressCard';
 import { DoublesCard } from '../components/DoublesCard';
 import { Segmented } from '../components/Controls';
 import { Arrow, Chevron } from '../components/Icons';
@@ -48,12 +49,18 @@ const MIN_TREND = 3;
 
 const when = (m: Match) => m.finishedAt ?? m.startedAt;
 
-export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: string) => void; onPlay: () => void }) {
+export function Stats(props: {
+  prefs: Prefs;
+  history: Match[];
+  onOpen: (id: string) => void;
+  onPlay: () => void;
+  onGoals: (g: Goals) => void;
+}) {
   const { prefs, history } = props;
-  const [mode, setMode] = useState<Kind>(() => {
-    if (history.some((m) => m.mode === 'x01') || !history.length) return 'x01';
-    return history.some((m) => m.mode === 'cricket') ? 'cricket' : 'training';
-  });
+  const [picked, setMode] = useState<Kind | null>(null);
+  // Until one is picked: the first kind that was played, also when the history comes in after the screen.
+  const played = (['x01', 'cricket', 'training', 'party'] as const).find((k) => history.some((m) => kindOf(m) === k));
+  const mode = picked ?? played ?? 'x01';
   const [period, setPeriod] = useState<Period>('all');
   // The list grows by a page at a time: thousands of rows at once would make the screen slow.
   const [shown, setShown] = useState(PAGE);
@@ -84,19 +91,16 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
 
   const doubles = useMemo(() => (mode === 'training' ? doubleTotals(list, prefs.name) : []), [mode, list, prefs.name]);
 
-  const points = games
-    ? []
-    : mode === 'x01'
-      ? x
-          .filter((r) => r.stats.darts > 0 && charted(r.match))
-          .slice(0, 20)
-          .reverse()
-          .map((r) => ({ id: r.match.id, value: r.stats.average, label: shortDate(when(r.match)) }))
-      : c
-          .filter((r) => r.rounds > 0 && charted(r.match))
-          .slice(0, 20)
-          .reverse()
-          .map((r) => ({ id: r.match.id, value: r.mpr, label: shortDate(when(r.match)) }));
+  // The whole history, for the goal; in the list above when no period is chosen.
+  const allX = useMemo(
+    () => myX01(history, prefs.name).filter((r) => r.stats.darts > 0 && charted(r.match)),
+    [history, prefs.name],
+  );
+  const allC = useMemo(
+    () => myCricket(history, prefs.name).filter((r) => r.rounds > 0 && charted(r.match)),
+    [history, prefs.name],
+  );
+  const inPeriod = useMemo(() => new Set(list), [list]);
 
   const perMatch = new Map<string, string>([
     ...x.map((r) => [r.match.id, `gem. ${fmt2(r.stats.average)}`] as const),
@@ -196,6 +200,17 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                 />
               </div>
               {xb && <TrendNote period={period} />}
+              <ProgressCard
+                key="x01"
+                kind="x01"
+                rows={allX.filter((r) => inPeriod.has(r.match))}
+                all={allX}
+                whole={period === 'all'}
+                at={(r) => when(r.match)}
+                valueOf={(rows) => x01Totals(rows).average}
+                goal={prefs.goals.x01}
+                onGoal={(x01) => props.onGoals({ ...prefs.goals, x01 })}
+              />
 
               <section className="card" aria-labelledby="scores-h">
                 <div className="card__head">
@@ -219,10 +234,8 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                       <dt className="spread__label">{label}</dt>
                       <dd
                         className="spread__value x num"
-                        // From a thousand on the number has to give way to its tile.
-                        style={
-                          n > 999 ? { fontSize: `min(${64 / String(n).length}px, ${14.8 / String(n).length}vw)` } : undefined
-                        }
+                        // From a hundred on the number has to give way to its tile.
+                        style={n > 99 ? { fontSize: `min(${64 / String(n).length}px, ${14.8 / String(n).length}vw)` } : undefined}
                       >
                         {n}
                       </dd>
@@ -242,34 +255,18 @@ export function Stats(props: { prefs: Prefs; history: Match[]; onOpen: (id: stri
                 <Tile value={String(ct.marks)} label="Marks totaal" />
               </div>
               {cb && <TrendNote period={period} />}
+              <ProgressCard
+                key="cricket"
+                kind="cricket"
+                rows={allC.filter((r) => inPeriod.has(r.match))}
+                all={allC}
+                whole={period === 'all'}
+                at={(r) => when(r.match)}
+                valueOf={(rows) => cricketTotals(rows).mpr}
+                goal={prefs.goals.cricket}
+                onGoal={(cricket) => props.onGoals({ ...prefs.goals, cricket })}
+              />
             </>
-          )}
-
-          {list.length > 0 && !games && (
-            <section className="card" aria-labelledby="chart-h">
-              <div className="card__head">
-                <h2 className="card__title" id="chart-h">
-                  {mode === 'x01' ? 'Gemiddelde per wedstrijd' : 'Marks per ronde per wedstrijd'}
-                </h2>
-                {points.length > 1 && (
-                  <span className="muted" style={{ fontSize: 13 }}>
-                    laatste {points.length}
-                  </span>
-                )}
-              </div>
-              {points.length > 1 ? (
-                <AvgChart
-                  key={mode}
-                  points={points}
-                  name={mode === 'x01' ? 'Gemiddelde' : 'Marks per ronde'}
-                  minSpan={mode === 'x01' ? 10 : 1}
-                />
-              ) : (
-                <p className="hint" style={{ margin: 0 }}>
-                  Na twee wedstrijden zie je hier hoe je je ontwikkelt.
-                </p>
-              )}
-            </section>
           )}
 
           {list.length > 0 && !games && <FriendTable list={list} name={prefs.name} />}
