@@ -5,6 +5,8 @@ import { diff, pointsOf, stepFor, type Trend } from '../course';
 import { AvgChart } from './AvgChart';
 import { Sheet, Stepper } from './Controls';
 import { Chevron } from './Icons';
+import { Photo } from './Photo';
+import { Delta } from './StatBlocks';
 
 /** What differs between X01 and Cricket: the name of the number and the size of a step. */
 const KINDS = {
@@ -48,14 +50,15 @@ export function ProgressCard<T>(props: {
 
   return (
     <section className="card hero" aria-labelledby="chart-h">
+      <Photo of={props.kind} />
       <div className="hero__top">
         <h2 className="hero__name" id="chart-h">
           {k.name}
         </h2>
         <p className={`hero__value x num${value.length > 5 ? ' hero__value--long' : ''}`}>{value}</p>
-        {trend && (
+        {trend && /[1-9]/.test(trend.text) && (
           <p className="hero__trend num">
-            <span className={`x${trend.up ? ' hero__up' : ''}`}>{trend.text}</span>
+            <Delta trend={trend} />
             {trend.than}
           </p>
         )}
@@ -79,17 +82,27 @@ export function ProgressCard<T>(props: {
       {now !== null && (
         <button type="button" className="goal press" onClick={() => setEditing(true)}>
           <span className="goal__text num">
-            <span>
-              <b>{goal ? `Doel ${goalText(goal.value)}` : 'Kies een doel'}</b>
-              {goal && (now >= goal.value ? ' gehaald' : ` · nog ${text(gap(goal.value - now, k.digits), k.digits)}`)}
-            </span>
-            {goal && (
-              <span className="goal__sub">
-                laatste {last.length === 1 ? 'wedstrijd' : last.length}: {fmt2(now)}
-              </span>
+            {goal ? (
+              <>
+                <span>
+                  Laatste {last.length === 1 ? 'wedstrijd' : last.length}: <b>{fmt2(now)}</b>
+                </span>
+                <span className="goal__sub">
+                  {now >= goal.value
+                    ? 'doel gehaald'
+                    : `nog ${text(gap(goal.value - now, k.digits), k.digits)} tot ${goalText(goal.value)}`}
+                </span>
+              </>
+            ) : (
+              <b>Kies een doel</b>
             )}
           </span>
           <Chevron size={16} />
+          {goal && (
+            <span className="goal__bar" aria-hidden>
+              <span style={{ width: `${reached(goal, now) * 100}%` }} />
+            </span>
+          )}
         </button>
       )}
 
@@ -111,6 +124,10 @@ export function ProgressCard<T>(props: {
     </section>
   );
 }
+
+/** How far along, from where they stood when they set the goal. */
+const reached = (g: Goal, now: number) =>
+  now >= g.value ? 1 : Math.max(0.03, Math.min(1, (now - g.from) / (g.value - g.from || 1)));
 
 const text = (n: number, digits: number) => n.toFixed(digits).replace('.', ',');
 /** Rounded up: never "nog 0,0" while the goal is not reached. */

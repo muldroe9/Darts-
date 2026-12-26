@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { fmt2, fmtPct } from '../../game/stats';
 import { MODE_NAME, headline, matchScore, modeTitle, replay, shortDate, soloResult, winnerOf } from '../../store/match';
 import { BOT_LEVELS, botName, tier } from '../../game/bot';
@@ -19,15 +19,16 @@ import {
   type X01Totals,
 } from '../../store/me';
 import { doubleTotals } from '../../store/doubles';
-import { BotFace } from '../components/Art';
+import { AimArt, BotFace, ClockArt, TriArt } from '../components/Art';
+import { Photo } from '../components/Photo';
 import { isGameMode, TRAINING_MODES, type CricketMatch, type Match, type Prefs, type X01Match } from '../../store/storage';
 import type { Goals } from '../../store/progress';
 import { ProgressCard } from '../components/ProgressCard';
 import { DoublesCard } from '../components/DoublesCard';
-import { Cells, StatRows, WinCard, type Cell, type Stat } from '../components/StatBlocks';
+import { Cells, Columns, Split, StatTiles, WinCard, type Cell, type Stat } from '../components/StatBlocks';
 import { diff, pointsOf, stepFor, type Trend } from '../course';
 import { Segmented } from '../components/Controls';
-import { Chevron } from '../components/Icons';
+import { BoltIcon, Chevron, CrownIcon, FinishIcon } from '../components/Icons';
 
 type Period = 'all' | '30' | '7';
 type Kind = 'x01' | 'cricket' | 'training' | 'party';
@@ -137,7 +138,8 @@ export function Stats(props: {
   const lineX = allX.filter((r) => inPeriod.has(r.match));
   const statsX = xStats(x01Lines(lineX, xt), xt, xb && x01Totals(sameStart(myX01(before, prefs.name), xt.start)), xb, whole);
   /** A record with the day it was set, that opens the match. */
-  const record = (label: string, value: string, m: Match | null, unit?: string): Cell => ({
+  const record = (label: string, value: string, m: Match | null, unit?: string, icon?: ReactNode): Cell => ({
+    icon,
     label,
     value,
     sub: m && [unit, day(when(m))].filter(Boolean).join(' · '),
@@ -151,7 +153,8 @@ export function Stats(props: {
       </header>
 
       {history.length === 0 ? (
-        <section className="blank">
+        <section className="blank blank--photo">
+          <Photo of="x01" />
           <h2 className="blank__title x">Nog geen wedstrijden</h2>
           <p className="hint">Na je eerste wedstrijd zie je hier je gemiddelde, je finishes en hoe je je ontwikkelt.</p>
           <button type="button" className="btn btn--volt press" onClick={props.onPlay}>
@@ -198,6 +201,19 @@ export function Stats(props: {
             </p>
           ) : games ? (
             <>
+              <section className="card hero hero--count" aria-label="Gespeeld">
+                <Photo of={mode} />
+                <div className="hero__top">
+                  <h2 className="hero__name">
+                    {
+                      (mode === 'training' ? ['Training', 'Trainingen'] : ['Partyspel', 'Partyspellen'])[
+                        list.length === 1 ? 0 : 1
+                      ]
+                    }
+                  </h2>
+                  <p className="hero__value x num">{list.length}</p>
+                </div>
+              </section>
               {mode === 'training' && <DoublesCard doubles={doubles} />}
               <div className="pair">
                 {gt.map((g) => (
@@ -220,30 +236,41 @@ export function Stats(props: {
                 goal={prefs.goals.x01}
                 onGoal={(x01) => props.onGoals({ ...prefs.goals, x01 })}
               />
+              <StatTiles key={period} stats={statsX} />
               <div className="pair">
-                <StatRows key={period} stats={statsX} />
-                <div className="stack">
-                  {xt.matches > 0 && <WinCard wins={xt.wins} matches={xt.matches} last={form(x)} />}
-                  {(xt.bestAverage !== null || xt.highestFinish > 0) && (
-                    <section className="card" aria-labelledby="best-h">
-                      <h2 className="card__title x" id="best-h">
-                        Records
-                      </h2>
-                      <Cells
-                        cells={[
-                          record('Hoogste finish', xt.highestFinish ? String(xt.highestFinish) : '–', xt.recordIn.finish),
-                          record(
-                            xt.legStart ? `Beste leg ${xt.legStart}` : 'Beste leg',
-                            xt.bestLeg !== null ? String(xt.bestLeg) : '–',
-                            xt.recordIn.leg,
-                            'pijlen',
-                          ),
-                          record('Beste gem.', xt.bestAverage !== null ? fmt2(xt.bestAverage) : '–', xt.recordIn.average),
-                        ]}
-                      />
-                    </section>
-                  )}
-                </div>
+                {xt.matches > 0 && <WinCard wins={xt.wins} matches={xt.matches} last={form(x)} />}
+                {(xt.bestAverage !== null || xt.highestFinish > 0) && (
+                  <section className="card gold" aria-labelledby="best-h">
+                    <h2 className="card__title x" id="best-h">
+                      Records
+                    </h2>
+                    <Cells
+                      cells={[
+                        record(
+                          'Hoogste finish',
+                          xt.highestFinish ? String(xt.highestFinish) : '–',
+                          xt.recordIn.finish,
+                          undefined,
+                          <FinishIcon size={24} />,
+                        ),
+                        record(
+                          xt.legStart ? `Beste leg ${xt.legStart}` : 'Beste leg',
+                          xt.bestLeg !== null ? String(xt.bestLeg) : '–',
+                          xt.recordIn.leg,
+                          'pijlen',
+                          <BoltIcon size={24} />,
+                        ),
+                        record(
+                          'Beste gem.',
+                          xt.bestAverage !== null ? fmt2(xt.bestAverage) : '–',
+                          xt.recordIn.average,
+                          undefined,
+                          <CrownIcon size={24} />,
+                        ),
+                      ]}
+                    />
+                  </section>
+                )}
               </div>
               <div className="pair">
                 <div className="stack">
@@ -257,15 +284,15 @@ export function Stats(props: {
                         {xt.legs} {xt.legs === 1 ? 'leg' : 'legs'}
                       </span>
                     </div>
-                    <Cells
-                      cells={(
+                    <Columns
+                      items={(
                         [
-                          ['180', xt.s180],
-                          ['140–179', xt.s140],
-                          ['100–139', xt.s100],
                           ['60–99', xt.s60],
+                          ['100–139', xt.s100],
+                          ['140–179', xt.s140],
+                          ['180', xt.s180],
                         ] as const
-                      ).map(([label, n]) => ({ label, value: String(n), sub: `${perLeg(n)}/leg` }))}
+                      ).map(([label, value]) => ({ label, value, sub: `${perLeg(value)}/leg` }))}
                     />
                   </section>
                 </div>
@@ -308,7 +335,8 @@ export function Stats(props: {
                 <h2 className="card__title x" id="matches-h">
                   Wedstrijden
                 </h2>
-                <span className="card__side num">{list.length} gespeeld</span>
+                {/* For the games the number leads the page. */}
+                {!games && <span className="card__side num">{list.length} gespeeld</span>}
               </div>
               {byMonth(list.slice(0, shown)).map(([month, rows]) => (
                 <div key={month} className="recent">
@@ -380,7 +408,7 @@ const at = (r: { match: Match }) => when(r.match);
 const form = (rows: { match: Match; won: boolean }[]) =>
   rows
     .filter((r) => versus(r.match))
-    .slice(0, 10)
+    .slice(0, 5)
     .map((r) => r.won)
     .reverse();
 
@@ -478,6 +506,7 @@ function Opponents({ list, prefs, onOpen }: { list: Match[]; prefs: Prefs; onOpe
               </span>
               <Score r={f} />
               <Chevron size={16} />
+              <Split won={f.won} lost={f.lost} />
             </button>
             {open === f.name && (
               <ul className="botrec__bots">
@@ -511,6 +540,7 @@ function Opponents({ list, prefs, onOpen }: { list: Match[]; prefs: Prefs; onOpe
               </span>
               <Score r={bots} />
               <Chevron size={16} />
+              <Split won={bots.won} lost={bots.lost} />
             </button>
             {open === BOTS && (
               <ul className="botrec__bots">
@@ -562,6 +592,16 @@ function Score({ r }: { r: { won: number; lost: number } }) {
   );
 }
 
+/** The mark of each game, as on the home screen. */
+const GAME_ART: Record<GameTotals['mode'], ReactNode> = {
+  clock: <ClockArt />,
+  bobs27: <span className="x">27</span>,
+  checkout: <span className="x">121</span>,
+  scoring: <span className="x">T20</span>,
+  shanghai: <TriArt />,
+  killer: <AimArt />,
+};
+
 function GameCard({ g }: { g: GameTotals }) {
   const n = (v: number | null, digits = 0) => (v === null ? '–' : digits ? fmt2(v) : String(Math.round(v)));
   const tiles: [string, string][] =
@@ -600,8 +640,11 @@ function GameCard({ g }: { g: GameTotals }) {
                 ];
   if (g.versus) tiles.push([`${g.wins}/${g.versus}`, 'Gewonnen']);
   return (
-    <section className="card" aria-labelledby={`g-${g.mode}${g.variant ?? ''}`}>
+    <section className="card game" aria-labelledby={`g-${g.mode}${g.variant ?? ''}`}>
       <div className="card__head">
+        <span className="game__art" aria-hidden>
+          {GAME_ART[g.mode]}
+        </span>
         <h2 className="card__title x" id={`g-${g.mode}${g.variant ?? ''}`}>
           {MODE_NAME[g.mode]}
           {g.variant && (g.variant === 'double' ? ' · dubbels' : ' · triples')}

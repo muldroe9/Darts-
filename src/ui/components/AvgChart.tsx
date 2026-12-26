@@ -30,10 +30,32 @@ function ticks(min: number, max: number, minSpan: number): number[] {
   return out;
 }
 
-const tickText = (v: number) =>
-  Number.isInteger(v)
-    ? String(v)
-    : v.toFixed(v * 4 === Math.round(v * 4) && v * 2 !== Math.round(v * 2) ? 2 : 1).replace('.', ',');
+const decimals = (v: number) => (Number.isInteger(v) ? 0 : Number.isInteger(v * 2) ? 1 : 2);
+const tickText = (v: number, digits = decimals(v)) => v.toFixed(digits).replace('.', ',');
+
+/**
+ * A smooth path through the points that never goes past them: a curve must not show a high that was not thrown.
+ * Monotone cubic, after Fritsch and Carlson.
+ */
+export function smooth(xy: number[][]): string {
+  const n = xy.length;
+  const f = (v: number) => v.toFixed(1);
+  const slope = (i: number) => (xy[i + 1][1] - xy[i][1]) / (xy[i + 1][0] - xy[i][0] || 1);
+  const tangent = xy.map((_, i) => {
+    if (i === 0) return n > 1 ? slope(0) : 0;
+    if (i === n - 1) return slope(n - 2);
+    const [a, b] = [slope(i - 1), slope(i)];
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  });
+  return xy
+    .map(([x, y], i) => {
+      if (i === 0) return `M${f(x)} ${f(y)}`;
+      const [px, py] = xy[i - 1];
+      const d = (x - px) / 3;
+      return `C${f(px + d)} ${f(py + tangent[i - 1] * d)} ${f(x - d)} ${f(y - tangent[i] * d)} ${f(x)} ${f(y)}`;
+    })
+    .join('');
+}
 
 /** One series, oldest left: your three-dart average, or marks per round in Cricket. */
 export function AvgChart(props: {
@@ -64,6 +86,8 @@ export function AvgChart(props: {
   const values = points.map((p) => p.value);
   const range = goal === undefined ? values : [...values, goal];
   const t = ticks(Math.min(...range), Math.max(...range), minSpan);
+  // One scale, one number of decimals.
+  const digits = Math.max(...t.map(decimals));
   const yMin = t[0];
   const yMax = t[t.length - 1];
   const plotW = w - PAD.left - PAD.right;
@@ -72,7 +96,7 @@ export function AvgChart(props: {
   const x = (i: number) => PAD.left + (span ? (points[i].pos - points[0].pos) / span : 0.5) * plotW;
   const y = (v: number) => PAD.top + (1 - (v - yMin) / (yMax - yMin || 1)) * plotH;
 
-  const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`).join(' ');
+  const line = smooth(points.map((p, i) => [x(i), y(p.value)]));
   const area = `${line} L${x(points.length - 1).toFixed(1)} ${PAD.top + plotH} L${x(0).toFixed(1)} ${PAD.top + plotH} Z`;
   const lastI = points.length - 1;
   // The goal is named at the end of its line; next to the last number it steps aside.
@@ -115,7 +139,7 @@ export function AvgChart(props: {
       >
         <defs>
           <linearGradient id="avgfill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#CCFF33" stopOpacity="0.18" />
+            <stop offset="0%" stopColor="#CCFF33" stopOpacity="0.36" />
             <stop offset="100%" stopColor="#CCFF33" stopOpacity="0" />
           </linearGradient>
         </defs>
@@ -123,7 +147,7 @@ export function AvgChart(props: {
           <g key={v}>
             <line x1={PAD.left} x2={w - PAD.right + 8} y1={y(v)} y2={y(v)} stroke="#2E2E33" strokeWidth="1" />
             <text x={PAD.left - 8} y={y(v) + 4} textAnchor="end" className="chart__tick">
-              {tickText(v)}
+              {tickText(v, digits)}
             </text>
           </g>
         ))}
@@ -145,8 +169,10 @@ export function AvgChart(props: {
         )}
         {points.length > 1 && <path d={area} fill="url(#avgfill)" />}
         {points.length > 1 && (
-          <path d={line} fill="none" stroke="#CCFF33" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={line} fill="none" stroke="#CCFF33" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         )}
+        {points.length <= 12 &&
+          points.slice(0, -1).map((p, i) => <circle key={p.id} cx={x(i)} cy={y(p.value)} r="3.5" className="chart__dot" />)}
         <circle cx={x(lastI)} cy={y(points[lastI].value)} r="5" fill="#CCFF33" stroke="#17171A" strokeWidth="2" />
         {active !== lastI && (
           <text x={x(lastI) + 9} y={y(points[lastI].value) + 4} className="chart__direct">

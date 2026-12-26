@@ -175,3 +175,26 @@ export const Grip = ({ size = 18 }: P) => (
     <circle cx="15" cy="19" r="1.8" />
   </svg>
 );
+
+/** A dart's way into a double: the highest finish. */
+export const FinishIcon = ({ size = 18 }: P) => (
+  <svg {...base(size)}>
+    <circle cx="11" cy="13" r="8" />
+    <circle cx="11" cy="13" r="3" />
+    <path d="M11 13l9.5-9.5M17 3.5V7h3.5" />
+  </svg>
+);
+
+/** The quickest leg. */
+export const BoltIcon = ({ size = 18 }: P) => (
+  <svg {...base(size)}>
+    <path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z" />
+  </svg>
+);
+
+/** The best match. */
+export const CrownIcon = ({ size = 18 }: P) => (
+  <svg {...base(size)}>
+    <path d="M4 18.5h16M4.5 14.5L3 6.5l5 3.5 4-6 4 6 5-3.5-1.5 8z" />
+  </svg>
+);

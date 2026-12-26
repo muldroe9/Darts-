@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { fmtPct } from '../../game/stats';
 import type { By, Trend } from '../course';
-import { AvgChart, type Point } from './AvgChart';
-import { Chevron } from './Icons';
+import { AvgChart, smooth, type Point } from './AvgChart';
 
 const PER: Record<By, string> = { match: 'wedstrijd', week: 'week', month: 'maand' };
 
@@ -21,38 +20,60 @@ export interface Stat {
   format: (n: number) => string;
 }
 
-export function StatRows({ stats }: { stats: Stat[] }) {
+/** The key figures side by side, each over its own course; a tap opens the whole line below them. */
+export function StatTiles({ stats }: { stats: Stat[] }) {
   const [open, setOpen] = useState<string | null>(null);
+  const opened = stats.find((s) => s.id === open && s.points.length > 1);
   return (
-    <section className="card srows" aria-label="Kerncijfers">
-      {stats.map((s) => {
-        const line = s.points.length > 1;
-        const on = line && open === s.id;
-        const head = (
-          <>
-            <span className="srow__main">
-              <span className="srow__label">{s.label}</span>
-              <span className="srow__value x num">{s.value === null ? '–' : s.format(s.value)}</span>
-            </span>
-            {line && !on && <Spark points={s.points} />}
-            {s.trend && !on && <span className={`delta num${s.trend.up ? ' delta--up' : ''}`}>{s.trend.text}</span>}
-          </>
-        );
-        return (
-          <div key={s.id} className="srow">
-            {line ? (
-              <button type="button" className="srow__head press" aria-expanded={on} onClick={() => setOpen(on ? null : s.id)}>
-                {head}
-                <Chevron size={16} />
-              </button>
-            ) : (
-              <div className="srow__head">{head}</div>
-            )}
-            {on && <Opened stat={s} />}
-          </div>
-        );
-      })}
+    <section className="tiles" aria-label="Kerncijfers">
+      <div className="tiles__row">
+        {stats.map((s) => {
+          const on = opened === s;
+          // The direction gives the line its colour; the arrow and the sign say the same without it.
+          const way = !s.trend || !/[1-9]/.test(s.trend.text) ? '' : s.trend.up ? ' tile--up' : ' tile--down';
+          const inside = (
+            <>
+              <span className="tile__label">{s.label}</span>
+              <span className="tile__value x num">{s.value === null ? '–' : s.format(s.value)}</span>
+              {s.trend && <Delta trend={s.trend} />}
+              {s.points.length > 1 && <Spark points={s.points} id={s.id} />}
+            </>
+          );
+          return s.points.length > 1 ? (
+            <button
+              key={s.id}
+              type="button"
+              className={`tile press${way}${on ? ' tile--on' : ''}`}
+              aria-expanded={on}
+              onClick={() => setOpen(on ? null : s.id)}
+            >
+              {inside}
+            </button>
+          ) : (
+            <div key={s.id} className="tile tile--plain">
+              {inside}
+            </div>
+          );
+        })}
+      </div>
+      {opened && <Opened key={opened.id} stat={opened} />}
     </section>
+  );
+}
+
+/** Better or worse, and by how much. */
+export function Delta({ trend }: { trend: Trend }) {
+  const same = !/[1-9]/.test(trend.text);
+  // An arrow shows better or worse, not higher or lower: fewer darts per leg is better.
+  return (
+    <span className={`delta num${same ? '' : trend.up ? ' delta--up' : ' delta--down'}`}>
+      {!same && (
+        <svg width="9" height="8" viewBox="0 0 9 8" aria-hidden>
+          <path d={trend.up ? 'M4.5 0.5L8.8 7.5H0.2Z' : 'M4.5 7.5L0.2 0.5H8.8Z'} fill="currentColor" />
+        </svg>
+      )}
+      {trend.text}
+    </span>
   );
 }
 
@@ -63,7 +84,8 @@ function Opened({ stat: s }: { stat: Stat }) {
     ['Slechtste', sorted[sorted.length - 1]],
   ];
   return (
-    <div className="srow__open">
+    <div className="card tiles__open">
+      <h3 className="card__title x">{s.label}</h3>
       <AvgChart points={s.points} name={s.label} per={PER[s.by]} minSpan={s.minSpan} format={s.format} />
       <dl className="ends">
         {ends.map(([name, p]) => (
@@ -79,64 +101,59 @@ function Opened({ stat: s }: { stat: Stat }) {
   );
 }
 
-const W = 96;
-const H = 32;
+const W = 100;
+const H = 40;
 
-/** The course at a glance, without numbers; the row opens for those. */
-function Spark({ points }: { points: Point[] }) {
+/** The course at a glance, along the foot of its tile; the tile opens for the numbers. */
+function Spark({ points, id }: { points: Point[]; id: string }) {
   const values = points.map((p) => p.value);
   const lo = Math.min(...values);
   const span = Math.max(...values) - lo;
   const first = points[0].pos;
   const wide = points[points.length - 1].pos - first || 1;
-  const xy = points.map((p) => [
-    5 + ((p.pos - first) / wide) * (W - 10),
-    // A flat line runs through the middle.
-    span ? 5 + (1 - (p.value - lo) / span) * (H - 10) : H / 2,
-  ]);
-  const d = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-  const [ex, ey] = xy[xy.length - 1];
+  const d = smooth(
+    points.map((p) => [
+      ((p.pos - first) / wide) * W,
+      // A flat line runs through the middle.
+      span ? 3 + (1 - (p.value - lo) / span) * (H - 14) : H / 2,
+    ]),
+  );
   return (
-    <svg className="spark" viewBox={`0 0 ${W} ${H}`} aria-hidden>
-      <path d={`${d}L${ex} ${H}L5 ${H}Z`} className="spark__area" />
+    <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
+      <defs>
+        <linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.38" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${d}L${W} ${H}L0 ${H}Z`} fill={`url(#spark-${id})`} />
       <path d={d} className="spark__line" />
-      <circle cx={ex} cy={ey} r="4" className="spark__end" />
     </svg>
   );
 }
 
-const R = 46;
+const R = 50;
 const ROUND = 2 * Math.PI * R;
-/** Between won and lost, so the two never run into each other. */
-const GAP = 5;
 
-/** Won and lost, and how the last ones went. */
+/** Won and lost as the ring of a dartboard, twenty beds round, and how the last ones went. */
 export function WinCard({ wins, matches, last }: { wins: number; matches: number; last: boolean[] }) {
   const lost = matches - wins;
-  const won = (wins / matches) * ROUND;
-  const gap = wins && lost ? GAP : 0;
+  // Whole beds, as on a board; the number in the middle is exact. Neither side disappears while it has one.
+  const beds = lost && wins ? Math.min(19, Math.max(1, Math.round((wins / matches) * 20))) : wins ? 20 : 0;
   return (
     <section className="card wins" aria-label="Gewonnen en verloren">
-      <svg className="ring" viewBox="-54 -54 108 108" aria-hidden>
-        <g transform="rotate(-90)" fill="none" strokeWidth="13">
-          {lost > 0 && (
-            <circle
-              r={R}
-              className="ring__lost"
-              strokeDasharray={`${Math.max(1, ROUND - won - gap)} ${ROUND}`}
-              strokeDashoffset={-(won + gap / 2)}
-            />
-          )}
-          {wins > 0 && (
-            <circle
-              r={R}
-              className="ring__won"
-              strokeDasharray={`${Math.max(1, won - gap)} ${ROUND}`}
-              strokeDashoffset={-gap / 2}
-            />
-          )}
+      <svg className="ring" viewBox="-66 -66 132 132" aria-hidden>
+        <g transform="rotate(-90)" fill="none" strokeWidth="26">
+          {lost > 0 && <circle r={R} className="ring__lost" />}
+          {wins > 0 && <circle r={R} className="ring__won" strokeDasharray={`${(beds / 20) * ROUND} ${ROUND}`} />}
         </g>
-        <text y="1" textAnchor="middle" dominantBaseline="central" className={`ring__text${lost ? '' : ' ring__text--full'}`}>
+        <g className="ring__wires">
+          {Array.from({ length: 20 }, (_, i) => (
+            <line key={i} y1={-R - 14} y2={-R + 14} transform={`rotate(${i * 18})`} />
+          ))}
+          <circle r={R - 5} fill="none" />
+        </g>
+        <text textAnchor="middle" dominantBaseline="central" className={`ring__text${lost ? '' : ' ring__text--full'}`}>
           {fmtPct(wins, matches)}
         </text>
       </svg>
@@ -146,15 +163,15 @@ export function WinCard({ wins, matches, last }: { wins: number; matches: number
             <dd className="x num">{wins}</dd>
             <dt>gewonnen</dt>
           </div>
-          <div>
-            <dd className="x num wins__lost">{lost}</dd>
+          <div className="wins__lost">
+            <dd className="x num">{lost}</dd>
             <dt>verloren</dt>
           </div>
         </dl>
         {last.length > 1 && (
           <ol className="form" aria-label={`Laatste ${last.length}, oudste eerst`}>
             {last.map((w, i) => (
-              <li key={i} className={`x${w ? ' form--won' : ''}`} aria-label={w ? 'Gewonnen' : 'Verloren'}>
+              <li key={i} className={`x wl--${w ? 'won' : 'lost'}`} aria-label={w ? 'Gewonnen' : 'Verloren'}>
                 {w ? 'W' : 'V'}
               </li>
             ))}
@@ -165,10 +182,40 @@ export function WinCard({ wins, matches, last }: { wins: number; matches: number
   );
 }
 
+/** Won against lost on one line. */
+export function Split({ won, lost }: { won: number; lost: number }) {
+  return (
+    <span className="split" aria-hidden>
+      {won > 0 && <span className="split__won" style={{ flexGrow: won }} />}
+      {lost > 0 && <span className="split__lost" style={{ flexGrow: lost }} />}
+    </span>
+  );
+}
+
+/** Counts as columns, the last one in gold. */
+export function Columns({ items }: { items: { label: string; value: number; sub: string }[] }) {
+  const max = Math.max(1, ...items.map((i) => i.value));
+  return (
+    <dl className="cols">
+      {items.map((i, n) => (
+        <div key={i.label} className={`cols__one${n === items.length - 1 ? ' cols__one--top' : ''}`}>
+          <dt>{i.label}</dt>
+          <dd className="cols__bar" aria-hidden>
+            {i.value > 0 && <span style={{ height: `${(i.value / max) * 100}%` }} />}
+          </dd>
+          <dd className="cols__value x num">{i.value}</dd>
+          <dd className="cols__sub num">{i.sub}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export interface Cell {
   label: string;
   value: string;
   sub?: ReactNode;
+  icon?: ReactNode;
   /** To the match behind the number. */
   onOpen?: () => void;
 }
@@ -180,6 +227,7 @@ export function Cells({ cells }: { cells: Cell[] }) {
       {cells.map((c) => {
         const inside = (
           <>
+            {c.icon && <span className="cell__icon">{c.icon}</span>}
             <span className="cell__label">{c.label}</span>
             <span className={`cell__value x num${c.value.length > 5 ? ' cell__value--long' : ''}`}>{c.value}</span>
             {c.sub && <span className="cell__sub num">{c.sub}</span>}
