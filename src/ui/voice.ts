@@ -4,7 +4,7 @@
  */
 
 /** Listening again starts this long after the last word, for the echo in the room. */
-const TAIL = 250;
+const TAIL = 400;
 
 let until = 0;
 let turn = 0;

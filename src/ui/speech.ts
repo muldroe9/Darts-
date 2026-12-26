@@ -3,6 +3,7 @@ import wasmUrl from '@lichess-org/vosk-browser/dist/vosk.wasm?url';
 import workerUrl from '@lichess-org/vosk-browser/dist/vosk.worker.js?url';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { spokenPhrases } from '../game/spoken';
+import { covered, Leveler, talksOn } from './level';
 import { mix } from './sound';
 import { hush, isTalking, unlockVoice } from './voice';
 
@@ -89,7 +90,7 @@ const WORKLET = `registerProcessor('oche-mic', class extends AudioWorkletProcess
   }
 });`;
 
-type Word = { conf: number; word: string };
+type Word = { conf: number; word: string; start: number; end: number };
 
 async function listen(
   c: VoskClient,
@@ -101,6 +102,7 @@ async function listen(
   await ctx.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
   const rec = new c.KaldiRecognizer(ctx.sampleRate, JSON.stringify(spokenPhrases()));
   rec.setWords(true);
+  const level = new Leveler(ctx.sampleRate);
   let wasDeaf = false;
   let skip = false;
   rec.on('result', (m) => {
@@ -111,7 +113,11 @@ async function listen(
       return;
     }
     const words: Word[] = m.result.result ?? [];
-    if (m.result.text) on.said(m.result.text, Math.min(1, ...words.map((w) => w.conf)));
+    if (!m.result.text) return;
+    const conf = Math.min(1, ...words.map((w) => w.conf));
+    const { before, after } = words.length ? level.around(words[0].start, words[words.length - 1].end) : { before: 0, after: 0 };
+    if (talksOn(after)) return;
+    on.said(m.result.text, covered(before, conf) ? 0 : conf);
   });
   rec.on('partialresult', (m) => {
     if (m.event === 'partialresult' && !skip) on.busy(m.result.partial ?? '');
@@ -125,9 +131,12 @@ async function listen(
       skip = true;
       on.busy('');
       rec.retrieveFinalResult();
+      level.drop();
     }
     wasDeaf = deaf;
-    if (!deaf) rec.acceptWaveformFloat(e.data, ctx.sampleRate);
+    if (deaf) return;
+    const sound = level.push(e.data);
+    if (sound.length) rec.acceptWaveformFloat(sound, ctx.sampleRate);
   };
   source.connect(node);
   // Safari only runs what leads to the speakers; the node itself is silent.
@@ -155,7 +164,7 @@ const problem = (e: unknown): string => {
  */
 export function useSpeech(opts: {
   deaf: boolean;
-  /** `conf` is how sure the recognizer is of the least certain word, 0 to 1. */
+  /** `conf` is how sure the recognizer is of the least certain word, 0 to 1. Nought when part of it was missed. */
   onHeard: (text: string, conf: number) => void;
   onProblem: (text: string) => void;
 }) {
@@ -197,7 +206,9 @@ export function useSpeech(opts: {
     unlockVoice();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        // As it is: what a phone does to a voice for a call takes the first syllable off a word after a silence, and
+        // turns everything down after a bang. The app does not listen while it talks, so there is no echo to take out.
+        audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
       const end = () => stream.getTracks().forEach((t) => t.stop());
       if (run.current !== id) return end();
