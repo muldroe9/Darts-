@@ -1,28 +1,72 @@
-import { useCallback, useState, type ReactNode } from 'react';
-import { parseSpoken, type Heard } from '../../game/spoken';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { hear, parseSpoken, type Said } from '../../game/spoken';
 import { speechReady, speechSupported, useSpeech } from '../speech';
 import { Sheet } from './Controls';
 import { Microphone } from './Icons';
 
+/** Below this the recognizer was guessing: better said once more than a wrong score. */
+const HEARD = 0.5;
+/** "Herstel" and "bust" change more than a score does, so chatter must not set them off. */
+const SURE = 0.8;
+
 /**
  * The microphone in the entry row: the key itself, the first-time explanation, and what is being said right
- * now so it can be shown where a typed score stands.
+ * now so it can be shown where a typed score stands. A score that was heard counts at once.
  */
-export function useMic(opts: { deaf: boolean; onHeard: (h: Heard, sure: boolean) => void; onProblem: (text: string) => void }): {
+export function useMic(opts: {
+  deaf: boolean;
+  /** Changes with every visit: darts named belong to one visit only. */
+  visit: number;
+  /** What is left of the leg, null in a game without a finish. */
+  toGo: number | null;
+  onSaid: (s: Exclude<Said, { kind: 'more' }>) => void;
+  onProblem: (text: string) => void;
+}): {
   key: ReactNode;
   sheet: ReactNode;
   /** The score as heard so far. */
   hearing: number | null;
-  /** Takes the place of the name while the speech is being fetched. */
-  loading: string | null;
+  /** The sum of the darts named so far in a visit that is not whole yet. */
+  named: number | null;
+  /** Takes the place of the name: speech being fetched, or how many darts are still to be said. */
+  label: string | null;
+  /** Forget the darts named: the player types instead. */
+  clear: () => void;
 } {
-  const speech = useSpeech(opts);
+  const [darts, setDarts] = useState<{ visit: number; named: number[] }>({ visit: opts.visit, named: [] });
+  const now = useRef(darts);
+  const keep = (named: number[]) => {
+    now.current = { visit: opts.visit, named };
+    setDarts(now.current);
+  };
+  const namedOf = (d: typeof darts) => (d.visit === opts.visit ? d.named : []);
+  const speech = useSpeech({
+    deaf: opts.deaf,
+    onProblem: opts.onProblem,
+    onHeard: (text, conf) => {
+      const said = hear(text, namedOf(now.current), opts.toGo);
+      if (!said) return;
+      if (conf < (said.kind === 'undo' || said.kind === 'bust' ? SURE : HEARD)) {
+        if (said.kind === 'score' || said.kind === 'more') opts.onProblem('Niet goed verstaan. Zeg het nog eens.');
+        return;
+      }
+      if (said.kind === 'more') return keep(said.named);
+      keep([]);
+      opts.onSaid(said);
+    },
+  });
   const [intro, setIntro] = useState(false);
   const closeIntro = useCallback(() => setIntro(false), []);
-  if (!speechSupported()) return { key: null, sheet: null, hearing: null, loading: null };
+  const clear = () => {
+    if (now.current.named.length) keep([]);
+  };
+  if (!speechSupported()) return { key: null, sheet: null, hearing: null, named: null, label: null, clear };
 
+  const named = namedOf(darts);
+  const sum = named.length ? named.reduce((a, b) => a + b, 0) : null;
   const { state, progress } = speech;
-  const now = speech.busy ? parseSpoken(speech.busy) : null;
+  const busy = speech.busy ? parseSpoken(speech.busy, named.length > 0) : null;
+  const heard = busy?.kind === 'score' ? busy.score + (busy.darts ? (sum ?? 0) : 0) : null;
   const tap = () => {
     if (state !== 'off') speech.stop();
     else if (speechReady()) void speech.start();
@@ -59,12 +103,16 @@ export function useMic(opts: { deaf: boolean; onHeard: (h: Heard, sure: boolean)
         </button>
       </Sheet>
     ),
-    hearing: now?.kind === 'score' ? now.score : null,
-    loading:
-      state !== 'loading'
-        ? null
-        : progress !== null && progress < 1
+    hearing: heard ?? sum,
+    named: sum,
+    label:
+      state === 'loading'
+        ? progress !== null && progress < 1
           ? `Spraak ophalen ${Math.round(progress * 100)}%`
-          : 'Spraak laden…',
+          : 'Spraak laden…'
+        : named.length
+          ? `Nog ${3 - named.length === 1 ? '1 pijl' : '2 pijlen'}`
+          : null,
+    clear,
   };
 }

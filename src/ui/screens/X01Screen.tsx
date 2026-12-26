@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { type Hit } from '../../game/board';
 import { botX01Turn, persona } from '../../game/bot';
 import { checkoutRoute, doubleChances, doubleChancesIn, routeAfter, type Dart, type RoutePlan } from '../../game/checkout';
-import type { Heard } from '../../game/spoken';
 import { fmt2, x01Stats } from '../../game/stats';
 import { checkTurn, editTurn, onFinish, replayX01, type X01Turn } from '../../game/x01';
 import { legRecord, type Bests } from '../../store/records';
@@ -35,6 +34,8 @@ type Ask = {
   bust?: boolean;
   /** For a finish: darts at the double picked so far. */
   dbl?: number;
+  /** The darts used were said, so a number said next is about the double. */
+  known?: boolean;
 };
 
 const range = (a: number, b: number) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
@@ -206,7 +207,13 @@ export function X01Screen(props: {
     const most = state.opened[p] ? doubleChancesIn(remaining, score, 3, config.outRule, c.finishes) : 0;
     const base = { score, darts: 3, most, before: remaining };
     if (c.finishes) {
-      askFinish({ ...base, finish: true, min: c.minDarts, darts: Math.max(c.minDarts, said ?? 0) });
+      askFinish({
+        ...base,
+        finish: true,
+        min: c.minDarts,
+        darts: Math.max(c.minDarts, said ?? 0),
+        known: said !== null && said > 1,
+      });
     } else if (most > 0) {
       setAsk({ ...base, finish: false, min: 0 });
     } else {
@@ -235,10 +242,10 @@ export function X01Screen(props: {
     setAsk(first);
   };
 
-  const saveFinish = () => {
-    if (!ask?.finish) return;
+  const saveFinish = (a: Ask) => {
+    if (!a.finish) return;
     setAsk(null);
-    enter(ask.score, ask.darts, false, ask.most > 0 ? (ask.dbl ?? 1) : undefined);
+    enter(a.score, a.darts, false, a.most > 0 ? (a.dbl ?? 1) : undefined);
   };
 
   const answer = (n: number) => {
@@ -269,7 +276,7 @@ export function X01Screen(props: {
     // The second tap of a double one is not the score of the next player.
     if (input === '' && ((k === 'OK' && !calm(700)) || (QUICK.has(k) && !calm(350)))) return;
     if (k === 'OK') {
-      submit(input === '' ? 0 : parseInt(input, 10));
+      submit(input === '' ? (mic.named ?? 0) : parseInt(input, 10));
       return;
     }
     if (QUICK.has(k)) {
@@ -284,6 +291,7 @@ export function X01Screen(props: {
       return;
     }
     setMsg(null);
+    mic.clear();
     setInput(next);
   };
 
@@ -296,7 +304,7 @@ export function X01Screen(props: {
         if (ask.finish) {
           if (e.key === 'Enter') {
             e.preventDefault();
-            if (asked(350)) saveFinish();
+            if (asked(350)) saveFinish(ask);
           }
         } else if (/^[0-3]$/.test(e.key) && dblOptions(ask).includes(n)) {
           e.preventDefault();
@@ -334,40 +342,35 @@ export function X01Screen(props: {
     props.onChange({ ...match, turns });
   };
 
-  /** What was said does what the keys do; a score heard badly waits in the entry row for a yes. */
-  const heard = (h: Heard, sure: boolean) => {
+  /** What was said does what the keys do, at once; an answer to a question closes it. */
+  const said = (h: Parameters<Parameters<typeof useMic>[0]['onSaid']>[0]) => {
     if (over || botTurn) return;
     if (ask) {
-      if (!sure) return;
-      if (h.kind === 'ok' && ask.finish) saveFinish();
+      if (h.kind === 'ok' && ask.finish) saveFinish(ask);
       if (h.kind !== 'score' || h.darts !== null) return;
-      if (!ask.finish && dblOptions(ask).includes(h.score)) answer(h.score);
-      else if (ask.finish && range(ask.min, 3).includes(h.score)) setAsk(finishWith(ask, h.score));
+      if (!ask.finish) {
+        if (dblOptions(ask).includes(h.score)) answer(h.score);
+      } else if (!ask.known && range(ask.min, 3).length > 1) {
+        // First the darts used, then those at the double when that is still open.
+        if (!range(ask.min, 3).includes(h.score)) return;
+        const next = { ...finishWith(ask, h.score), known: true };
+        if (next.most > 0 && dblOptions(next).length > 1) setAsk(next);
+        else saveFinish(next);
+      } else if (dblOptions(ask).includes(h.score)) saveFinish({ ...ask, dbl: h.score });
       return;
     }
     if (h.kind === 'score') {
-      if (!calm(700)) return;
-      // Fewer than three darts is a whole visit only when it ends the leg.
-      if (sure && (h.darts === null || h.darts === 3 || h.score === remaining)) submit(h.score, h.darts);
-      else {
-        setInput(String(h.score));
-        setMsg({ text: `${h.score}? Zeg oké of tik op OK.`, tone: 'plain' });
-      }
-    } else if (h.kind === 'ok') {
-      if (input !== '') submit(parseInt(input, 10));
-    } else if (h.kind === 'undo' && input !== '') {
-      // Takes back what waits for a yes, not the visit before it.
-      setInput('');
-      setMsg(null);
-    } else if (sure) {
-      if (h.kind === 'bust') bust();
-      else undo();
-    }
+      if (calm(700)) submit(h.score, h.darts);
+    } else if (h.kind === 'bust') bust();
+    else if (h.kind === 'undo') undo();
+    else if (input !== '') submit(parseInt(input, 10));
   };
   const mic = useMic({
     deaf: over || botTurn || visits || editing !== null || picking,
-    onHeard: heard,
-    onProblem: (text) => setMsg({ text, tone: 'plain' }),
+    visit: match.turns.length,
+    toGo: state.opened[p] && !ask ? remaining : null,
+    onSaid: said,
+    onProblem: (text) => setMsg({ text, tone: 'plain', short: true }),
   });
 
   const route = !over && state.opened[p] && onFinish(config, remaining) ? checkoutRoute(remaining, config.outRule) : null;
@@ -552,7 +555,7 @@ export function X01Screen(props: {
           ) : (
             <div className={`entry${shake ? ' shake' : ''}`} key={shake}>
               {mic.key}
-              <span className="entry__label">{mic.loading ?? `${players[p]} gooit`}</span>
+              <span className="entry__label">{mic.label ?? `${players[p]} gooit`}</span>
               {canBust && (
                 <button type="button" className="entry__bust press" onClick={bust}>
                   Bust
@@ -572,8 +575,8 @@ export function X01Screen(props: {
               const cls = k === 'OK' ? 'key--ok' : k === '⌫' ? 'key--plain' : quick ? 'key--quick' : '';
               const aria =
                 k === 'OK'
-                  ? input
-                    ? `${input} invoeren`
+                  ? input || mic.named !== null
+                    ? `${input || mic.named} invoeren`
                     : 'Geen score invoeren'
                   : k === '⌫'
                     ? 'Wissen'
@@ -650,7 +653,7 @@ export function X01Screen(props: {
               />
             </div>
           )}
-          <button type="button" className="btn btn--volt press" onClick={saveFinish}>
+          <button type="button" className="btn btn--volt press" onClick={() => saveFinish(ask)}>
             Opslaan
           </button>
         </Sheet>

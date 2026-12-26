@@ -4,9 +4,9 @@
  * not said: a wrong score is worse than saying it once more.
  */
 
-/** `darts` when they were said one by one; `twin` when another score sounds almost the same. */
+/** `darts` holds the value of each when they were said one by one. */
 export type Heard =
-  | { kind: 'score'; score: number; darts: number | null; twin?: true }
+  | { kind: 'score'; score: number; darts: number[] | null }
   | { kind: 'bust' }
   | { kind: 'undo' }
   | { kind: 'ok' };
@@ -93,7 +93,8 @@ function numberAt(words: string[], i: number): { value: number; next: number } |
 
 const isBed = (n: number) => (n >= 0 && n <= 20) || n === 25 || n === 50;
 
-export function parseSpoken(text: string): Heard | null {
+/** `going` when darts of this visit were named before: a loose "twintig" is then the next dart, not a total. */
+export function parseSpoken(text: string, going = false): Heard | null {
   const words = text.split(/\s+/).map(plain).filter(Boolean);
   if (!words.length) return null;
   if (words.length === 1) {
@@ -128,17 +129,43 @@ export function parseSpoken(text: string): Heard | null {
     }
   }
 
-  if (darts.length === 1 && (darts[0].bare || darts[0].value === 0)) {
+  if (darts.length === 1 && (darts[0].bare || darts[0].value === 0) && !(going && isBed(darts[0].value))) {
     const score = darts[0].value;
-    if (score > 180) return null;
-    // After "honderd" the "een" and "twee" of 121 and 122 can hardly be told apart.
-    const twin = score > 120 && (score % 10 === 1 || score % 10 === 2);
-    return { kind: 'score', score, darts: null, ...(twin ? { twin } : {}) };
+    return score <= 180 ? { kind: 'score', score, darts: null } : null;
   }
   // Two loose numbers are a visit half said, or half heard.
-  if (darts.length === 2 && darts.every((d) => d.bare)) return null;
+  if (!going && darts.length === 2 && darts.every((d) => d.bare)) return null;
   if (darts.length > 3 || darts.some((d) => d.bare && !isBed(d.value))) return null;
-  return { kind: 'score', score: darts.reduce((sum, d) => sum + d.value, 0), darts: darts.length };
+  return { kind: 'score', score: darts.reduce((sum, d) => sum + d.value, 0), darts: darts.map((d) => d.value) };
+}
+
+/** What an utterance means for the visit: a score to count at once, darts to add to, or a word for the board. */
+export type Said =
+  /** `darts` is how many were named, null for a total. */
+  | { kind: 'score'; score: number; darts: number | null }
+  /** The visit is not whole yet: the darts named so far. */
+  | { kind: 'more'; named: number[] }
+  | { kind: 'bust' }
+  | { kind: 'undo' }
+  | { kind: 'ok' };
+
+/**
+ * Nothing has to be confirmed: a total counts at once, and darts said one by one count with the third, or with
+ * the one that ends the leg or goes past it. `toGo` is what is left of the leg, null in a game without a finish.
+ */
+export function hear(text: string, named: number[], toGo: number | null): Said | null {
+  const h = parseSpoken(text, named.length > 0);
+  if (!h) return null;
+  if (h.kind === 'undo' && named.length) return { kind: 'more', named: [] };
+  if (h.kind === 'ok' && named.length) return { kind: 'score', score: named.reduce((a, b) => a + b, 0), darts: null };
+  if (h.kind !== 'score') return h;
+  if (h.darts === null) return { kind: 'score', score: h.score, darts: null };
+  const all = [...named, ...h.darts];
+  // More than fits: said over again from the start.
+  const visit = all.length > 3 ? h.darts : all;
+  const score = visit.reduce((a, b) => a + b, 0);
+  if (visit.length === 3 || (toGo !== null && score >= toGo)) return { kind: 'score', score, darts: visit.length };
+  return { kind: 'more', named: visit };
 }
 
 /** Not known to the model, or a second spelling: two that sound the same make the recognizer doubt both. */

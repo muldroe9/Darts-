@@ -841,7 +841,7 @@ export function ScoringScreen(props: {
     if (s.over) return;
     if (k === '⌫') return setInput((x) => x.slice(0, -1));
     if (input === '' && ((k === 'OK' && !calm(700)) || (quick.has(k) && !calm(350)))) return;
-    if (k === 'OK') return submit(input === '' ? 0 : parseInt(input, 10));
+    if (k === 'OK') return submit(input === '' ? (mic.named ?? 0) : parseInt(input, 10));
     if (quick.has(k) && input === '') return submit(parseInt(k, 10));
     if (quick.has(k)) return;
     const next = input === '0' ? k : input + k;
@@ -851,6 +851,7 @@ export function ScoringScreen(props: {
       return;
     }
     setNote(null);
+    mic.clear();
     setInput(next);
   };
 
@@ -875,18 +876,13 @@ export function ScoringScreen(props: {
 
   const mic = useMic({
     deaf: s.over,
-    onHeard: (h, sure) => {
-      if (h.kind === 'score' && calm(700)) {
-        if (sure && (h.darts ?? 3) === 3) submit(h.score);
-        else {
-          setInput(String(h.score));
-          setNote(`${h.score}? Zeg oké of tik op OK.`);
-        }
-      } else if (h.kind === 'ok' && input !== '') submit(parseInt(input, 10));
-      else if (h.kind === 'undo' && input !== '') {
-        setInput('');
-        setNote(null);
-      } else if (h.kind === 'undo' && sure) undo();
+    visit: match.visits.length,
+    toGo: null,
+    onSaid: (h) => {
+      if (h.kind === 'score') {
+        if (calm(700)) submit(h.score);
+      } else if (h.kind === 'undo') undo();
+      else if (h.kind === 'ok' && input !== '') submit(parseInt(input, 10));
     },
     onProblem: setNote,
   });
@@ -948,7 +944,7 @@ export function ScoringScreen(props: {
     >
       <div className={`entry${shake ? ' shake' : ''}`} key={shake}>
         {mic.key}
-        <span className="entry__label">{mic.loading ?? `${players[p]} gooit`}</span>
+        <span className="entry__label">{mic.label ?? `${players[p]} gooit`}</span>
         <span
           className={`entry__value x num${input === '' && mic.hearing === null ? ' entry__value--empty' : ''}`}
           aria-live="polite"

@@ -2,7 +2,7 @@ import type { VoskClient } from '@lichess-org/vosk-browser';
 import wasmUrl from '@lichess-org/vosk-browser/dist/vosk.wasm?url';
 import workerUrl from '@lichess-org/vosk-browser/dist/vosk.worker.js?url';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { parseSpoken, spokenPhrases, type Heard } from '../game/spoken';
+import { spokenPhrases } from '../game/spoken';
 
 /**
  * Saying the score. Speech is recognized on the device itself, with a Dutch model that is fetched once: the
@@ -89,14 +89,11 @@ const WORKLET = `registerProcessor('oche-mic', class extends AudioWorkletProcess
 
 type Word = { conf: number; word: string };
 
-/** Below this the recognizer was guessing. */
-const SURE = 0.8;
-
 async function listen(
   c: VoskClient,
   ctx: AudioContext,
   stream: MediaStream,
-  on: { said: (h: Heard, sure: boolean) => void; busy: (text: string) => void; deaf: () => boolean },
+  on: { said: (text: string, conf: number) => void; busy: (text: string) => void; deaf: () => boolean },
 ) {
   const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
   await ctx.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
@@ -111,9 +108,8 @@ async function listen(
       skip = false;
       return;
     }
-    const heard = parseSpoken(m.result.text ?? '');
     const words: Word[] = m.result.result ?? [];
-    if (heard) on.said(heard, !(heard.kind === 'score' && heard.twin) && words.every((w) => w.conf >= SURE));
+    if (m.result.text) on.said(m.result.text, Math.min(1, ...words.map((w) => w.conf)));
   });
   rec.on('partialresult', (m) => {
     if (m.event === 'partialresult' && !skip) on.busy(m.result.partial ?? '');
@@ -157,7 +153,8 @@ const problem = (e: unknown): string => {
  */
 export function useSpeech(opts: {
   deaf: boolean;
-  onHeard: (h: Heard, sure: boolean) => void;
+  /** `conf` is how sure the recognizer is of the least certain word, 0 to 1. */
+  onHeard: (text: string, conf: number) => void;
   onProblem: (text: string) => void;
 }) {
   const [state, setState] = useState<SpeechState>('off');
@@ -199,7 +196,7 @@ export function useSpeech(opts: {
       const c = await load((part) => run.current === id && setProgress(part));
       if (run.current !== id) return;
       const off = await listen(c, ctx, stream, {
-        said: (h, sure) => run.current === id && latest.current.onHeard(h, sure),
+        said: (text, conf) => run.current === id && latest.current.onHeard(text, conf),
         busy: (t) => run.current === id && setBusy(t),
         deaf: () => latest.current.deaf,
       });

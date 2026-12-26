@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { numberWord, parseSpoken } from './spoken';
+import { hear, numberWord, parseSpoken } from './spoken';
 
 const score = (t: string) => {
   const h = parseSpoken(t);
@@ -26,10 +26,10 @@ describe('parseSpoken', () => {
   });
 
   it('adds up darts said one by one', () => {
-    expect(parseSpoken('triple twintig twintig vijf')).toEqual({ kind: 'score', score: 85, darts: 3 });
+    expect(parseSpoken('triple twintig twintig vijf')).toEqual({ kind: 'score', score: 85, darts: [60, 20, 5] });
     expect(score('twintig een vijf')).toBe(26);
     expect(score('triple twintig triple twintig triple twintig')).toBe(180);
-    expect(parseSpoken('dubbel zestien')).toEqual({ kind: 'score', score: 32, darts: 1 });
+    expect(parseSpoken('dubbel zestien')).toEqual({ kind: 'score', score: 32, darts: [32] });
     expect(score('triple negentien mis dubbel twintig')).toBe(97);
     expect(score('bull bull vijfentwintig')).toBe(125);
     expect(score('dubbel bull')).toBe(50);
@@ -41,12 +41,6 @@ describe('parseSpoken', () => {
     expect(parseSpoken('bust')).toEqual({ kind: 'bust' });
     expect(parseSpoken('herstel')).toEqual({ kind: 'undo' });
     expect(parseSpoken('oké')).toEqual({ kind: 'ok' });
-  });
-
-  it('asks after scores that sound like another', () => {
-    expect(parseSpoken('honderd eenentwintig')).toEqual({ kind: 'score', score: 121, darts: null, twin: true });
-    expect(parseSpoken('honderd veertig')).toEqual({ kind: 'score', score: 140, darts: null });
-    expect(parseSpoken('eenentachtig')).toEqual({ kind: 'score', score: 81, darts: null });
   });
 
   it('takes nothing from what does not fit', () => {
@@ -65,5 +59,33 @@ describe('parseSpoken', () => {
       'twintig vier',
     ])
       expect(parseSpoken(t), t).toBeNull();
+  });
+});
+
+describe('hear', () => {
+  it('counts a total at once', () => {
+    expect(hear('honderd veertig', [], 501)).toEqual({ kind: 'score', score: 140, darts: null });
+    expect(hear('honderd eenentwintig', [], 501)).toEqual({ kind: 'score', score: 121, darts: null });
+  });
+
+  it('waits for the third dart when they are said one by one', () => {
+    expect(hear('triple twintig', [], 501)).toEqual({ kind: 'more', named: [60] });
+    expect(hear('twintig', [60], 501)).toEqual({ kind: 'more', named: [60, 20] });
+    expect(hear('mis', [60, 20], 501)).toEqual({ kind: 'score', score: 80, darts: 3 });
+    expect(hear('twintig vijf', [60], null)).toEqual({ kind: 'score', score: 85, darts: 3 });
+  });
+
+  it('counts sooner when the leg is out or bust', () => {
+    expect(hear('dubbel zestien', [], 32)).toEqual({ kind: 'score', score: 32, darts: 1 });
+    expect(hear('dubbel twintig', [0], 40)).toEqual({ kind: 'score', score: 40, darts: 2 });
+    expect(hear('triple twintig', [], 40)).toEqual({ kind: 'score', score: 60, darts: 1 });
+  });
+
+  it('lets a visit half said be taken back, ended or said over', () => {
+    expect(hear('herstel', [60], 501)).toEqual({ kind: 'more', named: [] });
+    expect(hear('herstel', [], 501)).toEqual({ kind: 'undo' });
+    expect(hear('oké', [60], 501)).toEqual({ kind: 'score', score: 60, darts: null });
+    expect(hear('zestig', [60], 501)).toEqual({ kind: 'score', score: 60, darts: null });
+    expect(hear('triple twintig twintig vijf', [60], 501)).toEqual({ kind: 'score', score: 85, darts: 3 });
   });
 });
