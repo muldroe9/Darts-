@@ -69,7 +69,7 @@ export function ScoreArt({ text, className }: { text: string; className?: string
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
-        style={{ font: '900 96px var(--display)', fontStretch: '125%', letterSpacing: '-0.04em' }}
+        style={{ font: '900 86px var(--display)' }}
       >
         {text}
       </text>

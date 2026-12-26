@@ -590,7 +590,7 @@ function GameCard({ g }: { g: GameTotals }) {
               ]
             : g.mode === 'shanghai'
               ? [
-                  [n(g.best), 'Meeste punten'],
+                  [n(g.best), 'Hoogste'],
                   [n(g.average), 'Gemiddeld'],
                   [fmtPct(g.hits, g.darts), 'Raak'],
                 ]

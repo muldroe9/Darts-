@@ -11,8 +11,8 @@
   --volt: #ccff33;
   --bust: #ff5a4e;
 
-  --display: 'Archivo Variable', 'Archivo', 'Arial Black', system-ui, sans-serif;
-  --text: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+  --display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --text: 'Barlow', system-ui, -apple-system, sans-serif;
 
   --pad: 16px;
   --key: 56px;
@@ -111,7 +111,6 @@ button:disabled {
 
 .x {
   font-family: var(--display);
-  font-stretch: 125%;
 }
 
 .num {
@@ -304,7 +303,6 @@ button:disabled {
 
 .seg__opt--x {
   font-family: var(--display);
-  font-stretch: 125%;
   font-weight: 800;
   font-size: 17px;
 }
@@ -391,7 +389,6 @@ button:disabled {
   gap: 10px;
   font-weight: 900;
   font-size: 22px;
-  letter-spacing: -0.01em;
 }
 
 .home {
@@ -505,7 +502,6 @@ button:disabled {
   font-weight: 900;
   font-size: 44px;
   line-height: 1;
-  letter-spacing: -0.03em;
 }
 
 .field {
@@ -832,7 +828,6 @@ button:disabled {
   background: var(--grafiet);
   color: var(--wit);
   font-family: var(--display);
-  font-stretch: 125%;
   font-weight: 700;
   font-size: 22px;
 }
@@ -1008,7 +1003,6 @@ button:disabled {
 
 .prow__sets {
   font-family: var(--display);
-  font-stretch: 125%;
   font-weight: 800;
   font-size: 12px;
   padding: 2px 6px;
@@ -1068,13 +1062,13 @@ button:disabled {
 
 .prow__rem {
   font-weight: 900;
-  font-size: 54px;
+  font-size: 58px;
+  letter-spacing: -0.02em;
   line-height: 1;
-  letter-spacing: -0.03em;
 }
 
 .prow--on .prow__rem {
-  font-size: 80px;
+  font-size: 84px;
 }
 
 /* Three or more players: a two-column grid of compact cards, so the keypad keeps its place.
@@ -1151,7 +1145,7 @@ button:disabled {
 
 .standings--many .prow__rem,
 .standings--many .prow--on .prow__rem {
-  font-size: 32px;
+  font-size: 29px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1320,8 +1314,8 @@ button:disabled {
 
 .moment__big {
   font-weight: 900;
-  line-height: 0.85;
-  letter-spacing: -0.04em;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
   color: var(--volt);
   font-size: min(37vw, 190px);
 }
@@ -1329,14 +1323,12 @@ button:disabled {
 .moment--gameshot .moment__big {
   font-size: min(15vw, 72px);
   text-transform: uppercase;
-  letter-spacing: -0.02em;
 }
 
 /* Someone knocked out (Killer): the stop colour, the size of a game shot. */
 .moment--bust .moment__big {
   font-size: min(15vw, 72px);
   text-transform: uppercase;
-  letter-spacing: -0.02em;
   color: var(--bust);
 }
 
@@ -1454,7 +1446,6 @@ button:disabled {
   font-weight: 900;
   font-size: 40px;
   line-height: 1;
-  letter-spacing: -0.03em;
 }
 
 .cpoints--many .cpoint {
@@ -1603,7 +1594,6 @@ button:disabled {
 .sheet__choices .btn {
   height: 64px;
   font-family: var(--display);
-  font-stretch: 125%;
   font-weight: 800;
   font-size: 24px;
 }
@@ -1652,7 +1642,6 @@ button:disabled {
   font-weight: 900;
   font-size: 40px;
   line-height: 1;
-  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
@@ -1710,7 +1699,6 @@ button:disabled {
 
 .stats-table tbody td {
   font-family: var(--display);
-  font-stretch: 125%;
   font-weight: 800;
   font-size: 17px;
 }
@@ -1945,7 +1933,6 @@ button:disabled {
   font-weight: 900;
   font-size: 34px;
   line-height: 1;
-  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
@@ -2034,7 +2021,6 @@ button:disabled {
   font-weight: 900;
   font-size: 24px;
   line-height: 1.1;
-  letter-spacing: -0.02em;
 }
 
 .live__foot {
@@ -2114,8 +2100,7 @@ button:disabled {
   font-weight: 900;
   /* "Tegen de bot" stays on two lines on a narrow phone. */
   font-size: min(24px, 6.2vw);
-  line-height: 0.98;
-  letter-spacing: -0.02em;
+  line-height: 1.08;
   text-transform: uppercase;
   margin-top: auto;
 }
@@ -2283,7 +2268,6 @@ button:disabled {
   font-weight: 900;
   font-size: 40px;
   line-height: 1;
-  letter-spacing: -0.03em;
 }
 
 .stats-page {
@@ -2565,7 +2549,6 @@ button.visits__cell:active {
 .sheet__choices--two .btn {
   height: 54px;
   font-family: var(--text);
-  font-stretch: 100%;
   font-weight: 600;
   font-size: 16px;
 }
@@ -2745,7 +2728,6 @@ button.visits__cell:active {
 
 .key__sub {
   font-family: var(--text);
-  font-stretch: 100%;
   font-weight: 500;
   font-size: 12px;
   color: var(--grijs);
@@ -2836,7 +2818,6 @@ button.visits__cell:active {
   font-weight: 900;
   font-size: min(17px, 4.6vw);
   line-height: 1.05;
-  letter-spacing: -0.01em;
   text-transform: uppercase;
 }
 
@@ -3521,7 +3502,6 @@ button.notice {
 .slot--pick {
   position: relative;
   font-family: var(--display);
-  font-stretch: 125%;
 }
 
 /* A small chevron: this dart opens a picker. */
@@ -3594,7 +3574,6 @@ button.notice {
   /* Word keys (Enkel, Dubbel, Triple) in the narrow text face, so they fit four abreast. */
   .keys--game .key--word {
     font-family: var(--text);
-    font-stretch: 100%;
     font-size: 16px;
     font-weight: 700;
   }
@@ -3833,7 +3812,6 @@ button.notice {
 .moment--record .moment__big {
   font-size: min(15.5vw, 84px);
   text-transform: uppercase;
-  letter-spacing: -0.03em;
 }
 
 /* ---------- Sheets taller than the screen scroll ---------- */
@@ -3966,7 +3944,6 @@ button.notice {
 .dmap__bed text {
   fill: var(--zacht);
   font-family: var(--display);
-  font-stretch: 125%;
   font-weight: 800;
   font-size: 17px;
 }
@@ -4144,7 +4121,6 @@ button.notice {
 .tcard__title {
   font-weight: 900;
   font-size: 22px;
-  letter-spacing: -0.02em;
 }
 
 .tcard__sub {
@@ -4367,7 +4343,6 @@ button.notice {
   font-weight: 900;
   font-size: min(10vw, 40px);
   line-height: 1.05;
-  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
@@ -4472,7 +4447,6 @@ button.notice {
 }
 
 .track--tight .track__cell .x {
-  font-stretch: 100%;
   font-size: min(13px, 3.4vw);
 }
 
@@ -4633,7 +4607,6 @@ button.notice {
 @media (max-width: 400px) {
   .keys--game .key--word {
     font-family: var(--text);
-    font-stretch: 100%;
     font-size: 17px;
     font-weight: 700;
   }
@@ -4743,7 +4716,7 @@ button.notice {
   }
 
   .screen--fixed .standings .prow .prow__rem {
-    font-size: min(84cqh, 86cqw / max(3, var(--len, 3)));
+    font-size: min(76cqh, 86cqw / max(3, var(--len, 3)));
     transition: none;
   }
 
@@ -4832,7 +4805,7 @@ button.notice {
   }
 
   .screen--fixed .standings--many .prow .prow__rem {
-    font-size: min(66cqh, 118cqw / max(3, var(--len, 3)));
+    font-size: min(60cqh, 118cqw / max(3, var(--len, 3)));
   }
 
   .screen--fixed .standings--many .prow__meta {
@@ -5270,7 +5243,6 @@ button.notice {
 .stats-page .card__title {
   font-size: 17px;
   font-weight: 800;
-  letter-spacing: -0.01em;
 }
 
 .stats-page .section {
@@ -5315,7 +5287,6 @@ button.notice {
   position: relative;
   border-radius: 0;
   font-family: var(--display);
-  font-stretch: 125%;
   font-weight: 700;
   color: var(--grijs);
 }
@@ -5339,7 +5310,6 @@ button.notice {
 
 .delta {
   font-family: var(--text);
-  font-stretch: 100%;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0;
@@ -5448,8 +5418,8 @@ button.notice {
   margin: 0;
   font-weight: 900;
   font-size: 58px;
+  letter-spacing: -0.02em;
   line-height: 0.95;
-  letter-spacing: -0.04em;
   color: var(--volt);
 }
 
@@ -5588,7 +5558,6 @@ button.notice {
   font-weight: 800;
   font-size: 23px;
   line-height: 1;
-  letter-spacing: -0.02em;
 }
 
 .srow__head .delta {
@@ -5695,10 +5664,8 @@ button.notice {
 .ring__text {
   fill: var(--wit);
   font-family: var(--display);
-  font-stretch: 125%;
   font-weight: 800;
   font-size: 22px;
-  letter-spacing: -0.02em;
 }
 
 .ring__text--full {
@@ -5813,7 +5780,6 @@ button.notice {
   font-weight: 800;
   font-size: 22px;
   line-height: 22px;
-  letter-spacing: -0.02em;
 }
 
 .cell__value--long {
