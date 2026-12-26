@@ -62,8 +62,8 @@ export function legRecord(b: Bests | null, player: number, legs: { finish: numbe
   const before = legs.slice(0, -1);
   const finish = b.finish > 0 && now.finish > Math.max(b.finish, ...before.map((l) => l.finish));
   const leg = b.leg < Infinity && now.darts < Math.min(b.leg, ...before.map((l) => l.darts));
-  if (finish && leg) return `${now.finish} uit in ${now.darts} pijlen: je hoogste finish en je beste leg`;
-  if (finish) return `${now.finish} uit, je hoogste finish`;
-  if (leg) return `Leg in ${now.darts} pijlen, je beste`;
+  if (finish && leg) return `${now.finish} uit, leg in ${now.darts} pijlen`;
+  if (finish) return `${now.finish} uit`;
+  if (leg) return `Leg in ${now.darts} pijlen`;
   return null;
 }

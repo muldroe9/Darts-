@@ -360,7 +360,7 @@ export function Stats(props: {
               ))}
               {list.length > shown && (
                 <button type="button" className="btn btn--staal press" onClick={() => setShown((n) => n + MORE)}>
-                  Meer tonen ({list.length - shown} over)
+                  Meer tonen
                 </button>
               )}
             </section>

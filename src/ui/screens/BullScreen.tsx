@@ -125,20 +125,18 @@ export function BullScreen(props: {
       })
       .join(' · ');
 
-  let kicker: string;
+  let kicker = '';
   let title: string;
-  let line: string;
+  let line = '';
   if (s.order) {
-    kicker = 'Bullen';
     title = `${names[s.order[0]]} begint`;
-    line = names.length === 2 ? 'Daarna begint om de beurt de ander.' : 'Daarna begint steeds de volgende.';
   } else {
-    kicker = rethrow ? `Overgooien${s.rounds.length > 2 ? ` · ronde ${s.rounds.length}` : ''}` : 'Bullen';
+    kicker = rethrow ? `Overgooien${s.rounds.length > 2 ? ` · ronde ${s.rounds.length}` : ''}` : '';
     title = botTurn ? `${names[thrower!]} gooit` : names[thrower!];
     if (mark) line = bullText(mark);
     else if (round.darts.length === 0 && prev)
       line = `${tieText(prev.darts, bestOf(prev).length)} ${names[thrower!]} gooit nu eerst.`;
-    else if (botTurn) line = 'Gooit op de bull…';
+    else if (botTurn) line = 'Op de bull…';
     else line = 'Gooi één pijl op de bull en tik aan waar hij zit.';
   }
 
@@ -148,14 +146,14 @@ export function BullScreen(props: {
         <button type="button" className="round-btn press" aria-label="Terug" onClick={props.onBack}>
           <Back />
         </button>
-        <span className="topbar__title x">Wie begint</span>
+        <span className="topbar__title x">Bullen</span>
         <button type="button" className="round-btn press" aria-label="Laatste pijl terug" disabled={!canUndo} onClick={undo}>
           <Undo />
         </button>
       </header>
 
       <div className="bull__head">
-        <span className="label">{kicker}</span>
+        {kicker && <span className="label">{kicker}</span>}
         <h1 className={`bull__title x${s.order ? ' bull__title--volt' : ''}`}>{title}</h1>
         <p className="bull__line" aria-live="polite">
           {line}

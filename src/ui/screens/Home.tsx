@@ -173,7 +173,7 @@ export function Home(props: {
               </span>
               <span className="quick__text">
                 <span className="quick__title">Snel starten</span>
-                <span className="quick__sub">In je eentje, zonder tegenstander</span>
+                <span className="quick__sub">In je eentje</span>
               </span>
             </span>
             <span className="quick__match">

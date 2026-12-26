@@ -779,6 +779,11 @@ button:disabled {
   flex: none;
 }
 
+.screen .msg.msg--quiet {
+  margin: 0 !important;
+  min-height: 16px !important;
+}
+
 .msg__text {
   font-weight: 800;
   font-size: 19px;
@@ -2753,10 +2758,6 @@ button.visits__cell:active {
   margin-left: 2px;
 }
 
-.msg__hint {
-  color: var(--dim);
-}
-
 .pad__ask {
   margin: 0;
   font-size: 14px;
@@ -3298,8 +3299,8 @@ button.notice {
 }
 
 .bull__head {
-  margin-top: 6px;
-  min-height: 108px;
+  margin-top: 16px;
+  min-height: 98px;
 }
 
 .bull__title {

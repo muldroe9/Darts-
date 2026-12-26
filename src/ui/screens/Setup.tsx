@@ -103,7 +103,6 @@ export function Setup(props: {
   const needTwo = mode === 'killer' && entries.length < 2;
   const ready = hasPerson && !needTwo;
   const full = entries.length >= MAX_PLAYERS;
-  const bulling = !game && bull && entries.length > 1;
 
   const patch = (i: number, e: Partial<Entry>) => setEntries((es) => es.map((x, j) => (j === i ? { ...x, ...e } : x)));
   const addPerson = () => setEntries((es) => [...es, seat({ name: '', level: null })].slice(0, MAX_PLAYERS));
@@ -263,17 +262,9 @@ export function Setup(props: {
               </button>
             )}
           </div>
-          {(!hasPerson || needTwo || game) && (
+          {(!hasPerson || needTwo) && (
             <p className="hint">
-              {!hasPerson
-                ? 'Voeg minstens één speler toe die zelf gooit.'
-                : needTwo
-                  ? 'Killer speel je met minstens twee spelers.'
-                  : game
-                    ? entries.length === 1
-                      ? 'Alleen trainen kan ook: je speelt tegen je eigen score.'
-                      : `${names[0]} begint.`
-                    : ''}
+              {hasPerson ? 'Killer speel je met minstens twee spelers.' : 'Voeg minstens één speler toe die zelf gooit.'}
             </p>
           )}
         </div>
@@ -290,11 +281,6 @@ export function Setup(props: {
               ]}
               onChange={(v) => setBull(v === 'bull')}
             />
-            <p className="hint">
-              {bulling
-                ? 'Wie het dichtst bij de bull gooit, begint de eerste leg. Daarna begint steeds de volgende.'
-                : `${names[0]} gooit de eerste leg. Daarna begint steeds de volgende.`}
-            </p>
           </div>
         )}
 
@@ -317,7 +303,7 @@ export function Setup(props: {
                   ? 'Gooi 1 tot en met 20 op volgorde. Elk vak van het nummer telt.'
                   : clock.hit === 'double'
                     ? 'Gooi de dubbels op volgorde, van D1 tot D20.'
-                    : 'Gooi de triples op volgorde, van T1 tot T20. Zwaar, maar goed voor je scoren.'}{' '}
+                    : 'Gooi de triples op volgorde, van T1 tot T20.'}{' '}
                 {entries.length > 1
                   ? 'Is iemand rond, dan maakt de rest de ronde af. De minste pijlen wint.'
                   : 'Rond in zo min mogelijk pijlen.'}
@@ -335,7 +321,7 @@ export function Setup(props: {
                   ]}
                   onChange={(v) => setClock({ ...clock, jumps: v === 'ja' })}
                 />
-                <p className="hint">Met sprongen schuif je met een dubbel twee nummers op en met een triple drie.</p>
+                <p className="hint">Een dubbel is twee nummers verder, een triple drie.</p>
               </div>
             )}
             {clock.hit !== 'triple' && (
@@ -402,9 +388,7 @@ export function Setup(props: {
               ]}
               onChange={(v) => setScoring({ visits: v === '20' ? 20 : 10 })}
             />
-            <p className="hint">
-              Gooi op de T20 en tel elke beurt van drie pijlen. Je ziet je gemiddelde en je 100+, 140+ en 180's.
-            </p>
+            <p className="hint">Gooi elke beurt op de T20 voor zo veel mogelijk punten.</p>
           </div>
         )}
         {mode === 'bobs27' && (
@@ -421,7 +405,7 @@ export function Setup(props: {
             />
             <p className="hint">
               Je begint met 27 punten. Elke ronde drie pijlen op één dubbel: raak telt de dubbel erbij, niets raak gaat die eraf.
-              Onder nul en je ligt eruit. Het trainingsspel van de profs voor je dubbels.
+              Onder nul en je ligt eruit.
             </p>
           </div>
         )}
@@ -509,7 +493,7 @@ export function Setup(props: {
               {useSets && (
                 <Stepper
                   title="Sets"
-                  sub={`Wie er eerst ${x01.setsToWin} wint`}
+                  sub="Om te winnen"
                   value={x01.setsToWin}
                   min={1}
                   max={7}
@@ -518,7 +502,7 @@ export function Setup(props: {
               )}
               <Stepper
                 title={useSets ? 'Legs per set' : 'Legs'}
-                sub={`Wie er eerst ${x01.legsToWin} wint`}
+                sub="Om te winnen"
                 value={x01.legsToWin}
                 min={1}
                 max={11}
@@ -549,7 +533,7 @@ export function Setup(props: {
               <span className="label">Wedstrijd</span>
               <Stepper
                 title="Legs"
-                sub={`Wie er eerst ${cricket.legsToWin} wint`}
+                sub="Om te winnen"
                 value={cricket.legsToWin}
                 min={1}
                 max={11}

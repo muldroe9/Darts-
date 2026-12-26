@@ -109,9 +109,9 @@ describe('personal records', () => {
 
   it('says so on the board, once per best', () => {
     const b = bestsBefore(base, { ...solo([], 9), finishedAt: undefined }, 'Rick');
-    expect(legRecord(b, 0, [{ finish: 121, darts: 12 }])).toBe('121 uit, je hoogste finish');
-    expect(legRecord(b, 0, [{ finish: 20, darts: 9 }])).toBe('Leg in 9 pijlen, je beste');
-    expect(legRecord(b, 0, [{ finish: 121, darts: 6 }])).toContain('hoogste finish en je beste leg');
+    expect(legRecord(b, 0, [{ finish: 121, darts: 12 }])).toBe('121 uit');
+    expect(legRecord(b, 0, [{ finish: 20, darts: 9 }])).toBe('Leg in 9 pijlen');
+    expect(legRecord(b, 0, [{ finish: 121, darts: 6 }])).toBe('121 uit, leg in 6 pijlen');
     expect(
       legRecord(b, 0, [
         { finish: 121, darts: 6 },

@@ -151,17 +151,10 @@ export function Result(props: {
 
       <div className={`result${props.next ? ' result--tall-dock' : ''}`}>
         <section className={`winner${outcome === 'lost' || m.stopped ? ' winner--lost' : ''}`} aria-label="Uitslag">
-          <span className="winner__kicker">
-            {m.stopped
-              ? 'Gestopt'
-              : solo
-                ? 'Training'
-                : outcome === 'won'
-                  ? 'Gewonnen'
-                  : outcome === 'lost'
-                    ? 'Verloren'
-                    : 'Winnaar'}
-          </span>
+          {/* "Rick wint" needs no "Gewonnen" above it. */}
+          {(m.stopped || !outcome) && (
+            <span className="winner__kicker">{m.stopped ? 'Gestopt' : solo ? 'Training' : 'Winnaar'}</span>
+          )}
           <span className="winner__name x">
             {m.stopped
               ? solo
@@ -169,7 +162,7 @@ export function Result(props: {
                 : 'Niet uitgespeeld'
               : winner === null
                 ? '–'
-                : outcome && !solo
+                : outcome
                   ? `${m.players[winner]} wint`
                   : m.players[winner]}
           </span>

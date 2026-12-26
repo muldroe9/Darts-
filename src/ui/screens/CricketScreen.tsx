@@ -230,8 +230,8 @@ export function CricketScreen(props: {
           </div>
         ) : (
           <span className="msg__text msg__text--plain">
-            {botTurn ? `${players[p]} staat aan de oche` : `${players[p]} aan de beurt`} · {fmt2(marksPerRound(state, p))} marks
-            per ronde
+            <span className="sr-only">{players[p]} aan de beurt. </span>
+            {marksPerRound(state, p) > 0 && `${fmt2(marksPerRound(state, p))} marks per ronde`}
           </span>
         )}
       </section>

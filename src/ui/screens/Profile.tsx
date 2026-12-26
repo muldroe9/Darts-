@@ -94,7 +94,6 @@ export function Profile(props: {
   return (
     <main className="screen screen--tabs">
       <header className="page-head">
-        <span className="hello__kicker">Jij</span>
         <h1 className="page-head__title x">Profiel</h1>
       </header>
 
@@ -120,7 +119,7 @@ export function Profile(props: {
             />
           </label>
         </div>
-        <p className="hint">Met je naam houd je je statistieken bij.</p>
+        {!name.trim() && <p className="hint">Met je naam houd je je statistieken bij.</p>}
 
         <section className="card">
           <div className="card__head">

@@ -421,6 +421,8 @@ export function X01Screen(props: {
     props.onChange({ ...match, turns: res.turns });
   };
 
+  const quiet = state.opened[p] && !(remaining <= 170 && config.outRule === 'double');
+
   return (
     <main className="screen screen--fixed">
       <header className="topbar topbar--wide">
@@ -531,14 +533,13 @@ export function X01Screen(props: {
             })}
           </div>
         ) : (
-          <span className="msg__text msg__text--plain">
+          // Whose turn it is shows in the colour of the row: only a screen reader still needs it said.
+          <span className={quiet ? 'sr-only' : 'msg__text msg__text--plain'}>
             {!state.opened[p]
-              ? `${players[p]} moet nog dubbel in.`
-              : remaining <= 170 && config.outRule === 'double'
-                ? `${remaining} is niet uit te gooien in één beurt.`
-                : botTurn
-                  ? `${players[p]} staat aan de oche.`
-                  : `${players[p]} aan de beurt.`}
+              ? 'Eerst een dubbel.'
+              : quiet
+                ? `${players[p]} aan de beurt.`
+                : `${remaining} is niet uit te gooien in één beurt.`}
           </span>
         )}
       </section>
@@ -613,7 +614,7 @@ export function X01Screen(props: {
         <DartPicker
           initial={plan?.darts[0]}
           title="Eerste pijl"
-          text="Kies wat je eerste pijl is of wordt. De rest van de route past zich aan."
+          text="De rest van de uitgooi past zich aan."
           onPick={(dart) => {
             setFirst({ at: match.turns.length, dart });
             setPicking(false);
@@ -631,11 +632,7 @@ export function X01Screen(props: {
         />
       )}
       {ask && ask.finish && (
-        <Sheet
-          title={`${ask.score} uit`}
-          text="Zo kloppen je gemiddelde, je beste leg en je uitgooi-percentage."
-          onClose={closeAsk}
-        >
+        <Sheet title={`${ask.score} uit`} onClose={closeAsk}>
           {range(ask.min, 3).length > 1 && (
             <div className="ask-row">
               <span className="label">Pijlen gebruikt</span>
@@ -668,7 +665,7 @@ export function X01Screen(props: {
       {ask && !ask.finish && (
         <Sheet
           title={ask.bust ? 'Bust. Pijlen op de dubbel?' : 'Pijlen op de dubbel?'}
-          text={`Je stond op ${ask.before}. Zo klopt je uitgooi-percentage.`}
+          text={`Je stond op ${ask.before}.`}
           onClose={closeAsk}
         >
           <div className="sheet__choices">

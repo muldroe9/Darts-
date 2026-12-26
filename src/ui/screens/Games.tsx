@@ -56,6 +56,8 @@ function Frame(props: {
   onLeave: () => void;
   over: boolean;
   message: ReactNode;
+  /** Nothing to read: the line takes no room. */
+  quiet?: boolean;
   tone?: 'volt' | 'plain';
   moment: MomentData | null;
   onMomentDone: () => void;
@@ -125,7 +127,7 @@ function Frame(props: {
         ))}
       </section>
 
-      <section className="msg" aria-live="polite">
+      <section className={`msg${props.quiet ? ' msg--quiet' : ''}`} aria-live="polite">
         <div className="msg__row">
           <span className={`msg__text ${props.tone === 'volt' ? 'x msg__text--volt' : 'msg__text--plain'}`}>{props.message}</span>
         </div>
@@ -151,6 +153,9 @@ const Lives = (l: { left: number; of: number }) => (
     <LegDots won={l.left} of={l.of} label="Levens" />
   </span>
 );
+
+/** The colour of the card shows whose turn it is; this says it to who listens to the screen. */
+const Turn = ({ name }: { name: string }) => <span className="sr-only">{name} aan de beurt. </span>;
 
 /** done: hit (volt); seen: entered, nothing special; blank: missed (struck through). */
 type Cell = { label: string; state: 'done' | 'seen' | 'now' | 'blank' | 'todo'; note?: string };
@@ -322,6 +327,7 @@ export function ClockScreen(props: { match: ClockMatch; onChange: (m: ClockMatch
   return (
     <Frame
       title={`Klok · ronde ${s.round}`}
+      quiet={!over && !closing}
       cards={players.map((name, i) => ({
         name,
         value: s.finished[i] ? 'Rond' : clockLabel(config, s.target[i]).replace(' (50)', ''),
@@ -339,8 +345,10 @@ export function ClockScreen(props: { match: ClockMatch; onChange: (m: ClockMatch
           `${players[s.winner!]} is rond in ${s.darts[s.winner!]} pijlen.`
         ) : (
           <>
-            {closing && `${closing} `}
-            {players[p]} gooit op <strong className="target x">{clockLabel(config, s.target[p])}</strong>
+            {closing}
+            <span className="sr-only">
+              {players[p]} gooit op {clockLabel(config, s.target[p])}
+            </span>
           </>
         )
       }
@@ -387,8 +395,7 @@ export function BobsScreen(props: { match: Bobs27Match; onChange: (m: Bobs27Matc
         id: ++momentId,
         kind: 'gameshot',
         big: String(next.score[n === 1 ? 0 : next.winner]),
-        sub:
-          n === 1 ? (next.out[0] ? 'Onder nul. Volgende keer verder.' : "Bob's 27 uitgespeeld") : `${players[next.winner]} wint`,
+        sub: n === 1 ? (next.out[0] ? 'Onder nul' : 'Eindscore') : `${players[next.winner]} wint`,
       });
       buzz([20, 40, 60]);
     } else if (next.out[p] && !s.out[p]) buzz([30, 60, 30]);
@@ -414,7 +421,6 @@ export function BobsScreen(props: { match: Bobs27Match; onChange: (m: Bobs27Matc
     });
   }
   const value = (s.round === 20 ? 25 : s.round + 1) * 2;
-  const lastRound = s.round >= bobsRounds(config) - 1;
 
   return (
     <Frame
@@ -442,12 +448,8 @@ export function BobsScreen(props: { match: Bobs27Match; onChange: (m: Bobs27Matc
           )
         ) : (
           <>
-            {players[p]} gooit drie pijlen op <strong className="target x">{label}</strong>
-            <span className="msg__hint">
-              {' '}
-              · raak +{value}, niets −{value}
-              {lastRound ? ' · laatste ronde' : ''}
-            </span>
+            <Turn name={players[p]} />
+            Gooi op <strong className="target x">{label}</strong>
           </>
         )
       }
@@ -465,7 +467,7 @@ export function BobsScreen(props: { match: Bobs27Match; onChange: (m: Bobs27Matc
         />
       }
     >
-      {!s.over && <p className="pad__ask">Hoeveel pijlen raak op {label}?</p>}
+      {!s.over && <p className="pad__ask">Hoeveel pijlen raak?</p>}
       <Keys
         idle={s.over}
         keys={[0, 1, 2, 3].map((h) => ({
@@ -542,12 +544,13 @@ export function ShanghaiScreen(props: { match: ShanghaiMatch; onChange: (m: Shan
           )
         ) : s.bullOff ? (
           <>
-            Gelijk. {players[p]} gooit op de <strong className="target x">bull</strong>
+            <Turn name={players[p]} />
+            Gelijk. Gooi op de <strong className="target x">bull</strong>
           </>
         ) : (
           <>
-            {players[p]} gooit op <strong className="target x">{t}</strong>
-            <span className="msg__hint"> · enkel, dubbel en triple in één beurt wint direct</span>
+            <Turn name={players[p]} />
+            Gooi op <strong className="target x">{t}</strong>
           </>
         )
       }
@@ -606,9 +609,7 @@ export function KillerScreen(props: { match: KillerMatch; onChange: (m: KillerMa
       const r = replayKiller(config, n, next);
       if (r.winner !== null)
         return { id: ++momentId, kind: 'gameshot', big: 'Killer', sub: `${players[r.winner]} blijft als laatste over` };
-      return !s.out[target] && r.out[target]
-        ? { id: ++momentId, kind: 'bust', big: 'Eruit', sub: `${players[target]} ligt eruit` }
-        : null;
+      return !s.out[target] && r.out[target] ? { id: ++momentId, kind: 'bust', big: 'Eruit', sub: players[target] } : null;
     });
   };
 
@@ -648,10 +649,14 @@ export function KillerScreen(props: { match: KillerMatch; onChange: (m: KillerMa
         ) : note ? (
           note
         ) : meKiller ? (
-          <>{players[p]} is killer: gooi op de dubbel van een ander</>
+          <>
+            <Turn name={players[p]} />
+            Gooi op de dubbel van een ander
+          </>
         ) : (
           <>
-            {players[p]} moet eerst <strong className="target x">D{config.numbers[p]}</strong> raken
+            <Turn name={players[p]} />
+            Raak eerst je eigen <strong className="target x">D{config.numbers[p]}</strong>
           </>
         )
       }
@@ -758,8 +763,14 @@ export function CheckoutScreen(props: { match: CheckoutMatch; onChange: (m: Chec
           )
         ) : (
           <>
-            {players[p]} gooit <strong className="target x">{s.target[p]}</strong> uit
-            <span className="msg__hint"> · negen pijlen{route ? ` · ${route.map((d) => d.label).join(' ')}` : ''}</span>
+            <Turn name={players[p]} />
+            {route ? (
+              <>
+                Uitgooi <strong className="target x">{route.map((d) => d.label).join(' ')}</strong>
+              </>
+            ) : (
+              'Niet uit te gooien in één beurt'
+            )}
           </>
         )
       }
@@ -896,6 +907,7 @@ export function ScoringScreen(props: {
 
   return (
     <Frame
+      quiet={!s.over && !note}
       title={`${MODE_NAME.scoring} · ${s.over ? 'klaar' : `${s.round + 1}/${config.visits}`}`}
       cards={players.map((name, i) => ({
         name,
@@ -920,13 +932,7 @@ export function ScoringScreen(props: {
         ) : note ? (
           note
         ) : (
-          <>
-            {players[p]} gooit op <strong className="target x">T20</strong>
-            <span className="msg__hint">
-              {' '}
-              · beurt {s.round + 1} van {config.visits}
-            </span>
-          </>
+          <Turn name={players[p]} />
         )
       }
       moment={v.moment}
