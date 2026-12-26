@@ -2790,6 +2790,49 @@ button.visits__cell:active {
   background: rgb(255 90 78 / 0.14);
 }
 
+/* ---------- Saying the score ---------- */
+
+.entry:has(.entry__mic) {
+  padding-left: 10px;
+}
+
+.entry__mic {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--staal);
+  color: var(--wit);
+}
+
+.entry__mic--on {
+  background: var(--volt);
+  color: var(--zwart);
+}
+
+/* Listening: a ring that breathes, so it is seen from the oche. */
+.entry__mic--on::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 18px;
+  border: 2px solid var(--volt);
+  animation: listen 1.8s ease-in-out infinite;
+}
+
+.entry__mic--loading svg {
+  animation: listen 1s ease-in-out infinite;
+}
+
+@keyframes listen {
+  50% {
+    opacity: 0.2;
+  }
+}
+
 /* ---------- Practice and party games ---------- */
 
 .keys--game .key {
@@ -5259,6 +5302,21 @@ button.notice {
 
   .screen--fixed .entry__label {
     font-size: 20px;
+  }
+
+  .screen--fixed .entry:has(.entry__mic) {
+    padding-left: 14px;
+  }
+
+  .screen--fixed .entry__mic {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+  }
+
+  .screen--fixed .entry__mic svg {
+    width: 28px;
+    height: 28px;
   }
 
   .screen--fixed .entry__value {

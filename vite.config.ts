@@ -29,7 +29,19 @@ export default defineConfig({
       },
       // A new version takes over at once instead of waiting until every window of the app is closed,
       // which on an iPhone can be never.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], skipWaiting: true, clientsClaim: true },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        skipWaiting: true,
+        clientsClaim: true,
+        // Speech is only for who uses it: kept from the first time on, so it works without internet after that.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.endsWith('.wasm') || url.pathname.endsWith('/speech/nl.tar.gz'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'oche-speech' },
+          },
+        ],
+      },
     }),
   ],
   test: { environment: 'node' },

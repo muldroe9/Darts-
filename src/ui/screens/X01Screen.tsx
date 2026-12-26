@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { type Hit } from '../../game/board';
 import { botX01Turn, persona } from '../../game/bot';
 import { checkoutRoute, doubleChances, doubleChancesIn, routeAfter, type Dart, type RoutePlan } from '../../game/checkout';
+import type { Heard } from '../../game/spoken';
 import { fmt2, x01Stats } from '../../game/stats';
 import { checkTurn, editTurn, onFinish, replayX01, type X01Turn } from '../../game/x01';
 import { legRecord, type Bests } from '../../store/records';
@@ -11,6 +12,7 @@ import { Segmented, Sheet } from '../components/Controls';
 import { DartPicker } from '../components/DartPicker';
 import { Close, List, Undo } from '../components/Icons';
 import { Count, LegDots, Moment, OverPad, type MomentData } from '../components/Live';
+import { useMic } from '../components/Mic';
 import { buzz, useCalm, useWakeLock } from '../device';
 
 /** A line under the scores. `undo` adds a button to take the visit back, `short` makes it leave sooner. */
@@ -184,7 +186,8 @@ export function X01Screen(props: {
   /** The answer for a visit where no dart can have gone at a finishing double (none at all for single out). */
   const noDouble = config.outRule === 'single' ? undefined : 0;
 
-  const submit = (score: number) => {
+  /** `said` is how many darts were named, when the visit was said dart by dart. */
+  const submit = (score: number, said: number | null = null) => {
     if (over || botTurn) return;
     const c = checkTurn(config, state, score);
     if (!c.ok) {
@@ -203,7 +206,7 @@ export function X01Screen(props: {
     const most = state.opened[p] ? doubleChancesIn(remaining, score, 3, config.outRule, c.finishes) : 0;
     const base = { score, darts: 3, most, before: remaining };
     if (c.finishes) {
-      askFinish({ ...base, finish: true, min: c.minDarts, darts: c.minDarts });
+      askFinish({ ...base, finish: true, min: c.minDarts, darts: Math.max(c.minDarts, said ?? 0) });
     } else if (most > 0) {
       setAsk({ ...base, finish: false, min: 0 });
     } else {
@@ -330,6 +333,42 @@ export function X01Screen(props: {
     buzz();
     props.onChange({ ...match, turns });
   };
+
+  /** What was said does what the keys do; a score heard badly waits in the entry row for a yes. */
+  const heard = (h: Heard, sure: boolean) => {
+    if (over || botTurn) return;
+    if (ask) {
+      if (!sure) return;
+      if (h.kind === 'ok' && ask.finish) saveFinish();
+      if (h.kind !== 'score' || h.darts !== null) return;
+      if (!ask.finish && dblOptions(ask).includes(h.score)) answer(h.score);
+      else if (ask.finish && range(ask.min, 3).includes(h.score)) setAsk(finishWith(ask, h.score));
+      return;
+    }
+    if (h.kind === 'score') {
+      if (!calm(700)) return;
+      // Fewer than three darts is a whole visit only when it ends the leg.
+      if (sure && (h.darts === null || h.darts === 3 || h.score === remaining)) submit(h.score, h.darts);
+      else {
+        setInput(String(h.score));
+        setMsg({ text: `${h.score}? Zeg oké of tik op OK.`, tone: 'plain' });
+      }
+    } else if (h.kind === 'ok') {
+      if (input !== '') submit(parseInt(input, 10));
+    } else if (h.kind === 'undo' && input !== '') {
+      // Takes back what waits for a yes, not the visit before it.
+      setInput('');
+      setMsg(null);
+    } else if (sure) {
+      if (h.kind === 'bust') bust();
+      else undo();
+    }
+  };
+  const mic = useMic({
+    deaf: over || botTurn || visits || editing !== null || picking,
+    onHeard: heard,
+    onProblem: (text) => setMsg({ text, tone: 'plain' }),
+  });
 
   const route = !over && state.opened[p] && onFinish(config, remaining) ? checkoutRoute(remaining, config.outRule) : null;
   const ownFirst = first && first.at === match.turns.length ? first.dart : null;
@@ -512,14 +551,18 @@ export function X01Screen(props: {
             </div>
           ) : (
             <div className={`entry${shake ? ' shake' : ''}`} key={shake}>
-              <span className="entry__label">{players[p]} gooit</span>
+              {mic.key}
+              <span className="entry__label">{mic.loading ?? `${players[p]} gooit`}</span>
               {canBust && (
                 <button type="button" className="entry__bust press" onClick={bust}>
                   Bust
                 </button>
               )}
-              <span className={`entry__value x num${typed === null ? ' entry__value--empty' : ''}`} aria-live="polite">
-                {typed ?? 0}
+              <span
+                className={`entry__value x num${typed === null && mic.hearing === null ? ' entry__value--empty' : ''}`}
+                aria-live="polite"
+              >
+                {typed ?? mic.hearing ?? 0}
               </span>
             </div>
           )}
@@ -554,6 +597,7 @@ export function X01Screen(props: {
       )}
 
       <Moment m={moment} onDone={clearMoment} />
+      {mic.sheet}
 
       {picking && (
         <DartPicker

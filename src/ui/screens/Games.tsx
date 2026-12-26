@@ -26,6 +26,7 @@ import type {
 } from '../../store/storage';
 import { Close, Undo } from '../components/Icons';
 import { Count, LegDots, Moment, OverPad, type MomentData } from '../components/Live';
+import { useMic } from '../components/Mic';
 import { buzz, useCalm, useWakeLock } from '../device';
 
 /* ---------- Shared frame ---------- */
@@ -866,6 +867,30 @@ export function ScoringScreen(props: {
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const undo = () => {
+    setInput('');
+    setNote(null);
+    v.undo();
+  };
+
+  const mic = useMic({
+    deaf: s.over,
+    onHeard: (h, sure) => {
+      if (h.kind === 'score' && calm(700)) {
+        if (sure && (h.darts ?? 3) === 3) submit(h.score);
+        else {
+          setInput(String(h.score));
+          setNote(`${h.score}? Zeg oké of tik op OK.`);
+        }
+      } else if (h.kind === 'ok' && input !== '') submit(parseInt(input, 10));
+      else if (h.kind === 'undo' && input !== '') {
+        setInput('');
+        setNote(null);
+      } else if (h.kind === 'undo' && sure) undo();
+    },
+    onProblem: setNote,
+  });
+
   const mine = entriesOf(match.visits, n, shown);
   // Together only the ten visits around this one: the keys keep their place on every phone.
   const from = n > 1 && !s.over ? Math.floor(mine.length / 10) * 10 : 0;
@@ -882,11 +907,7 @@ export function ScoringScreen(props: {
         won: s.over && s.winner === i && n > 1,
       }))}
       canUndo={v.canUndo}
-      onUndo={() => {
-        setInput('');
-        setNote(null);
-        v.undo();
-      }}
+      onUndo={undo}
       onLeave={props.onLeave}
       over={s.over}
       tone={s.over ? 'volt' : 'plain'}
@@ -926,9 +947,13 @@ export function ScoringScreen(props: {
       }
     >
       <div className={`entry${shake ? ' shake' : ''}`} key={shake}>
-        <span className="entry__label">{players[p]} gooit</span>
-        <span className={`entry__value x num${input === '' ? ' entry__value--empty' : ''}`} aria-live="polite">
-          {input || 0}
+        {mic.key}
+        <span className="entry__label">{mic.loading ?? `${players[p]} gooit`}</span>
+        <span
+          className={`entry__value x num${input === '' && mic.hearing === null ? ' entry__value--empty' : ''}`}
+          aria-live="polite"
+        >
+          {input || (mic.hearing ?? 0)}
         </span>
       </div>
       <div className="keys">
@@ -958,6 +983,7 @@ export function ScoringScreen(props: {
           );
         })}
       </div>
+      {mic.sheet}
     </Frame>
   );
 }

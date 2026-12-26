@@ -1,0 +1,6 @@
+nl.tar.gz: Dutch speech model vosk-model-small-nl-0.22 by Alpha Cephei (https://alphacephei.com/vosk/models),
+Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+Changed: the language model for free speech (graph/Gr.fst) is left out, because the app only listens for scores;
+its word list is kept as graph/words.txt.
+
+The recognizer is vosk-browser (https://github.com/ccoreilly/vosk-browser, the fork by Lichess), Apache License 2.0.
