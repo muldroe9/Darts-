@@ -346,7 +346,7 @@ export interface GameResult {
 }
 
 /** What makes two games of a kind worth comparing: seven rounds of Shanghai are no twenty. */
-function setupOf(m: GameMatch): string {
+export function setupOf(m: GameMatch): string {
   switch (m.mode) {
     case 'clock':
       return `${m.config.bull ? 'met' : 'zonder'} bull${m.config.jumps ? ' en sprongen' : ''}`;

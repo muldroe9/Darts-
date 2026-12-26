@@ -1628,43 +1628,14 @@ button:disabled {
 .result {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 14px;
   margin-top: 16px;
   padding-bottom: 150px;
 }
 
-.winner {
-  border-radius: 28px;
-  background: var(--volt);
-  color: var(--zwart);
-  padding: 20px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.winner__name {
-  font-weight: 900;
-  font-size: 40px;
-  line-height: 1;
-  overflow-wrap: anywhere;
-}
-
-.winner__score {
-  font-weight: 900;
-  font-size: 72px;
-  line-height: 0.85;
-  letter-spacing: 0;
-}
-
-.winner__meta {
-  font-size: 14px;
-}
-
 .stats-wrap {
-  border-radius: 22px;
-  background: var(--grafiet);
-  padding: 4px 16px;
+  margin: -12px -16px;
+  padding: 0 16px;
   overflow-x: auto;
 }
 
@@ -1710,40 +1681,6 @@ button:disabled {
 
 .stats-table tbody tr {
   border-top: 1px solid var(--staal);
-}
-
-.legs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.legchip {
-  border-radius: 18px;
-  background: var(--grafiet);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.legchip__top {
-  font-size: 12px;
-  color: var(--grijs);
-}
-
-.legchip__row {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-weight: 600;
-  font-size: 15px;
-}
-
-.legchip__row span:first-child {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .dock__pair {
@@ -2412,13 +2349,6 @@ button:disabled {
   }
 }
 
-.winner__kicker {
-  font-weight: 600;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
 /* ---------- Topbar with two actions on the right ---------- */
 
 .topbar--wide {
@@ -2608,30 +2538,6 @@ button.visits__cell:active {
 }
 
 /* ---------- Result from the owner's side ---------- */
-
-.winner--lost {
-  background: var(--grafiet);
-  color: var(--wit);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
-}
-
-.winner--lost .winner__kicker,
-.winner--lost .winner__meta {
-  color: var(--grijs);
-}
-
-.stats-table__you {
-  margin-left: 6px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--volt);
-  color: var(--zwart);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  vertical-align: 1px;
-}
 
 /* ---------- Statistiek: filters, score spread, outcome badges ---------- */
 
@@ -3566,11 +3472,6 @@ button.notice {
   flex: none;
 }
 
-/* A word as the headline of a result ("Shanghai") cannot wrap: smaller than a score. */
-.winner__score--word {
-  font-size: min(11vw, 60px);
-}
-
 @media (max-width: 360px) {
   /* Word keys (Enkel, Dubbel, Triple) in the narrow text face, so they fit four abreast. */
   .keys--game .key--word {
@@ -3754,50 +3655,6 @@ button.notice {
 .botrec__who {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.records {
-  border-radius: 22px;
-  background: var(--grafiet);
-  box-shadow: inset 0 0 0 1.5px var(--volt);
-  padding: 16px 16px 6px;
-}
-
-.records__title {
-  margin: 0 0 4px;
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--volt);
-}
-
-.records__list {
-  margin: 0;
-}
-
-.records__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: baseline;
-  gap: 12px;
-  padding: 10px 0;
-}
-
-.records__row + .records__row {
-  border-top: 1px solid var(--staal);
-}
-
-.records__row dd {
-  margin: 0;
-}
-
-.records__was {
-  font-size: 13px;
-  color: var(--grijs);
-}
-
-.records__value {
-  font-size: 22px;
-  font-weight: 800;
 }
 
 /* A record: bigger than a game shot, and on screen long enough to read. */
@@ -4467,12 +4324,7 @@ button.notice {
 
 .stats-table--many th:not(:first-child),
 .stats-table--many td {
-  padding: 0 3px;
-}
-
-/* No room for the badge: the name itself lights up. */
-.stats-table--many .stats-table__you {
-  display: none;
+  padding: 0 5px;
 }
 
 .stats-table--many .stats-table__me {
@@ -4482,7 +4334,7 @@ button.notice {
 .stats-table--many th:first-child {
   position: sticky;
   left: -16px;
-  background: var(--grafiet);
+  background: #191c17;
 }
 
 .hello__link {
@@ -4577,17 +4429,6 @@ button.notice {
     padding: 0;
     background: none;
   }
-}
-
-/* Number and unit stay on one line. */
-.winner__score:has(small) {
-  font-size: min(12.5vw, 60px);
-  white-space: nowrap;
-}
-
-.winner__score small {
-  font-size: 0.42em;
-  letter-spacing: 0;
 }
 
 .track__cell .x {
@@ -5400,9 +5241,10 @@ ul.card.botrec {
   display: none;
 }
 
-/* The colours of this page. Green is won and better, coral is lost and worse, gold is for records and the 180.
+/* The colours of the statistics and the result. Green is won and better, coral is lost and worse, gold is for records and the 180.
    None of them says it alone: there is always a sign, an arrow or a letter with it. */
-.screen--stats {
+.screen--stats,
+.screen--result {
   position: relative;
   isolation: isolate;
   --card: linear-gradient(180deg, #1d201a, #151713);
@@ -5414,7 +5256,8 @@ ul.card.botrec {
 }
 
 /* A glow from above, so the page is not flat black. */
-.screen--stats::before {
+.screen--stats::before,
+.screen--result::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -5427,6 +5270,7 @@ ul.card.botrec {
 }
 
 .screen--stats .card,
+.screen--result .card,
 .screen--stats .recent,
 .screen--stats .tile,
 .screen--stats .blank {
@@ -5873,7 +5717,8 @@ ul.card.botrec {
   overflow: hidden;
 }
 
-.screen--stats .gold {
+.screen--stats .gold,
+.screen--result .gold {
   background: radial-gradient(90% 120% at 100% 0%, rgb(255 194 74 / 0.2), transparent 65%), var(--card);
   box-shadow: inset 0 0 0 1px rgb(255 194 74 / 0.16);
 }
@@ -6079,7 +5924,8 @@ ul.card.botrec {
 
 .unseen .ring__won,
 .unseen .cols__bar span,
-.unseen .meter span {
+.unseen .meter span,
+.unseen .bar {
   visibility: hidden;
 }
 
@@ -6104,7 +5950,8 @@ ul.card.botrec {
   }
 }
 
-.seen .meter span {
+.seen .meter span,
+.seen .bar {
   animation: stat-fill 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -6388,7 +6235,8 @@ button.botrec__bot .wl {
     max-width: 960px;
   }
 
-  .screen--stats::before {
+  .screen--stats::before,
+  .screen--result::before {
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
   }
@@ -6418,7 +6266,594 @@ button.botrec__bot .wl {
   .spark,
   .seen .ring__won,
   .seen .cols__bar span,
-  .seen .meter span {
+  .seen .meter span,
+  .seen .bar {
     animation: none;
+  }
+}
+
+/* ---------- The result ---------- */
+
+.screen--result .card {
+  padding: 18px;
+}
+
+.screen--lost::before {
+  background: radial-gradient(120% 60% at 85% 0%, rgb(255 111 82 / 0.2), transparent 70%);
+}
+
+.screen--stopped::before {
+  background: none;
+}
+
+/* The board runs out into the card, as on the statistics. */
+.screen--result .verdict {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  gap: 0;
+  min-height: 264px;
+  background: linear-gradient(180deg, #020202, #0b0c0a 190px, #151713 320px);
+}
+
+.verdict::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  pointer-events: none;
+}
+
+.verdict > :not(.photo) {
+  position: relative;
+}
+
+.verdict .photo {
+  top: 40px;
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent, #000 5%, #000 50%, transparent 84%), linear-gradient(90deg, transparent 34%, #000 82%);
+  mask-image:
+    linear-gradient(180deg, transparent, #000 5%, #000 50%, transparent 84%), linear-gradient(90deg, transparent 34%, #000 82%);
+}
+
+.verdict .photo--party {
+  top: 18px;
+}
+
+/* No colour to celebrate with. */
+.screen--lost .photo,
+.screen--stopped .photo {
+  filter: grayscale(1) brightness(0.75);
+}
+
+.verdict__who {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--volt);
+  overflow-wrap: anywhere;
+}
+
+.verdict__who--quiet {
+  color: var(--wit);
+}
+
+.screen--lost .verdict__who {
+  color: #ff8a70;
+}
+
+.verdict__score {
+  margin: 10px 0 0;
+  font-weight: 800;
+  font-size: 100px;
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.6);
+}
+
+.verdict__score small {
+  margin-left: 10px;
+  font-size: 34px;
+  letter-spacing: 0;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
+}
+
+.verdict__score--long {
+  font-size: 80px;
+}
+
+.verdict__score--longer {
+  font-size: 64px;
+}
+
+.verdict__score--word {
+  font-size: 66px;
+}
+
+.verdict__meta {
+  margin: auto 0 0;
+  padding-top: 24px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--zacht);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
+}
+
+.legs {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.legs__unit {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 13px;
+  color: var(--grijs);
+}
+
+.legs__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.legs__one {
+  padding: 5px 9px 5px 5px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.07);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.legs__who {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(255 255 255 / 0.1);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.legs__who.wl--won {
+  background: rgb(204 255 51 / 0.15);
+}
+
+.legs__who.wl--lost {
+  background: rgb(255 111 82 / 0.17);
+}
+
+/* A record of this match. */
+.screen--result .best {
+  gap: 14px;
+}
+
+.best__row {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.best__row + .best__row {
+  padding-top: 14px;
+  border-top: 1px solid rgb(255 194 74 / 0.16);
+}
+
+.best__row svg,
+.self__title svg {
+  flex: none;
+  color: var(--goud);
+}
+
+.best__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.best__label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.best__was {
+  font-size: 13px;
+  color: var(--grijs);
+}
+
+.best__value {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--goud);
+}
+
+.you {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 7px;
+  background: var(--volt);
+  color: var(--zwart);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #7d8574;
+}
+
+/* One colour, for the column of names that stays put over the others. */
+.screen--result .card--flat {
+  background: #191c17;
+}
+
+/* This one against yourself. */
+.self__title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.self__title--record {
+  color: var(--goud);
+}
+
+/* One grid for all, so the bars start and end on the same line and compare. */
+.self {
+  margin: 4px 0 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(44px, auto);
+  align-items: center;
+  gap: 13px 10px;
+}
+
+.self__row {
+  display: contents;
+}
+
+.self__row dt {
+  font-size: 14px;
+  color: var(--zacht);
+}
+
+.self__row dd {
+  margin: 0;
+}
+
+.self__bar {
+  height: 12px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+
+.self__bar .bar {
+  border-radius: 6px;
+}
+
+.self__row--mine .bar {
+  background: var(--volt);
+}
+
+.self__row--gold .bar {
+  background: var(--goud);
+}
+
+.self__value {
+  font-size: 21px;
+  font-weight: 800;
+  text-align: right;
+}
+
+.self__row--gold .self__value {
+  color: var(--goud);
+}
+
+.screen--result .facts {
+  gap: 20px;
+}
+
+.facts--3 .cells {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Two players, one figure to a line, the bars from the middle out. */
+.duel,
+.duel thead,
+.duel tbody {
+  display: block;
+}
+
+.duel__names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 16px;
+}
+
+.duel__names th {
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.duel__names th:last-child {
+  justify-content: flex-end;
+}
+
+.duel__names td {
+  display: none;
+}
+
+.duel__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.duel__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex: none;
+  background: var(--volt);
+}
+
+.duel__dot--right {
+  background: #d5d9cd;
+}
+
+.duel__main {
+  margin-top: 18px;
+}
+
+.duel__rest {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.duel__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+
+.duel__row + .duel__row {
+  margin-top: 11px;
+}
+
+.duel__row--main + .duel__row--main {
+  margin-top: 17px;
+}
+
+.duel__row th {
+  padding: 0 0 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--zacht);
+}
+
+.duel__value {
+  padding: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--grijs);
+  white-space: nowrap;
+}
+
+.duel__value:nth-of-type(2) {
+  text-align: right;
+}
+
+.duel__value--won {
+  color: var(--wit);
+  font-weight: 800;
+}
+
+.duel__row--main .duel__value {
+  font-size: 23px;
+}
+
+.duel__row--main .duel__value--won {
+  font-size: 27px;
+}
+
+.duel__value small {
+  margin: 0 2px;
+  font-family: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--grijs);
+}
+
+.duel__bars {
+  grid-column: 1 / -1;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.duel__bars > span {
+  height: 7px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.08);
+  display: flex;
+  overflow: hidden;
+}
+
+.duel__bars > span:first-child {
+  justify-content: flex-end;
+}
+
+.duel__bars .bar--won {
+  background: #d5d9cd;
+}
+
+.duel__bars > span:first-child .bar--won {
+  background: var(--volt);
+}
+
+/* The final order. */
+.rank {
+  list-style: none;
+  margin: -12px 0;
+  padding: 0;
+}
+
+.rank__row {
+  min-height: 66px;
+  display: grid;
+  grid-template-columns: 24px 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 11px;
+}
+
+.rank__row + .rank__row {
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.rank__place {
+  display: flex;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--grijs);
+}
+
+.rank__place--first {
+  color: var(--goud);
+}
+
+.rank__face {
+  width: 38px;
+  height: 38px;
+  border-radius: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(255 255 255 / 0.08);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rank__who {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rank__name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+
+.rank__name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank__line {
+  font-size: 13px;
+  color: var(--grijs);
+}
+
+.rank__score {
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.rank__score small {
+  font-family: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--grijs);
+}
+
+@media (max-width: 340px) {
+  .verdict__score {
+    font-size: 84px;
+  }
+
+  .verdict__score--long {
+    font-size: 66px;
+  }
+
+  .verdict__score--word {
+    font-size: 58px;
+  }
+
+  .verdict__score small {
+    font-size: 28px;
+  }
+
+  .verdict__score--longer {
+    font-size: 52px;
+  }
+
+  .duel__row {
+    gap: 8px 4px;
+  }
+
+  .duel__row--main .duel__value {
+    font-size: 18px;
+  }
+
+  .duel__row--main .duel__value--won {
+    font-size: 22px;
+  }
+
+  .duel__value small {
+    margin: 0;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Three legs beside each other on a narrower phone too. */
+@media (max-width: 380px) {
+  .legs__list {
+    gap: 4px;
+  }
+
+  .legs__one {
+    padding-right: 7px;
+    gap: 5px;
+    font-size: 12px;
   }
 }

@@ -20,7 +20,7 @@ export interface PersonalRecord {
 const MIN_MATCHES = 3;
 
 const when = (m: Match) => m.finishedAt ?? Infinity;
-const rules = (m: X01Match) => `${m.config.start} ${m.config.inRule} ${m.config.outRule}`;
+export const rules = (m: X01Match) => `${m.config.start} ${m.config.inRule} ${m.config.outRule}`;
 
 /** Null when there is nothing to beat yet, or the owner does not play in this match. */
 export function bestsBefore(history: Match[], m: Match, name: string): Bests | null {
