@@ -98,7 +98,17 @@ const LASTS: Record<MomentKind, number> = { '180': 2600, gameshot: 2200, record:
 export const momentTime = (m: MomentData | null) => (m ? LASTS[m.kind] : 0);
 
 const soundOf = (m: MomentData): Sound =>
-  m.kind === '180' || m.kind === 'bust' ? m.kind : m.lost ? 'lost' : m.kind === 'record' ? 'record' : m.match ? 'match' : 'leg';
+  m.kind === '180' || m.kind === 'bust'
+    ? m.kind
+    : m.lost
+      ? m.match
+        ? 'beaten'
+        : 'lost'
+      : m.kind === 'record'
+        ? 'record'
+        : m.match
+          ? 'match'
+          : 'leg';
 
 /** The big moments get the whole screen for a beat, then step aside: the darts go in, then the words come up. */
 export function Moment({ m, onDone }: { m: MomentData | null; onDone: () => void }) {

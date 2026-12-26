@@ -5,7 +5,7 @@
  */
 import { quiet } from './voice';
 
-export type Sound = 'tick' | 'enter' | 'back' | 'bust' | '180' | 'leg' | 'match' | 'record' | 'lost' | 'cup';
+export type Sound = 'tick' | 'enter' | 'back' | 'bust' | '180' | 'leg' | 'match' | 'record' | 'lost' | 'beaten' | 'cup';
 
 /** When the darts land and when the words come up, in ms. The pictures of a moment keep to the same times. */
 export const BEAT = { hits: [120, 340, 560], up: 640, shot: 120, shotUp: 220 };
@@ -17,11 +17,12 @@ const LONG: Partial<Record<Sound, number>> = {
   leg: 1100,
   match: 1700,
   record: 1900,
-  lost: 900,
+  lost: 1000,
+  beaten: 1900,
   cup: 2600,
 };
 
-const NOTE = { E4: 329.6, G4: 392, C5: 523.3, E5: 659.3, G5: 784, C6: 1046.5, E6: 1318.5, G6: 1568 };
+const NOTE = { E4: 329.6, F4: 349.2, G4: 392, A4: 440, C5: 523.3, E5: 659.3, G5: 784, C6: 1046.5, E6: 1318.5, G6: 1568 };
 
 let hiss: AudioBuffer | null = null;
 function noise(c: BaseAudioContext): AudioBuffer {
@@ -85,6 +86,13 @@ function bell(c: BaseAudioContext, out: AudioNode, t: number, hz: number, gain: 
   tone(c, out, t, { hz: hz * 3.01, gain: gain * 0.12, attack: 0.002, decay: decay * 0.22 });
 }
 
+/** A soft low note that sinks a little, with its octave so the speaker of a phone has something to play. */
+function sigh(c: BaseAudioContext, out: AudioNode, t: number, hz: number, decay: number) {
+  [1, 2].forEach((k) =>
+    tone(c, out, t, { hz: hz * k, to: hz * k * 0.97, type: 'triangle', gain: 0.4 / k, attack: 0.015, decay }),
+  );
+}
+
 /** Puts a sound on the clock of an audio context, from `t` on. */
 export function compose(name: Sound, c: BaseAudioContext, out: AudioNode, t: number) {
   const at = (ms: number) => t + ms / 1000;
@@ -129,9 +137,19 @@ export function compose(name: Sound, c: BaseAudioContext, out: AudioNode, t: num
       );
       return;
     case 'lost':
-      thud(c, out, at(BEAT.shot), 0.6);
-      tone(c, out, at(BEAT.shotUp), { hz: NOTE.G4, type: 'triangle', gain: 0.2, attack: 0.02, decay: 0.4 });
-      tone(c, out, at(BEAT.shotUp + 200), { hz: NOTE.E4, type: 'triangle', gain: 0.22, attack: 0.02, decay: 0.6 });
+      thud(c, out, at(BEAT.shot), 0.8);
+      sigh(c, out, at(BEAT.shotUp), NOTE.G4, 0.26);
+      sigh(c, out, at(BEAT.shotUp + 200), NOTE.E4, 0.6);
+      return;
+    case 'beaten':
+      // The bot is pleased with itself, and then it goes down three steps for you.
+      thud(c, out, at(BEAT.shot));
+      [NOTE.G5, NOTE.C6, NOTE.G5, NOTE.E6].forEach((hz, i) =>
+        tone(c, out, at(BEAT.shotUp + i * 75), { hz, type: 'square', gain: 0.12, attack: 0.004, decay: 0.075 }),
+      );
+      sigh(c, out, at(BEAT.shotUp + 420), NOTE.C5, 0.3);
+      sigh(c, out, at(BEAT.shotUp + 660), NOTE.A4, 0.3);
+      sigh(c, out, at(BEAT.shotUp + 900), NOTE.F4, 0.95);
       return;
     case 'cup': {
       // Three short, then up: the fanfare of a prize-giving.
@@ -191,10 +209,21 @@ export function setSound(value: boolean) {
 }
 
 export function play(name: Sound) {
-  if (!on || !ctx || !master || ctx.state !== 'running') return;
-  const long = LONG[name];
-  if (long) quiet(long);
-  compose(name, ctx, master, ctx.currentTime + 0.005);
+  if (!on || !ctx || !master) return;
+  const c = ctx;
+  const out = master;
+  const start = () => {
+    const long = LONG[name];
+    if (long) quiet(long);
+    compose(name, c, out, c.currentTime + 0.005);
+  };
+  if (c.state === 'running') return start();
+  // While the bot throws nobody taps, and the phone may have put the sound to sleep. Too late is worse than silent.
+  const asked = Date.now();
+  c.resume().then(
+    () => on && c.state === 'running' && Date.now() - asked < 400 && start(),
+    () => {},
+  );
 }
 
 /** Every key ticks, wherever it is; the keys that put a whole score in have a sound that says so. */

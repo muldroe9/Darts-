@@ -398,7 +398,8 @@ export function BobsScreen(props: { match: Bobs27Match; onChange: (m: Bobs27Matc
       setMoment({
         id: ++momentId,
         kind: 'gameshot',
-        match: true,
+        // Below zero alone there is no bot to be pleased about it.
+        match: !(n === 1 && next.out[0]),
         big: String(next.score[n === 1 ? 0 : next.winner]),
         sub: n === 1 ? (next.out[0] ? 'Onder nul' : 'Eindscore') : `${players[next.winner]} wint`,
         lost: n === 1 && next.out[0],
