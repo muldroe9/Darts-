@@ -1,5 +1,5 @@
 import { levelOf } from '../game/bot';
-import { marksPerRound } from '../game/cricket';
+import { marksPerRound, visitTotal } from '../game/cricket';
 import { x01Stats, type X01Stats } from '../game/stats';
 import { scoringAverage } from '../game/training';
 import { isBot, replay, winnerOf } from './match';
@@ -67,6 +67,10 @@ export interface MyCricket {
   marks: number;
   rounds: number;
   won: boolean;
+  /** Marks of each visit. */
+  visits: number[];
+  /** The fewest rounds in which they won a leg. */
+  bestLeg: number | null;
 }
 
 /** The owner's Cricket matches, newest first. */
@@ -77,14 +81,19 @@ export function myCricket(history: Match[], name: string): MyCricket[] {
     const player = myIndex(m, name);
     if (player === null) continue;
     const s = replay(m);
+    // A match stopped halfway a visit: those darts are a round too.
+    const cut = m.stopped && s.current === player && s.dartsThisTurn.length ? [visitTotal(s.dartsThisTurn)] : [];
+    const visits = [...s.visitMarks[player], ...cut];
+    const legs = s.legVisits.filter((_, i) => s.legWinners[i] === player);
     out.push({
       match: m,
       player,
       mpr: marksPerRound(s, player),
       marks: s.totalMarks[player],
-      // A match stopped halfway a visit: those darts are a round too.
-      rounds: s.totalVisits[player] + (m.stopped && s.current === player && s.dartsThisTurn.length ? 1 : 0),
+      rounds: visits.length,
       won: winnerOf(m) === player,
+      visits,
+      bestLeg: legs.length ? Math.min(...legs) : null,
     });
   }
   return out;
@@ -208,6 +217,14 @@ export interface CricketTotals {
   /** The match of that best number. */
   bestIn: CricketMatch | null;
   marks: number;
+  rounds: number;
+  /** Visits of 3 or 4, 5 or 6, 7 or 8, and 9 marks. */
+  bands: [number, number, number, number];
+  /** The best visit, and the fewest rounds for a leg, each with the match it was first set in. */
+  topVisit: number;
+  topVisitIn: CricketMatch | null;
+  bestLeg: number | null;
+  bestLegIn: CricketMatch | null;
 }
 
 export function cricketTotals(rows: MyCricket[]): CricketTotals {
@@ -215,6 +232,18 @@ export function cricketTotals(rows: MyCricket[]): CricketTotals {
   const rounds = rows.reduce((n, r) => n + r.rounds, 0);
   const whole = rows.filter((r) => r.rounds && !r.match.stopped);
   const best = whole.reduce<MyCricket | null>((b, r) => (!b || r.mpr >= b.mpr ? r : b), null);
+  const bands: CricketTotals['bands'] = [0, 0, 0, 0];
+  let topVisit = 0;
+  let topVisitIn: CricketMatch | null = null;
+  let bestLeg: number | null = null;
+  let bestLegIn: CricketMatch | null = null;
+  for (const r of rows) {
+    for (const v of r.visits) if (v >= 3) bands[Math.min(3, Math.floor((v - 3) / 2))]++;
+    const top = Math.max(0, ...r.visits);
+    // Newest first, so equal or better moves it back to where it was first set.
+    if (top && top >= topVisit) [topVisit, topVisitIn] = [top, r.match];
+    if (r.bestLeg !== null && (bestLeg === null || r.bestLeg <= bestLeg)) [bestLeg, bestLegIn] = [r.bestLeg, r.match];
+  }
   return {
     matches: rows.filter((r) => versus(r.match)).length,
     wins: rows.filter((r) => r.won && versus(r.match)).length,
@@ -222,6 +251,12 @@ export function cricketTotals(rows: MyCricket[]): CricketTotals {
     bestMpr: best ? best.mpr : null,
     bestIn: best ? best.match : null,
     marks,
+    rounds,
+    bands,
+    topVisit,
+    topVisitIn,
+    bestLeg,
+    bestLegIn,
   };
 }
 
@@ -296,6 +331,34 @@ export interface GameTotals {
   darts: number;
   /** Scoren: the best visit. */
   top: number;
+  /** The match of the best result. */
+  bestIn: Match | null;
+  /** The finished games that compare with each other, newest first: those with the settings played most. */
+  results: GameResult[];
+  /** Those settings, and whether there were games with other ones. */
+  setup: string;
+  mixed: boolean;
+}
+
+export interface GameResult {
+  match: Match;
+  value: number;
+}
+
+/** What makes two games of a kind worth comparing: seven rounds of Shanghai are no twenty. */
+function setupOf(m: GameMatch): string {
+  switch (m.mode) {
+    case 'clock':
+      return `${m.config.bull ? 'met' : 'zonder'} bull${m.config.jumps ? ' en sprongen' : ''}`;
+    case 'bobs27':
+      return `${m.config.bull ? 'met' : 'zonder'} bull`;
+    case 'checkout':
+      return `vanaf ${m.config.start}`;
+    case 'shanghai':
+      return `${m.config.rounds} rondes`;
+    default:
+      return '';
+  }
 }
 
 /** The owner's numbers per training and party game. */
@@ -322,14 +385,20 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
           hits: 0,
           darts: 0,
           top: 0,
+          bestIn: null,
+          results: [],
+          setup: '',
+          mixed: false,
         }),
       );
     return t;
   };
-  const sums = new Map<GameTotals, { total: number; n: number }>();
-  const add = (t: GameTotals, v: number) => {
-    const x = sums.get(t) ?? { total: 0, n: 0 };
-    sums.set(t, { total: x.total + v, n: x.n + 1 });
+  const found = new Map<GameTotals, Map<string, GameResult[]>>();
+  const add = (t: GameTotals, match: GameMatch, value: number) => {
+    const sets = found.get(t) ?? new Map<string, GameResult[]>();
+    found.set(t, sets);
+    const setup = setupOf(match);
+    sets.set(setup, [...(sets.get(setup) ?? []), { match, value }]);
   };
   for (const m of history) {
     if (!isGame(m)) continue;
@@ -347,10 +416,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         const s = replay(m);
         t.hits += s.hits[me];
         t.darts += s.darts[me];
-        if (s.finished[me]) {
-          t.best = t.best === null ? s.darts[me] : Math.min(t.best, s.darts[me]);
-          add(t, s.darts[me]);
-        }
+        if (s.finished[me]) add(t, m, s.darts[me]);
         break;
       }
       case 'bobs27': {
@@ -359,8 +425,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         t.darts += s.thrown[me];
         // Half a game has no score to compare; its darts do count.
         if (m.stopped) break;
-        t.best = Math.max(t.best ?? -Infinity, s.score[me]);
-        add(t, s.score[me]);
+        add(t, m, s.score[me]);
         break;
       }
       case 'checkout': {
@@ -368,8 +433,9 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         const s = replay(m);
         t.hits += s.outs[me];
         t.darts += s.attempts[me];
-        if (s.best[me]) t.best = Math.max(t.best ?? 0, s.best[me]);
-        if (!m.stopped) add(t, s.best[me]);
+        // A finish is a finish, wherever the training began and also when it was stopped.
+        if (s.best[me] && s.best[me] >= (t.best ?? 0)) [t.best, t.bestIn] = [s.best[me], m];
+        if (!m.stopped) add(t, m, s.best[me]);
         break;
       }
       case 'scoring': {
@@ -381,8 +447,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         t.darts += s.thrown[me];
         t.top = Math.max(t.top, s.top[me]);
         if (m.stopped) break;
-        t.best = Math.max(t.best ?? 0, avg);
-        add(t, avg);
+        add(t, m, avg);
         break;
       }
       case 'shanghai': {
@@ -390,8 +455,7 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
         t.hits += s.hits[me];
         t.darts += s.darts[me];
         if (m.stopped) break;
-        t.best = Math.max(t.best ?? 0, s.points[me]);
-        add(t, s.points[me]);
+        add(t, m, s.points[me]);
         break;
       }
       case 'killer': {
@@ -402,7 +466,16 @@ export function gameTotals(history: Match[], name: string): GameTotals[] {
       }
     }
   }
-  for (const [t, x] of sums) t.average = x.total / x.n;
+  for (const [t, sets] of found) {
+    // The settings played most; as many of each: the ones played last, which came in first.
+    const [setup, results] = [...sets].reduce((a, b) => (b[1].length > a[1].length ? b : a));
+    Object.assign(t, { setup, results, mixed: sets.size > 1 });
+    t.average = results.reduce((n, r) => n + r.value, 0) / results.length;
+    if (t.mode === 'checkout') continue;
+    const better = (a: number, b: number) => (t.mode === 'clock' ? a <= b : a >= b);
+    const best = results.reduce((a, b) => (better(b.value, a.value) ? b : a));
+    [t.best, t.bestIn] = [best.value, best.match];
+  }
   const all = [...by.values()];
   return GAME_MODES.flatMap((mode) => {
     const of = all.filter((t) => t.mode === mode);

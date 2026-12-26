@@ -18,11 +18,12 @@ function ticks(min: number, max: number, minSpan: number): number[] {
   // Too little spread: widen around the middle so a flat line sits mid-chart, not on an edge.
   if (max - min < minSpan) {
     const mid = (min + max) / 2;
-    min = Math.max(0, mid - minSpan / 2);
+    // Below nothing only where the numbers go there themselves, as in Bob's 27.
+    min = min < 0 ? mid - minSpan / 2 : Math.max(0, mid - minSpan / 2);
     max = min + minSpan;
   }
   const span = max - min;
-  const step = [0.25, 0.5, 1, 2, 5, 10, 20, 50].find((s) => s >= span / 4) ?? 50;
+  const step = [0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500].find((s) => s >= span / 4) ?? 500;
   const lo = Math.floor(min / step) * step;
   const hi = Math.ceil(max / step) * step;
   const out: number[] = [];
@@ -167,9 +168,18 @@ export function AvgChart(props: {
             </text>
           </>
         )}
-        {points.length > 1 && <path d={area} fill="url(#avgfill)" />}
+        {points.length > 1 && <path d={area} fill="url(#avgfill)" className="chart__area" />}
         {points.length > 1 && (
-          <path d={line} fill="none" stroke="#CCFF33" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <path
+            d={line}
+            pathLength={1}
+            className="chart__line"
+            fill="none"
+            stroke="#CCFF33"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
         )}
         {points.length <= 12 &&
           points.slice(0, -1).map((p, i) => <circle key={p.id} cx={x(i)} cy={y(p.value)} r="3.5" className="chart__dot" />)}

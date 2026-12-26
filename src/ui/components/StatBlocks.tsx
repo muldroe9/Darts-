@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { fmtPct } from '../../game/stats';
 import type { By, Trend } from '../course';
+import { useSeen } from '../useSeen';
 import { AvgChart, smooth, type Point } from './AvgChart';
+import { Chevron } from './Icons';
 
 const PER: Record<By, string> = { match: 'wedstrijd', week: 'week', month: 'maand' };
 
@@ -29,8 +31,6 @@ export function StatTiles({ stats }: { stats: Stat[] }) {
       <div className="tiles__row">
         {stats.map((s) => {
           const on = opened === s;
-          // The direction gives the line its colour; the arrow and the sign say the same without it.
-          const way = !s.trend || !/[1-9]/.test(s.trend.text) ? '' : s.trend.up ? ' tile--up' : ' tile--down';
           const inside = (
             <>
               <span className="tile__label">{s.label}</span>
@@ -43,7 +43,7 @@ export function StatTiles({ stats }: { stats: Stat[] }) {
             <button
               key={s.id}
               type="button"
-              className={`tile press${way}${on ? ' tile--on' : ''}`}
+              className={`tile press${way(s)}${on ? ' tile--on' : ''}`}
               aria-expanded={on}
               onClick={() => setOpen(on ? null : s.id)}
             >
@@ -61,6 +61,9 @@ export function StatTiles({ stats }: { stats: Stat[] }) {
   );
 }
 
+/** The direction gives a line its colour; the arrow and the sign say the same without it. */
+const way = ({ trend }: Stat) => (!trend || !/[1-9]/.test(trend.text) ? '' : trend.up ? ' way--up' : ' way--down');
+
 /** Better or worse, and by how much. */
 export function Delta({ trend }: { trend: Trend }) {
   const same = !/[1-9]/.test(trend.text);
@@ -77,15 +80,24 @@ export function Delta({ trend }: { trend: Trend }) {
   );
 }
 
-function Opened({ stat: s }: { stat: Stat }) {
+function Opened({ stat }: { stat: Stat }) {
+  return (
+    <div className="card tiles__open">
+      <h3 className="card__title x">{stat.label}</h3>
+      <Course stat={stat} />
+    </div>
+  );
+}
+
+/** The whole line, with its best and its worst point. */
+function Course({ stat: s }: { stat: Stat }) {
   const sorted = [...s.points].sort((a, b) => (s.less ? a.value - b.value : b.value - a.value));
   const ends: [string, Point][] = [
     ['Beste', sorted[0]],
     ['Slechtste', sorted[sorted.length - 1]],
   ];
   return (
-    <div className="card tiles__open">
-      <h3 className="card__title x">{s.label}</h3>
+    <>
       <AvgChart points={s.points} name={s.label} per={PER[s.by]} minSpan={s.minSpan} format={s.format} />
       <dl className="ends">
         {ends.map(([name, p]) => (
@@ -97,7 +109,29 @@ function Opened({ stat: s }: { stat: Stat }) {
           </div>
         ))}
       </dl>
-    </div>
+    </>
+  );
+}
+
+/** The course of a card at its foot; a tap opens the whole line. */
+export function CardCourse({ stat }: { stat: Stat }) {
+  const [open, setOpen] = useState(false);
+  if (stat.points.length < 2) return null;
+  return (
+    <>
+      {open && <Course stat={stat} />}
+      <button
+        type="button"
+        className={`course press${way(stat)}${open ? ' course--open' : ''}`}
+        aria-expanded={open}
+        aria-label={`Verloop van ${stat.label}`}
+        onClick={() => setOpen(!open)}
+      >
+        {!open && stat.trend && <Delta trend={stat.trend} />}
+        <Chevron size={16} />
+        {!open && <Spark points={stat.points} id={stat.id} />}
+      </button>
+    </>
   );
 }
 
@@ -138,10 +172,11 @@ const ROUND = 2 * Math.PI * R;
 /** Won and lost as the ring of a dartboard, twenty beds round, and how the last ones went. */
 export function WinCard({ wins, matches, last }: { wins: number; matches: number; last: boolean[] }) {
   const lost = matches - wins;
+  const seen = useSeen<HTMLElement>();
   // Whole beds, as on a board; the number in the middle is exact. Neither side disappears while it has one.
   const beds = lost && wins ? Math.min(19, Math.max(1, Math.round((wins / matches) * 20))) : wins ? 20 : 0;
   return (
-    <section className="card wins" aria-label="Gewonnen en verloren">
+    <section ref={seen.ref} className={`card wins${seen.className}`} aria-label="Gewonnen en verloren">
       <svg className="ring" viewBox="-66 -66 132 132" aria-hidden>
         <g transform="rotate(-90)" fill="none" strokeWidth="26">
           {lost > 0 && <circle r={R} className="ring__lost" />}
@@ -194,9 +229,10 @@ export function Split({ won, lost }: { won: number; lost: number }) {
 
 /** Counts as columns, the last one in gold. */
 export function Columns({ items }: { items: { label: string; value: number; sub: string }[] }) {
+  const seen = useSeen<HTMLDListElement>();
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
-    <dl className="cols">
+    <dl ref={seen.ref} className={`cols${seen.className}`}>
       {items.map((i, n) => (
         <div key={i.label} className={`cols__one${n === items.length - 1 ? ' cols__one--top' : ''}`}>
           <dt>{i.label}</dt>
@@ -216,6 +252,8 @@ export interface Cell {
   value: string;
   sub?: ReactNode;
   icon?: ReactNode;
+  /** A record. */
+  best?: boolean;
   /** To the match behind the number. */
   onOpen?: () => void;
 }
@@ -229,7 +267,11 @@ export function Cells({ cells }: { cells: Cell[] }) {
           <>
             {c.icon && <span className="cell__icon">{c.icon}</span>}
             <span className="cell__label">{c.label}</span>
-            <span className={`cell__value x num${c.value.length > 5 ? ' cell__value--long' : ''}`}>{c.value}</span>
+            <span
+              className={`cell__value x num${c.value.length > 5 ? ' cell__value--long' : ''}${c.best ? ' cell__value--best' : ''}`}
+            >
+              {c.value}
+            </span>
             {c.sub && <span className="cell__sub num">{c.sub}</span>}
           </>
         );

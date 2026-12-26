@@ -5246,6 +5246,10 @@ button.notice {
   font-weight: 800;
 }
 
+.stats-page .group {
+  margin-top: 16px;
+}
+
 .stats-page .section {
   margin-top: 26px;
   gap: 10px;
@@ -5313,8 +5317,9 @@ button.notice {
   background: var(--volt);
 }
 
-.botrec {
-  margin: -8px 0 -10px;
+ul.card.botrec {
+  gap: 0;
+  padding-block: 4px;
 }
 
 .botrec__row {
@@ -5441,7 +5446,7 @@ button.notice {
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(180deg, #000 56%, transparent 92%), linear-gradient(90deg, rgb(0 0 0 / 0.06) 28%, #000 74%);
   mask-composite: intersect;
-  animation: photo 700ms ease-out both;
+  animation: stat-photo 700ms ease-out both;
 }
 
 .photo--training {
@@ -5457,7 +5462,7 @@ button.notice {
   background: linear-gradient(180deg, #020202, #0b0c0a 190px, #151713 320px);
 }
 
-@keyframes photo {
+@keyframes stat-photo {
   from {
     opacity: 0;
     transform: scale(1.06);
@@ -5688,11 +5693,11 @@ button.notice {
   color: var(--grijs);
 }
 
-.tile--up .spark {
+.way--up .spark {
   color: var(--op);
 }
 
-.tile--down .spark {
+.way--down .spark {
   color: var(--af);
 }
 
@@ -5984,6 +5989,131 @@ button.notice {
   flex: 1;
 }
 
+.pair--apart {
+  align-items: start;
+}
+
+.game__setup {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--grijs);
+}
+
+.cell__value--best {
+  color: var(--goud);
+}
+
+/* The line along the foot of a card, from edge to edge. */
+.game {
+  position: relative;
+  overflow: hidden;
+}
+
+.course {
+  position: relative;
+  width: calc(100% + 36px);
+  min-height: 84px;
+  margin: 0 -18px -18px;
+  padding: 10px 18px;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  display: flex;
+  align-items: flex-start;
+  color: var(--grijs);
+}
+
+.course > svg:not(.spark) {
+  margin-left: auto;
+}
+
+.course--open {
+  min-height: 48px;
+}
+
+.course--open > svg {
+  transform: rotate(180deg);
+}
+
+/* Pictures fill up the first time they are on the screen. */
+.chart__line {
+  animation: stat-draw 800ms ease-out backwards;
+}
+
+@keyframes stat-draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+.chart__area,
+.chart__dot {
+  animation: stat-appear 400ms ease-out 500ms backwards;
+}
+
+@keyframes stat-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.spark {
+  animation: stat-unroll 700ms ease-out 150ms backwards;
+}
+
+@keyframes stat-unroll {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.unseen .ring__won,
+.unseen .cols__bar span,
+.unseen .meter span {
+  visibility: hidden;
+}
+
+.seen .ring__won {
+  animation: stat-ring 800ms ease-out;
+}
+
+@keyframes stat-ring {
+  from {
+    stroke-dasharray: 0 315;
+  }
+}
+
+.seen .cols__bar span {
+  transform-origin: bottom;
+  animation: stat-rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes stat-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.seen .meter span {
+  animation: stat-fill 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes stat-fill {
+  from {
+    width: 0;
+  }
+}
+
 .game__art {
   width: 40px;
   height: 40px;
@@ -6076,6 +6206,19 @@ button.notice {
   font-size: 20px;
 }
 
+.cells--4 .cell {
+  padding-left: 9px;
+}
+
+.cells--4 .cell:first-child {
+  padding-left: 0;
+}
+
+.cells--4 .cell__label {
+  font-size: 12px;
+  letter-spacing: -0.01em;
+}
+
 /* How often each range of finishes is taken out. */
 .bands {
   margin: -6px 0 -8px;
@@ -6161,6 +6304,12 @@ button.botrec__bot .wl {
 
   .gold .cell .cell__value {
     font-size: 27px;
+  }
+
+  .course {
+    width: calc(100% + 28px);
+    margin-inline: -14px;
+    padding-inline: 14px;
   }
 
   .tiles__row {
@@ -6262,7 +6411,14 @@ button.botrec__bot .wl {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photo {
+  .photo,
+  .chart__line,
+  .chart__area,
+  .chart__dot,
+  .spark,
+  .seen .ring__won,
+  .seen .cols__bar span,
+  .seen .meter span {
     animation: none;
   }
 }

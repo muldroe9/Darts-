@@ -30,6 +30,33 @@ export function Count({ value, ms = 420 }: { value: number; ms?: number }) {
   return <>{shown}</>;
 }
 
+/** A figure that runs up from nothing when it comes on the screen, and on to its new value after that. */
+export function RunUp({ value, format, ms = 700 }: { value: number; format: (n: number) => string; ms?: number }) {
+  const [shown, setShown] = useState(() => (reduced() ? value : 0));
+  const from = useRef(shown);
+  useEffect(() => {
+    const start = from.current;
+    if (start === value) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = reduced() ? 1 : Math.min(1, Math.max(0, t - t0) / ms);
+      // At the end the value itself, not a sum that is a hair off.
+      from.current = k < 1 ? start + (value - start) * (1 - Math.pow(1 - k, 3)) : value;
+      setShown(from.current);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return (
+    <>
+      <span aria-hidden>{format(shown)}</span>
+      <span className="sr-only">{format(value)}</span>
+    </>
+  );
+}
+
 /** Legs won toward the target, as filled dots. Falls back to a number for long matches. */
 export function LegDots({ won, of, label }: { won: number; of: number; label: string }) {
   if (of > 7)

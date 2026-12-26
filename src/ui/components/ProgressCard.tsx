@@ -5,6 +5,7 @@ import { diff, pointsOf, stepFor, type Trend } from '../course';
 import { AvgChart } from './AvgChart';
 import { Sheet, Stepper } from './Controls';
 import { Chevron } from './Icons';
+import { RunUp } from './Live';
 import { Photo } from './Photo';
 import { Delta } from './StatBlocks';
 
@@ -55,7 +56,9 @@ export function ProgressCard<T>(props: {
         <h2 className="hero__name" id="chart-h">
           {k.name}
         </h2>
-        <p className={`hero__value x num${value.length > 5 ? ' hero__value--long' : ''}`}>{value}</p>
+        <p className={`hero__value x num${value.length > 5 ? ' hero__value--long' : ''}`}>
+          {props.value === null ? value : <RunUp value={props.value} format={fmt2} />}
+        </p>
         {trend && /[1-9]/.test(trend.text) && (
           <p className="hero__trend num">
             <Delta trend={trend} />

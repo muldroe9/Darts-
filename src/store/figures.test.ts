@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { CricketEvent } from '../game/cricket';
 import type { X01Turn } from '../game/x01';
 import { createMatch, headline, soloResult, winnerOf } from './match';
-import { gameTotals, knownNames, myX01, x01Totals } from './me';
+import { cricketTotals, gameTotals, knownNames, myCricket, myX01, x01Totals } from './me';
 import { DEFAULT_PREFS, type Match, type X01Match } from './storage';
 
 const cfg = { ...DEFAULT_PREFS.x01, start: 301, legsToWin: 1 };
@@ -86,4 +87,78 @@ it('keeps Rond de klok on doubles apart from the plain one', () => {
 
 it('offers names typed before, without the filler ones', () => {
   expect(knownNames([x01(['Rick', 'Speler 2'], []), x01(['rick', 'Sanne'], [])])).toEqual(['Rick', 'Sanne']);
+});
+
+describe('Cricket visits and records', () => {
+  const dart = (target: 20 | 19 | 18 | 17 | 16 | 15 | 25 | 0, mult: 1 | 2 | 3 = 1): CricketEvent => ({
+    kind: 'dart',
+    target,
+    mult,
+  });
+  const miss = [dart(0), dart(0), dart(0)];
+  // Nine marks, nine marks, then the bull with a double and a single: three rounds.
+  const quick = [
+    ...[dart(20, 3), dart(19, 3), dart(18, 3)],
+    ...miss,
+    ...[dart(17, 3), dart(16, 3), dart(15, 3)],
+    ...miss,
+    ...[dart(25, 2), dart(25)],
+  ];
+  const cricket = (events: CricketEvent[], at: number, stopped = false) =>
+    ({
+      ...createMatch('cricket', ['Rick', 'Sanne'], DEFAULT_PREFS.cricket),
+      events,
+      startedAt: at,
+      finishedAt: at,
+      stopped,
+    }) as Match;
+  const one = { ...DEFAULT_PREFS.cricket, legsToWin: 1 };
+  const won = (at: number) => ({ ...cricket(quick, at), config: one }) as Match;
+
+  it('counts them by marks, with the best leg in rounds', () => {
+    const t = cricketTotals(myCricket([won(2), won(1)], 'Rick'));
+    expect(t).toMatchObject({ rounds: 6, bands: [2, 0, 0, 4], topVisit: 9, bestLeg: 3, marks: 42, wins: 2 });
+    // The first time it was done.
+    expect([t.topVisitIn?.startedAt, t.bestLegIn?.startedAt]).toEqual([1, 1]);
+  });
+
+  it('gives the loser no best leg', () => {
+    expect(cricketTotals(myCricket([won(1)], 'Sanne'))).toMatchObject({
+      rounds: 2,
+      bands: [0, 0, 0, 0],
+      topVisit: 0,
+      bestLeg: null,
+    });
+  });
+
+  it('counts the visit that was cut off by stopping', () => {
+    const m = cricket([dart(20, 3), dart(20, 2)], 1, true);
+    expect(cricketTotals(myCricket([m], 'Rick'))).toMatchObject({ rounds: 1, bands: [0, 1, 0, 0], topVisit: 5, bestLeg: null });
+  });
+});
+
+describe('results of a training or party game', () => {
+  const shanghai = (rounds: 7 | 10, hits: number, at: number) =>
+    ({
+      ...createMatch('shanghai', ['Rick'], { rounds }),
+      // One single at the number of the round for the first rounds, then misses.
+      events: Array.from({ length: rounds }, (_, i) => [
+        { kind: 'dart', mult: i < hits ? 1 : 0 },
+        { kind: 'dart', mult: 0 },
+        { kind: 'dart', mult: 0 },
+      ]).flat(),
+      startedAt: at,
+      finishedAt: at,
+    }) as Match;
+
+  it('compares only games with the same settings, those played most', () => {
+    const [g] = gameTotals([shanghai(10, 10, 4), shanghai(7, 2, 3), shanghai(7, 3, 2), shanghai(7, 3, 1)], 'Rick');
+    expect(g).toMatchObject({ played: 4, setup: '7 rondes', mixed: true, best: 6, average: 5 });
+    expect(g.results.map((r) => r.value)).toEqual([3, 6, 6]);
+    expect(g.bestIn?.startedAt).toBe(1);
+  });
+
+  it('says nothing about settings when they were all the same', () => {
+    expect(gameTotals([shanghai(7, 2, 1)], 'Rick')[0]).toMatchObject({ mixed: false, best: 3 });
+  });
 });

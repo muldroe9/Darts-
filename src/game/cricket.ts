@@ -27,6 +27,10 @@ export interface CricketState {
   /** All marks scored over the match, for marks per round. */
   totalMarks: number[];
   totalVisits: number[];
+  /** Marks of each finished visit, per player. */
+  visitMarks: number[][];
+  /** Visits the winner needed, per leg. */
+  legVisits: number[];
 }
 
 export function targetLabel(t: Target | 0, mult = 1): string {
@@ -49,11 +53,18 @@ export function replayCricket(config: CricketConfig, playerCount: number, events
     legWinners: [],
     totalMarks: Array(playerCount).fill(0),
     totalVisits: Array(playerCount).fill(0),
+    visitMarks: Array.from({ length: playerCount }, () => []),
+    legVisits: [],
   };
   let visitsInLeg = 0;
 
-  const endVisit = () => {
+  const countVisit = () => {
     s.totalVisits[s.current]++;
+    s.visitMarks[s.current].push(visitTotal(s.dartsThisTurn));
+  };
+
+  const endVisit = () => {
+    countVisit();
     visitsInLeg++;
     s.dartsThisTurn = [];
     s.current = (s.current + 1) % playerCount;
@@ -96,8 +107,10 @@ export function replayCricket(config: CricketConfig, playerCount: number, events
     }
 
     if (hasWon(p)) {
-      s.totalVisits[p]++;
+      countVisit();
       s.legWinners.push(p);
+      // Everybody before the winner in the order threw as often, so the round is what the leg took.
+      s.legVisits.push(s.round);
       s.legs[p]++;
       if (s.legs[p] >= config.legsToWin) {
         s.winner = p;
@@ -117,6 +130,10 @@ export function replayCricket(config: CricketConfig, playerCount: number, events
   }
   return s;
 }
+
+/** The marks of the darts of one visit; the bull has no triple. */
+export const visitTotal = (darts: CricketState['dartsThisTurn']): number =>
+  darts.reduce((n, d) => n + (d.target === 0 ? 0 : d.target === 25 ? Math.min(d.mult, 2) : d.mult), 0);
 
 /** Marks per round over the match. */
 export function marksPerRound(state: CricketState, player: number): number {
