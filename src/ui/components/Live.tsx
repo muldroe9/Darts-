@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import hit1 from '../../art/hit1.webp';
+import hit2 from '../../art/hit2.webp';
+import hit3 from '../../art/hit3.webp';
+import shot from '../../art/shot.webp';
+import { BEAT, play, type Sound } from '../sound';
 import { Arrow, Undo } from './Icons';
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -80,29 +85,58 @@ export interface MomentData {
   kind: MomentKind;
   big: string;
   sub?: string;
+  /** The whole match, not only a leg. */
+  match?: boolean;
+  /** Not for the people at the board to cheer about: a bot that wins, a score below zero. */
+  lost?: boolean;
 }
 
-/** A long single word ("Shanghai") gets a size that fits the screen width; it cannot wrap. */
-function fit(m: MomentData): CSSProperties | undefined {
-  if (m.kind === '180') return undefined;
-  const longest = Math.max(...m.big.split(/\s+/).map((w) => w.length));
-  return longest > 6 ? { fontSize: `min(${(100 / longest).toFixed(1)}vw, 72px)` } : undefined;
-}
+const SCENE: Record<MomentKind, string[]> = { '180': [hit1, hit2, hit3], gameshot: [shot], record: [shot], bust: [shot] };
+const LASTS: Record<MomentKind, number> = { '180': 2600, gameshot: 2200, record: 3000, bust: 1500 };
 
-/** The big moments get the whole screen for a beat, then step aside. */
+/** How long a moment keeps the screen: the bot does not throw behind it. */
+export const momentTime = (m: MomentData | null) => (m ? LASTS[m.kind] : 0);
+
+const soundOf = (m: MomentData): Sound =>
+  m.kind === '180' || m.kind === 'bust' ? m.kind : m.lost ? 'lost' : m.kind === 'record' ? 'record' : m.match ? 'match' : 'leg';
+
+/** The big moments get the whole screen for a beat, then step aside: the darts go in, then the words come up. */
 export function Moment({ m, onDone }: { m: MomentData | null; onDone: () => void }) {
+  // At hand before they are needed: a dart that lands late is no dart.
+  useEffect(() => {
+    for (const src of [hit1, hit2, hit3, shot]) new Image().src = src;
+  }, []);
   useEffect(() => {
     if (!m) return;
-    const t = window.setTimeout(onDone, m.kind === 'bust' ? 1100 : m.kind === 'record' ? 2800 : 1900);
+    play(soundOf(m));
+    const t = window.setTimeout(onDone, LASTS[m.kind]);
     return () => window.clearTimeout(t);
   }, [m, onDone]);
   if (!m) return null;
+  const hits = m.kind === '180';
+  const figure = !hits && /^[−\d,/-]+$/.test(m.big);
   return (
-    <div className={`moment moment--${m.kind}`} key={m.id} onClick={onDone} aria-hidden>
+    <div
+      className={`moment moment--${m.kind}${m.lost ? ' moment--lost' : ''}${figure ? ' moment--figure' : ''}`}
+      style={{ '--ms': `${LASTS[m.kind]}ms`, '--up': `${hits ? BEAT.up : BEAT.shotUp}ms` } as CSSProperties}
+      key={m.id}
+      onClick={onDone}
+      aria-hidden
+    >
+      <div className="moment__scene">
+        {SCENE[m.kind].map((src, i) => (
+          <img
+            key={src}
+            className="moment__shot"
+            style={{ animationDelay: `${hits ? BEAT.hits[i] : BEAT.shot}ms` }}
+            src={src}
+            alt=""
+            draggable={false}
+          />
+        ))}
+      </div>
       <div className="moment__inner">
-        <span className="moment__big x num" style={fit(m)}>
-          {m.big}
-        </span>
+        <span className="moment__big x num">{m.big}</span>
         {m.sub && <span className="moment__sub">{m.sub}</span>}
       </div>
     </div>

@@ -20,6 +20,7 @@ import {
 import { createMatch, hasProgress, matchScore, rematch, resumeMatch, stopMatch, winnerOf } from '../store/match';
 import { matesOf, ownerIndex } from '../store/me';
 import { bestsBefore } from '../store/records';
+import { setSound, wireSounds } from './sound';
 import {
   mergeTrophies,
   newId,
@@ -102,6 +103,8 @@ export function App() {
   // A new version loads on Home, Statistieken, Profiel or a result: never during setup, bullen or a game.
   useAppUpdate((view.name === 'home' || view.name === 'result') && !pending);
 
+  useEffect(() => wireSounds(), []);
+  useEffect(() => setSound(prefs.settings.sound), [prefs.settings.sound]);
   useEffect(() => {
     storage.savePrefs(prefs);
   }, [prefs]);

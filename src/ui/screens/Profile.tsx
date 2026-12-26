@@ -180,6 +180,21 @@ export function Profile(props: {
 
           <div className="setting">
             <span className="setting__text">
+              <span className="setting__title">Geluid</span>
+            </span>
+            <Segmented<'on' | 'off'>
+              label="Geluid"
+              value={settings.sound ? 'on' : 'off'}
+              options={[
+                { value: 'on', label: 'Aan' },
+                { value: 'off', label: 'Uit' },
+              ]}
+              onChange={(v) => props.onSettings({ ...settings, sound: v === 'on' })}
+            />
+          </div>
+
+          <div className="setting">
+            <span className="setting__text">
               <span className="setting__title">Ingesproken score herhalen</span>
             </span>
             <Segmented<'on' | 'off'>

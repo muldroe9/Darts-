@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { botName, tier } from '../../game/bot';
 import { cupName, cupWinner, openGames, roundName, roundOf, roundsOf, sidesOf, winnerOfGame, type Cup } from '../../game/cup';
 import type { Prefs } from '../../store/storage';
 import { BotFace } from '../components/Art';
 import { Sheet } from '../components/Controls';
-import { CupPhoto, rankOf } from '../components/Photo';
+import { CupPhoto, CupWon, rankOf } from '../components/Photo';
+import { play } from '../sound';
 import { Arrow, Back, Person } from '../components/Icons';
+
+let cheered: string | null = null;
 
 /** The bracket, with the next game ready; and the cup once somebody has won it. */
 export function CupScreen(props: {
@@ -31,6 +34,13 @@ export function CupScreen(props: {
     return e.bot === null ? e.name : botName(e.bot, props.botNames);
   };
   const person = winner !== null && c.entrants[winner].bot === null;
+
+  // The fanfare sounds once for a cup, not every time the screen opens again.
+  useEffect(() => {
+    if (!person || cheered === c.id) return;
+    cheered = c.id;
+    play('cup');
+  }, [person, c.id]);
 
   const face = (side: number) => {
     const { bot } = c.entrants[side];
@@ -112,7 +122,7 @@ export function CupScreen(props: {
         {winner !== null && (
           <section className={`cupwin${person ? '' : ' cupwin--lost'}`} aria-label="Uitslag van het toernooi">
             <span className="cupwin__kicker">{person ? 'Toernooi gewonnen' : 'Winnaar'}</span>
-            {person && <CupPhoto rank={rankOf(c.cup)} />}
+            {person && <CupWon rank={rankOf(c.cup)} />}
             <span className="cupwin__name x">{person && solo ? cupName(c) : nameOf(winner)}</span>
             {person && solo && <span className="cupwin__sub">Voor {nameOf(winner)}</span>}
             {!person && solo && <span className="cupwin__out">Jij lag eruit in de {roundName(c, lastSolo).toLowerCase()}</span>}

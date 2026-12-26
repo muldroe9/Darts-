@@ -18,9 +18,10 @@ import type { Settings, X01Match } from '../../store/storage';
 import { Segmented, Sheet } from '../components/Controls';
 import { DartPicker } from '../components/DartPicker';
 import { Close, List, Undo } from '../components/Icons';
-import { Count, LegDots, Moment, OverPad, type MomentData } from '../components/Live';
+import { Count, LegDots, Moment, OverPad, type MomentData, momentTime } from '../components/Live';
 import { useMic } from '../components/Mic';
 import { buzz, useCalm, useWakeLock } from '../device';
+import { play } from '../sound';
 
 /** A line under the scores. `undo` adds a button to take the visit back, `short` makes it leave sooner. */
 type Msg = {
@@ -140,6 +141,7 @@ export function X01Screen(props: {
       setMsg({ text: `Bust. Terug naar ${r.before}.`, tone: 'bust', undo: true, bot: isBot(match, r.player) });
       setBustRow({ player: r.player, id: ++momentId });
       buzz([30, 60, 30]);
+      play('bust');
     } else if (r.checkout) {
       const what = after.winner !== null ? 'de wedstrijd' : sets && after.set > before.set ? 'de set' : 'de leg';
       setMsg({ text: `Game shot, en ${what} voor ${name}.`, tone: 'volt' });
@@ -154,7 +156,14 @@ export function X01Screen(props: {
       setMoment(
         record
           ? { id: ++momentId, kind: 'record', big: 'Nieuw record', sub: record }
-          : { id: ++momentId, kind: 'gameshot', big: 'Game shot', sub: `${r.before} uit · ${what} voor ${name}${quote}` },
+          : {
+              id: ++momentId,
+              kind: 'gameshot',
+              big: 'Game shot',
+              sub: `${r.before} uit · ${what} voor ${name}${quote}`,
+              match: after.winner !== null,
+              lost: who !== null,
+            },
       );
       buzz([20, 40, 60]);
     } else if (!before.opened[r.player] && score === 0) {
@@ -179,7 +188,7 @@ export function X01Screen(props: {
     const visit = botX01Turn(match.id, bot, p, config, state, botForm(match, p));
     const last = state.history[state.history.length - 1];
     const newLeg = !last || last.leg !== state.leg;
-    const wait = newLeg && state.history.length ? (fast ? 1200 : 2200) : fast ? 350 : 900;
+    const wait = Math.max(newLeg && state.history.length ? (fast ? 1200 : 2200) : fast ? 350 : 900, momentTime(moment));
     const step = (fast ? 300 : 650) * (persona(bot).style?.tempo ?? 1);
     const timers = visit.hits.map((_, i) => window.setTimeout(() => setBotHits(visit.hits.slice(0, i + 1)), wait + i * step));
     timers.push(

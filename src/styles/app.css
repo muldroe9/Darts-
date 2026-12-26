@@ -1317,65 +1317,158 @@ button:disabled {
   position: fixed;
   inset: 0;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
   pointer-events: auto;
-  background: rgb(11 11 12 / 0.95);
-  animation: moment-bg 1900ms ease forwards;
+  /* How high the picture is: over the whole width, and never low on a narrow screen. */
+  --tall: max(133.4vw, 80dvh);
+  background: #020203;
+  animation: moment-bg var(--ms) ease both;
+}
+
+/* Our own board at the foot of the screen; the darts go in one by one. */
+.moment__scene {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--tall) * 0.75);
+  height: var(--tall);
+  transform: translateX(-50%);
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 12% 88%, transparent), linear-gradient(180deg, transparent, #000 18%);
+  mask-image: linear-gradient(90deg, transparent, #000 12% 88%, transparent), linear-gradient(180deg, transparent, #000 18%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.moment__scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 44% at 50% 62%, rgb(204 255 51 / 0.34), transparent 70%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: moment-flash 700ms ease-out var(--up) both;
+}
+
+.moment__shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 78%;
+  animation: moment-dart 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
 .moment__inner {
+  position: absolute;
+  inset: 0;
+  bottom: calc(var(--tall) * 0.78);
+  padding: calc(var(--safe-top) + 12px) 24px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 0 24px;
+  justify-content: flex-end;
+  gap: 10px;
   text-align: center;
-  animation: moment-in 1900ms cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+  animation: moment-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--up) both;
 }
 
 .moment__big {
   font-weight: 900;
-  line-height: 0.98;
+  line-height: 0.92;
   letter-spacing: -0.02em;
   color: var(--volt);
-  font-size: min(37vw, 190px);
+  font-size: min(22vw, 11.5dvh);
 }
 
-.moment--gameshot .moment__big {
-  font-size: min(15vw, 72px);
-  text-transform: uppercase;
+.moment--180 .moment__big {
+  font-size: min(54vw, 25dvh);
+  line-height: 0.82;
 }
 
-/* Someone knocked out (Killer): the stop colour, the size of a game shot. */
-.moment--bust .moment__big {
-  font-size: min(15vw, 72px);
-  text-transform: uppercase;
-  color: var(--bust);
+.moment--figure .moment__big {
+  font-size: min(36vw, 20dvh);
 }
 
 .moment__sub {
-  max-width: 300px;
-  font-size: 17px;
+  max-width: 320px;
+  font-size: 18px;
   font-weight: 600;
   line-height: 1.35;
-  text-align: center;
   color: var(--wit);
 }
 
-.moment--180 {
-  background:
-    radial-gradient(circle at 50% 50%, rgb(204 255 51 / 0.16), transparent 55%),
-    repeating-conic-gradient(from 0deg, rgb(204 255 51 / 0.04) 0 6deg, transparent 6deg 18deg), rgb(11 11 12 / 0.95);
+/* A record is gold, somebody knocked out red: the light on the board goes along. */
+.moment--record .moment__big {
+  color: var(--goud);
+}
+
+.moment--record .moment__scene {
+  filter: hue-rotate(-32deg) saturate(1.05);
+}
+
+.moment--bust .moment__big {
+  color: var(--bust);
+}
+
+.moment--bust .moment__scene {
+  filter: hue-rotate(-76deg) saturate(1.2);
+}
+
+/* Nothing to cheer about: the light goes out. */
+.moment--lost .moment__big {
+  color: var(--wit);
+}
+
+.moment--lost .moment__sub {
+  color: var(--zacht);
+}
+
+.moment--lost .moment__scene {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.moment--lost .moment__scene::after {
+  display: none;
+}
+
+@keyframes moment-dart {
+  0% {
+    opacity: 0;
+    transform: scale(1.05) translateY(-10px);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(0.992) translateY(3px);
+  }
+  60% {
+    transform: scale(1.003);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes moment-flash {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.35;
+  }
 }
 
 @keyframes moment-bg {
   0% {
     opacity: 0;
   }
-  10%,
-  80% {
+  5%,
+  88% {
     opacity: 1;
   }
   100% {
@@ -1385,27 +1478,24 @@ button:disabled {
 
 @keyframes moment-in {
   0% {
-    transform: scale(1.6);
+    transform: scale(1.35);
     opacity: 0;
   }
-  14% {
-    transform: scale(0.96);
-    opacity: 1;
-  }
-  22%,
-  80% {
-    transform: scale(1);
+  60% {
+    transform: scale(0.98);
     opacity: 1;
   }
   100% {
-    transform: scale(1.04);
-    opacity: 0;
+    transform: none;
+    opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .moment,
   .moment__inner,
+  .moment__shot,
+  .moment__scene::after,
   .dart--in {
     animation: none;
   }
@@ -3374,21 +3464,6 @@ button.notice {
   text-overflow: ellipsis;
 }
 
-/* A record: bigger than a game shot, and on screen long enough to read. */
-.moment--record {
-  animation-duration: 2800ms;
-  background: radial-gradient(circle at 50% 50%, rgb(255 194 74 / 0.2), transparent 60%), rgb(11 11 12 / 0.95);
-}
-
-.moment--record .moment__inner {
-  animation-duration: 2800ms;
-}
-
-.moment--record .moment__big {
-  font-size: min(18vw, 92px);
-  color: var(--goud);
-}
-
 /* ---------- Sheets taller than the screen scroll ---------- */
 
 .sheet {
@@ -3407,7 +3482,7 @@ button.notice {
     padding-right: max(var(--pad), env(safe-area-inset-right, 0px));
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
     column-gap: 16px;
     /* Whatever does not fit can always be reached. */
     overflow-y: auto;
@@ -3440,14 +3515,6 @@ button.notice {
     min-height: 0;
   }
 
-  .screen--fixed .prow {
-    height: 60px;
-  }
-
-  .screen--fixed .standings--many .prow {
-    height: 52px;
-  }
-
   .screen--fixed .msg {
     margin-top: 6px !important;
     min-height: 40px !important;
@@ -3457,8 +3524,93 @@ button.notice {
     margin-top: 6px;
   }
 
+  /* The cards take the whole left side, and the numbers grow with them. */
+  .screen--fixed .standings {
+    margin-top: 8px;
+    min-height: 0;
+    gap: 8px;
+  }
+
+  .screen--fixed .standings:not(.standings--many) .prow {
+    container-type: size;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    border-radius: 24px;
+  }
+
+  .screen--fixed .standings:not(.standings--many) .prow__sub {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .screen--fixed .standings:not(.standings--many) .prow .prow__name {
+    font-size: 19px;
+  }
+
+  .screen--fixed .standings:not(.standings--many) .prow .prow__name--long {
+    font-size: 16px;
+  }
+
+  .screen--fixed .standings:not(.standings--many) .prow .prow__rem {
+    font-size: min(76cqh, 66cqw / max(3, var(--len, 3)));
+  }
+
+  .screen--fixed .standings:not(.standings--many) .prow--on .prow__rem {
+    font-size: min(88cqh, 76cqw / max(3, var(--len, 3)));
+  }
+
+  .screen--fixed .standings:not(.standings--many) .prow:only-child {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 20px 12px;
+  }
+
+  .screen--fixed .prow:only-child .prow__who {
+    order: 2;
+    flex: none;
+    align-items: center;
+  }
+
+  .screen--fixed .standings:not(.standings--many) .prow:only-child .prow__sub {
+    flex-direction: row;
+  }
+
+  .screen--fixed .standings:not(.standings--many) .prow:only-child .prow__rem {
+    font-size: min(66cqh, 150cqw / max(3, var(--len, 3)));
+    line-height: 0.95;
+  }
+
+  .screen--fixed .standings--many {
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  .screen--fixed .standings--many .prow {
+    container-type: size;
+    height: auto;
+    min-height: 0;
+    row-gap: 0;
+  }
+
+  .screen--fixed .standings--many .prow .prow__rem {
+    font-size: min(58cqh, 108cqw / max(3, var(--len, 3)), 72px);
+    line-height: 1;
+  }
+
+  /* Four keys in a square, not four pillars. */
+  .screen--fixed .keys--game:not(:has(.key:nth-child(5))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .screen--fixed .keys--game .key {
+    font-size: 28px;
+  }
+
   .screen--fixed .cpoint {
-    height: 52px;
+    height: 58px;
     padding: 6px 12px;
   }
 
@@ -3468,7 +3620,12 @@ button.notice {
   }
 
   .screen--fixed .cpoint__pts {
-    font-size: 20px;
+    font-size: 34px;
+    line-height: 0.9;
+  }
+
+  .screen--fixed .cpoints--many .cpoint__pts {
+    font-size: 24px;
   }
 
   .screen--fixed .cpoints--many .dot {
@@ -3484,20 +3641,33 @@ button.notice {
     gap: 1px;
   }
 
+  .screen--fixed:has(.board) {
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  }
+
   .screen--fixed .board {
     margin-top: 6px;
     padding-block: 4px;
-    min-height: max-content;
-  }
-
-  .screen--fixed .board__row {
-    flex: none;
-    height: clamp(21px, calc((100dvh - var(--safe-top) - var(--safe-bottom) - 226px) / 7), 40px);
     min-height: 0;
   }
 
+  .screen--fixed .board__row {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .screen--fixed .board__num {
+    font-size: min(24px, 88cqh);
+  }
+
+  .screen--fixed .board__marks svg {
+    width: min(30px, 88cqh);
+    height: min(30px, 88cqh);
+  }
+
   .screen--fixed .board__row--head {
-    height: 14px;
+    flex: 0 0 16px;
   }
 }
 
@@ -4576,16 +4746,6 @@ button.notice {
   .screen--fixed .overpad .btn {
     height: 72px;
     font-size: 19px;
-  }
-
-  .moment__big {
-    font-size: min(37vw, 52vh);
-  }
-
-  .moment--gameshot .moment__big,
-  .moment--bust .moment__big,
-  .moment--record .moment__big {
-    font-size: min(13vw, 24vh);
   }
 
   .moment__sub {
@@ -7273,5 +7433,150 @@ button.botrec__bot .wl {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
+  }
+}
+
+/* ---------- The moments on a screen that is wider than high: words left, board right ---------- */
+
+@media (orientation: landscape) {
+  .moment__scene {
+    left: auto;
+    right: 0;
+    width: 56vw;
+    height: 100dvh;
+    transform: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%);
+    mask-image: linear-gradient(90deg, transparent, #000 34%);
+  }
+
+  .moment__shot {
+    object-position: 50% 62%;
+  }
+
+  .moment__inner {
+    right: 48vw;
+    bottom: 0;
+    padding: 0 12px 0 max(24px, env(safe-area-inset-left, 0px));
+    justify-content: center;
+  }
+
+  .moment__big {
+    font-size: min(11vw, 26dvh);
+  }
+
+  .moment--180 .moment__big {
+    font-size: min(23vw, 56dvh);
+  }
+
+  .moment--figure .moment__big {
+    font-size: min(18vw, 44dvh);
+  }
+}
+
+/* ---------- Who played before, one tap away ---------- */
+
+.mates {
+  list-style: none;
+  margin: 0 calc(-1 * var(--pad));
+  padding: 0 var(--pad);
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mates::-webkit-scrollbar {
+  display: none;
+}
+
+.mates li {
+  flex: none;
+}
+
+.mates__one {
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--wit);
+  background: var(--sheen) var(--grafiet);
+  box-shadow: var(--rand);
+}
+
+.mates__one svg {
+  color: var(--volt);
+}
+
+/* ---------- The cup that was won ---------- */
+
+.cupwin {
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.cupwin__name {
+  position: relative;
+  z-index: 1;
+}
+
+.cupwon {
+  position: relative;
+  width: min(100%, 320px, 38dvh);
+  margin: -8px 0 -14px;
+  isolation: isolate;
+  background: #000;
+  mix-blend-mode: screen;
+  animation: cup-up 900ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.cupwon img {
+  display: block;
+  width: 100%;
+}
+
+/* A band of light over the metal: this way of mixing leaves the black round it black. */
+.cupwon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, #fff 50%, transparent 62%) 0 0 / 260% 100% no-repeat;
+  mix-blend-mode: overlay;
+  animation: cup-shine 3600ms ease-in-out 700ms infinite both;
+}
+
+@keyframes cup-up {
+  0% {
+    opacity: 0;
+    transform: translateY(26px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cup-shine {
+  0% {
+    background-position: 130% 0;
+  }
+  45%,
+  100% {
+    background-position: -30% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cupwon,
+  .cupwon::after {
+    animation: none;
+  }
+
+  .cupwon::after {
+    display: none;
   }
 }

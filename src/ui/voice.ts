@@ -11,6 +11,11 @@ let turn = 0;
 
 export const isTalking = () => performance.now() < until;
 
+/** Something else is making noise: not to be listened to either. */
+export function quiet(ms: number) {
+  until = Math.max(until, performance.now() + ms);
+}
+
 /** To be called in a tap: an iPhone only lets a voice speak that was first used in one. */
 export function unlockVoice() {
   if (!('speechSynthesis' in window)) return;

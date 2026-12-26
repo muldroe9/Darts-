@@ -28,6 +28,7 @@ import { Close, Undo } from '../components/Icons';
 import { Count, LegDots, Moment, OverPad, type MomentData } from '../components/Live';
 import { useMic } from '../components/Mic';
 import { buzz, useCalm, useWakeLock } from '../device';
+import { play } from '../sound';
 
 /* ---------- Shared frame ---------- */
 
@@ -293,6 +294,7 @@ export function ClockScreen(props: { match: ClockMatch; onChange: (m: ClockMatch
         : {
             id: ++momentId,
             kind: 'gameshot',
+            match: true,
             big: 'Rond',
             sub: `${players[w]} in ${replayClock(config, n, next).darts[w]} pijlen`,
           };
@@ -396,12 +398,16 @@ export function BobsScreen(props: { match: Bobs27Match; onChange: (m: Bobs27Matc
       setMoment({
         id: ++momentId,
         kind: 'gameshot',
+        match: true,
         big: String(next.score[n === 1 ? 0 : next.winner]),
         sub: n === 1 ? (next.out[0] ? 'Onder nul' : 'Eindscore') : `${players[next.winner]} wint`,
+        lost: n === 1 && next.out[0],
       });
       buzz([20, 40, 60]);
-    } else if (next.out[p] && !s.out[p]) buzz([30, 60, 30]);
-    else buzz();
+    } else if (next.out[p] && !s.out[p]) {
+      buzz([30, 60, 30]);
+      play('bust');
+    } else buzz();
     props.onChange({ ...match, visits });
   };
   const undo = () => {
@@ -502,8 +508,8 @@ export function ShanghaiScreen(props: { match: ShanghaiMatch; onChange: (m: Shan
       const r = replayShanghai(config, n, next);
       if (r.winner === null) return null;
       return r.shanghai !== null
-        ? { id: ++momentId, kind: 'gameshot', big: 'Shanghai', sub: `${players[r.winner]} wint op de ${s.target}` }
-        : { id: ++momentId, kind: 'gameshot', big: String(r.points[r.winner]), sub: `${players[r.winner]} wint` };
+        ? { id: ++momentId, kind: 'gameshot', match: true, big: 'Shanghai', sub: `${players[r.winner]} wint op de ${s.target}` }
+        : { id: ++momentId, kind: 'gameshot', match: true, big: String(r.points[r.winner]), sub: `${players[r.winner]} wint` };
     });
   };
 
@@ -610,7 +616,13 @@ export function KillerScreen(props: { match: KillerMatch; onChange: (m: KillerMa
     d.push([{ kind: 'dart', mult: 2, target }], (next) => {
       const r = replayKiller(config, n, next);
       if (r.winner !== null)
-        return { id: ++momentId, kind: 'gameshot', big: 'Killer', sub: `${players[r.winner]} blijft als laatste over` };
+        return {
+          id: ++momentId,
+          kind: 'gameshot',
+          match: true,
+          big: 'Killer',
+          sub: `${players[r.winner]} blijft als laatste over`,
+        };
       return !s.out[target] && r.out[target] ? { id: ++momentId, kind: 'bust', big: 'Eruit', sub: players[target] } : null;
     });
   };
@@ -723,6 +735,7 @@ export function CheckoutScreen(props: { match: CheckoutMatch; onChange: (m: Chec
       return {
         id: ++momentId,
         kind: 'gameshot',
+        match: true,
         big: `${r.outs[w]}/${r.attempts[w]}`,
         sub: n === 1 ? `uitgegooid · hoogste finish ${r.best[0] || '–'}` : `${players[w]} wint`,
       };
@@ -844,6 +857,7 @@ export function ScoringScreen(props: {
       return {
         id: ++momentId,
         kind: 'gameshot',
+        match: true,
         big: fmt2(scoringAverage(r, w)),
         sub: n === 1 ? `gemiddeld over ${config.visits} beurten` : `${players[w]} wint`,
       };

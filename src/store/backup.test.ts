@@ -82,10 +82,11 @@ describe('settings defaults', () => {
   it('moves untouched old defaults to the new ones and keeps choices', async () => {
     const { normalizePrefs } = await import('./storage');
     const old = normalizePrefs({ settings: { quick: [180, 100, 60, 45], botPace: 'calm' } as Settings });
-    expect(old.settings).toEqual({ quick: [100, 60, 45, 26], botPace: 'quick', aloud: true, v: 2 });
+    expect(old.settings).toEqual({ quick: [100, 60, 45, 26], botPace: 'quick', aloud: true, sound: true, v: 2 });
     const chosen = normalizePrefs({ settings: { quick: [180, 100, 60, 26], botPace: 'calm', v: 2 } as Settings });
-    expect(chosen.settings).toEqual({ quick: [180, 100, 60, 26], botPace: 'calm', aloud: true, v: 2 });
+    expect(chosen.settings).toEqual({ quick: [180, 100, 60, 26], botPace: 'calm', aloud: true, sound: true, v: 2 });
     expect(normalizePrefs({ settings: { ...chosen.settings, aloud: false } }).settings.aloud).toBe(false);
-    expect(normalizePrefs({}).settings).toEqual({ quick: [100, 60, 45, 26], botPace: 'quick', aloud: true, v: 2 });
+    expect(normalizePrefs({ settings: { ...chosen.settings, sound: false } }).settings.sound).toBe(false);
+    expect(normalizePrefs({}).settings).toEqual({ quick: [100, 60, 45, 26], botPace: 'quick', aloud: true, sound: true, v: 2 });
   });
 });

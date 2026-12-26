@@ -3,6 +3,7 @@ import wasmUrl from '@lichess-org/vosk-browser/dist/vosk.wasm?url';
 import workerUrl from '@lichess-org/vosk-browser/dist/vosk.worker.js?url';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { spokenPhrases } from '../game/spoken';
+import { mix } from './sound';
 import { hush, isTalking, unlockVoice } from './voice';
 
 /**
@@ -179,8 +180,9 @@ export function useSpeech(opts: {
     const id = ++run.current;
     setState('loading');
     // Made in the tap itself: an iPhone keeps a sound context made later silent.
+    mix(true);
     const ctx = new AudioContext();
-    const undo: (() => void)[] = [() => void ctx.close().catch(() => {}), hush];
+    const undo: (() => void)[] = [() => mix(), () => void ctx.close().catch(() => {}), hush];
     close.current = () =>
       undo
         .splice(0)

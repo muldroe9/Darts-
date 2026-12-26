@@ -11,6 +11,7 @@ import samen from '../../art/samen.webp';
 import scoren from '../../art/scoren.webp';
 import shanghai from '../../art/shanghai.webp';
 import training from '../../art/training.webp';
+import win from '../../art/win.webp';
 import x01 from '../../art/x01.webp';
 
 const PHOTOS = { x01, cricket, training, party };
@@ -42,6 +43,15 @@ export function Hero({ of, title }: { of: Shot; title: string }) {
 /** The cup itself: bronze, silver and gold for the bigger tournaments. */
 export function CupPhoto({ rank, className = '' }: { rank: 1 | 2 | 3 | 4; className?: string }) {
   return <img className={`trophy trophy--${rank} ${className}`} src={cup} alt="" draggable={false} />;
+}
+
+/** The cup of a tournament that was won, large, with the light going over it. */
+export function CupWon({ rank }: { rank: 1 | 2 | 3 | 4 }) {
+  return (
+    <span className={`cupwon trophy--${rank}`}>
+      <img src={win} alt="" draggable={false} />
+    </span>
+  );
 }
 
 /** The robot with an empty screen, for the face of an opponent. */

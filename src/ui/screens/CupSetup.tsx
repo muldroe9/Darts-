@@ -4,7 +4,7 @@ import { CUPS, cupFor, type FriendsSetup } from '../../game/cup';
 import { knownNames, lastMates, myX01, x01Totals } from '../../store/me';
 import type { Match, Prefs } from '../../store/storage';
 import { Segmented, Stepper } from '../components/Controls';
-import { Names } from '../components/Names';
+import { Mates, Names } from '../components/Names';
 import { CupPhoto, Hero, rankOf } from '../components/Photo';
 import { Arrow, Back, Close, Plus } from '../components/Icons';
 
@@ -44,6 +44,7 @@ export function CupSetup(props: {
   const [legs, setLegs] = useState(prefs.friends?.legs ?? 2);
   const [level, setLevel] = useState(prefs.friends?.level ?? 3);
 
+  const others = known.filter((n) => !names.some((x) => x.trim().toLowerCase() === n.toLowerCase()));
   const field = names.length > 4 ? 8 : size;
   const bots = field - names.length;
   const players = names.map((n, i) => n.trim() || `Speler ${i + 1}`);
@@ -142,7 +143,18 @@ export function CupSetup(props: {
                   </div>
                 ))}
               </div>
-              <Names names={known.filter((n) => !names.some((x) => x.trim().toLowerCase() === n.toLowerCase()))} />
+              <Names names={others} />
+              {(names.length < MAX || names.some((n) => !n.trim())) && (
+                <Mates
+                  names={others}
+                  onPick={(name) =>
+                    setNames((l) => {
+                      const free = l.findIndex((n) => !n.trim());
+                      return free >= 0 ? l.map((n, i) => (i === free ? name : n)) : [...l, name].slice(0, MAX);
+                    })
+                  }
+                />
+              )}
               <div className="player-actions player-actions--one">
                 <button
                   type="button"

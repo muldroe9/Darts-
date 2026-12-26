@@ -51,7 +51,18 @@ VIEWS = {
     'scoren': dict(res=[522, 384], darts=[[-0.09, 1.015, 0.2, -0.05, 0.5], [0.0, 1.02, 0.16, 0.02, 0.9], [0.09, 1.01, 0.22, 0.1, 0.2]], cam=[0.8, -1.8, 2.7], to=[-0.18, 0.98, 0.72], focus=[0, 1, 0.7], lens=46),
     'shanghai': dict(res=[522, 384], darts=[[0.0, 1.66, 0.14, 0.02, 0.5], [0.0, 1.015, 0.18, 0.0, 0.9], [0.0, 0.6, 0.22, 0.0, 0.3]], cam=[2.2, -1.4, 2.9], to=[-0.12, 1.0, 0.68], focus=[0, 1.0, 0.6], lens=42),
     'killer': dict(res=[522, 384], darts=[[0.0, 1.66, 0.14, 0.05, 0.5, 'r'], [-0.5, 0.95, 0.24, -0.05, 0.2, 'w']], cam=[0.95, -1.5, 2.7], to=[-0.28, 1.4, 0.7], focus=[0, 1.66, 0.8], lens=46),
+    # The big moments, full screen: a 180 dart by dart, the winning double and the cup.
+    **{
+        f'hit{n}': dict(
+            res=[900, 1200],
+            darts=[[-0.1, 1.02, 0.2, -0.1, 0.5], [0.09, 1.0, 0.16, 0.12, 0.2], [0.0, 1.05, 0.06, 0.01, 0.8]][:n],
+            cam=[0.62, -1.75, 3.0], to=[0.02, 1.12, 0.94], focus=[0, 1, 0.75], lens=58, f=0.7,
+        )
+        for n in (1, 2, 3)
+    },
+    'shot': dict(res=[900, 1200], darts=[[0.0, 1.66, 0.12, 0.06, 0.5]], cam=[-0.75, -0.75, 2.75], to=[-0.02, 1.7, 0.94], focus=[0, 1.66, 0.7], lens=54, f=0.6),
 }
+VIEWS['win'] = dict(VIEWS['cup'], res=[900, 1080], lens=82, to=[0, 0, 1.08])
 name = sys.argv[1]
 o = dict(dict(lights=LIGHTS, f=0.45, s=int(os.environ.get('SAMPLES', 90)), res=[1074, 630]), **VIEWS[name])
 tmp = tempfile.mkdtemp()
@@ -67,6 +78,7 @@ sc.cycles.device = 'CPU'
 sc.cycles.samples = o.get('s', 48)
 sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = o.get('res', [600, 450])
+sc.render.resolution_percentage = int(os.environ.get('SCALE', 100))
 sc.render.film_transparent = False
 sc.view_settings.view_transform = 'AgX'
 sc.view_settings.look = 'AgX - Punchy'
@@ -384,4 +396,4 @@ c.dof.aperture_fstop = o.get('f', 1.2)
 sc.render.image_settings.file_format = 'PNG'
 sc.render.filepath = out
 bpy.ops.render.render(write_still=True)
-Image.open(out).convert('RGB').save(os.path.join(ROOT, 'src/art', name + '.webp'), quality=80, method=6)
+Image.open(out).convert('RGB').save(os.path.join(os.environ.get('OUT') or os.path.join(ROOT, 'src/art'), name + '.webp'), quality=80, method=6)

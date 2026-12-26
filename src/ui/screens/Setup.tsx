@@ -20,7 +20,7 @@ import {
 import { BotFace } from '../components/Art';
 import { Hero, type Shot } from '../components/Photo';
 import { Segmented, Stepper } from '../components/Controls';
-import { Names } from '../components/Names';
+import { Mates, Names } from '../components/Names';
 import { Arrow, Back, Close, Grip, Minus, Plus } from '../components/Icons';
 import { useSortable } from '../useSortable';
 
@@ -46,6 +46,7 @@ function firstLevel(history: Match[], name: string): number {
 /** `level` is the step of the ladder for a bot, null for a person: who the bot is gets drawn after the setup. `key` follows a row when it is dragged to another place. */
 type Entry = { name: string; level: number | null; key: number };
 type Seat = Omit<Entry, 'key'>;
+const isEmpty = (e: Seat) => e.level === null && !e.name.trim();
 let nextKey = 0;
 const seat = (e: Seat): Entry => ({ ...e, key: nextKey++ });
 
@@ -117,6 +118,7 @@ export function Setup(props: {
   const [title] = useState(() => (entries.some((e) => e.level !== null) ? 'Tegen de bot' : 'Samen spelen'));
 
   const known = useMemo(() => knownNames(props.history), [props.history]);
+  const others = known.filter((n) => !entries.some((e) => e.name.trim().toLowerCase() === n.toLowerCase()));
   const names = entries.map((e, i) => (e.level !== null ? 'De bot' : e.name.trim() || `Speler ${i + 1}`));
   const bots = entries.filter((e) => e.level !== null).length;
   const hasPerson = entries.some((e) => e.level === null);
@@ -125,6 +127,13 @@ export function Setup(props: {
   const full = entries.length >= MAX_PLAYERS;
 
   const patch = (i: number, e: Partial<Entry>) => setEntries((es) => es.map((x, j) => (j === i ? { ...x, ...e } : x)));
+  /** Somebody from before: in the first row still without a name, else in a row of their own. */
+  const addMate = (name: string) =>
+    setEntries((es) => {
+      const free = es.findIndex(isEmpty);
+      if (free >= 0) return es.map((e, i) => (i === free ? { ...e, name } : e));
+      return [...es, seat({ name, level: null })].slice(0, MAX_PLAYERS);
+    });
   const addPerson = () => setEntries((es) => [...es, seat({ name: '', level: null })].slice(0, MAX_PLAYERS));
   const addBot = () =>
     setEntries((es) => {
@@ -272,7 +281,8 @@ export function Setup(props: {
               </div>
             ))}
           </div>
-          <Names names={known.filter((n) => !entries.some((e) => e.name.trim().toLowerCase() === n.toLowerCase()))} />
+          <Names names={others} />
+          {!props.vsBot && (!full || entries.some(isEmpty)) && <Mates names={others} onPick={addMate} />}
           <div className={`player-actions${game ? ' player-actions--one' : ''}`}>
             <button type="button" className="btn btn--staal press" disabled={full} onClick={addPerson}>
               <Plus size={16} /> Speler

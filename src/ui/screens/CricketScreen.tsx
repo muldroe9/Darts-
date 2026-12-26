@@ -6,7 +6,7 @@ import { botAt, botForm, isBot } from '../../store/match';
 import type { CricketMatch, Settings } from '../../store/storage';
 import { Segmented } from '../components/Controls';
 import { Close, Marks, Undo } from '../components/Icons';
-import { Count, LegDots, Moment, OverPad, type MomentData } from '../components/Live';
+import { Count, LegDots, Moment, OverPad, type MomentData, momentTime } from '../components/Live';
 import { buzz, useCalm, useWakeLock } from '../device';
 
 type Mult = 1 | 2 | 3;
@@ -59,6 +59,8 @@ export function CricketScreen(props: {
             ? ` · “${persona(botAt(match, next.winner)!).onWin}”`
             : ''
         }`,
+        match: true,
+        lost: isBot(match, next.winner),
       });
       buzz([20, 40, 60]);
     } else if (next.leg > state.leg) {
@@ -69,6 +71,7 @@ export function CricketScreen(props: {
         kind: 'gameshot',
         big: 'Game shot',
         sub: `de leg voor ${w}`,
+        lost: isBot(match, next.legWinners[next.legWinners.length - 1]),
       });
       buzz([20, 40, 60]);
     } else if (e.kind === 'end' || state.dartsThisTurn.length === 2) {
@@ -90,7 +93,7 @@ export function CricketScreen(props: {
     if (!botTurn || bot === null) return;
     const fast = props.settings.botPace === 'quick';
     const tempo = persona(bot).style?.tempo ?? 1;
-    const wait = state.dartsThisTurn.length
+    const pause = state.dartsThisTurn.length
       ? (fast ? 320 : 700) * tempo
       : msg && !msg.undo
         ? fast
@@ -101,7 +104,7 @@ export function CricketScreen(props: {
           : 1000;
     const t = window.setTimeout(
       () => push(botCricketTurn(match.id, bot, p, config, state, match.events.length, botForm(match, p)), true),
-      wait,
+      Math.max(pause, momentTime(moment)),
     );
     return () => window.clearTimeout(t);
     // Re-run only when the board moves on.
