@@ -15,11 +15,10 @@ export default defineConfig({
       manifest: {
         name: 'OCHE',
         short_name: 'OCHE',
-        description: 'Darts scorebord voor je telefoon.',
+        description: 'Darts scorebord voor je telefoon en tablet.',
         lang: 'nl',
         start_url: '.',
         display: 'standalone',
-        orientation: 'portrait',
         background_color: '#0B0B0C',
         theme_color: '#0B0B0C',
         icons: [

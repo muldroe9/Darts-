@@ -4717,7 +4717,7 @@ button.notice {
 }
 
 /* Two with a keypad and the strip of visits (Scoren) on a short phone: lower cards, so OK stays on screen. */
-@media (max-height: 700px) {
+@media (max-height: 700px) and (max-width: 699px) {
   .screen--fixed:has(.track--tight) .standings:not(.standings--many) .prow {
     height: 64px;
   }
@@ -4904,4 +4904,548 @@ button.notice {
 /* Never empty: a start is a start. */
 .goal__bar span {
   min-width: 10px;
+}
+
+/* ---------- Tablet: a scoreboard to read from the oche ----------
+   The board takes the room that is there; numbers grow with their card, so they fill any tablet. */
+
+@media (min-width: 700px) and (min-height: 501px) {
+  .screen--fixed {
+    --gap: 14px;
+    max-width: none;
+    padding: calc(var(--safe-top) + 14px) max(20px, env(safe-area-inset-right, 0px)) calc(var(--safe-bottom) + 18px)
+      max(20px, env(safe-area-inset-left, 0px));
+    gap: var(--gap);
+  }
+
+  .screen--fixed > * {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .screen--fixed .topbar__title {
+    font-size: 18px;
+  }
+
+  /* The cards share the height; the one at the oche gets the most. */
+  .screen--fixed .standings {
+    flex: 1 1 0;
+    min-height: 0;
+    gap: 12px;
+    overflow: hidden;
+  }
+
+  .screen--fixed .standings .prow {
+    container-type: size;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    border-radius: 34px;
+    padding: 0 32px 0 34px;
+    transition:
+      flex-grow 280ms var(--ease),
+      background-color 280ms var(--ease),
+      color 280ms var(--ease);
+  }
+
+  .screen--fixed .standings:not(.standings--many) .prow--on {
+    flex-grow: 1.25;
+  }
+
+  .screen--fixed .standings .prow .prow__rem {
+    font-size: min(84cqh, 86cqw / max(3, var(--len, 3)));
+    transition: none;
+  }
+
+  .screen--fixed .prow__who {
+    gap: min(14px, 5cqh);
+  }
+
+  .screen--fixed .standings .prow .prow__name {
+    font-size: clamp(22px, 5cqw, 38px);
+    line-height: 1.2;
+  }
+
+  .screen--fixed .standings .prow .prow__name--long {
+    font-size: clamp(20px, 3.8cqw, 30px);
+  }
+
+  .screen--fixed .prow__sub {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: clamp(17px, 3cqw, 24px);
+    font-weight: 500;
+  }
+
+  .screen--fixed .prow__tag {
+    font-size: 14px;
+  }
+
+  .screen--fixed .prow__sets {
+    font-size: 22px;
+    padding: 4px 10px;
+    border-radius: 9px;
+  }
+
+  .screen--fixed .dots {
+    gap: 8px;
+    font-size: 22px;
+  }
+
+  .screen--fixed .dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    border-width: 2.5px;
+  }
+
+  /* Alone the number has the card to itself. */
+  .screen--fixed .prow:only-child {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 2cqh;
+  }
+
+  .screen--fixed .prow:only-child .prow__who {
+    flex: none;
+  }
+
+  .screen--fixed .standings .prow:only-child .prow__rem {
+    align-self: center;
+    font-size: min(62cqh, 116cqw / max(3, var(--len, 3)));
+  }
+
+  .screen--fixed .prow:only-child .prow__sub {
+    flex-direction: row;
+    gap: 24px;
+  }
+
+  .screen--fixed .standings--many {
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  .screen--fixed .standings--many .prow {
+    padding: 10px 24px;
+    border-radius: 28px;
+    column-gap: 14px;
+    row-gap: 0;
+  }
+
+  /* Name, legs and last visit in one line, so the number has the whole width under it. */
+  .screen--fixed .standings--many .prow {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'name meta last'
+      'rem rem rem';
+  }
+
+  .screen--fixed .standings--many .prow .prow__rem {
+    font-size: min(66cqh, 118cqw / max(3, var(--len, 3)));
+  }
+
+  .screen--fixed .standings--many .prow__meta {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .screen--fixed .standings--many .prow .prow__name {
+    font-size: clamp(20px, 7cqw, 30px);
+  }
+
+  .screen--fixed .standings--many .prow__last {
+    font-size: 22px;
+  }
+
+  .screen--fixed .standings--many .dot {
+    width: 14px;
+    height: 14px;
+  }
+
+  .screen--fixed .standings--many .dots {
+    gap: 6px;
+  }
+
+  /* The finish, big enough to aim by. */
+  .screen--fixed .msg {
+    margin: 0 !important;
+    min-height: clamp(84px, 13vh, 130px) !important;
+  }
+
+  .screen--fixed .msg .msg__text {
+    font-size: clamp(24px, 3vw, 34px) !important;
+  }
+
+  .screen--fixed .msg .msg__text--plain {
+    font-size: clamp(20px, 2.2vw, 26px) !important;
+  }
+
+  .screen--fixed .msg .target {
+    font-size: 1.5em;
+  }
+
+  .screen--fixed .msg__undo {
+    height: 56px;
+    padding: 0 22px;
+    font-size: 18px;
+    border-radius: 18px;
+  }
+
+  .screen--fixed .route {
+    grid-template-columns: 110px repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .screen--fixed .route .label {
+    font-size: 16px;
+  }
+
+  .screen--fixed .route .slot {
+    height: clamp(84px, 13vh, 130px);
+    border-radius: 26px;
+    font-size: clamp(36px, 5.4vw, 62px);
+  }
+
+  .screen--fixed .route .slot--finish {
+    border-width: 4px;
+  }
+
+  .screen--fixed .track {
+    display: grid;
+    margin: 0;
+    gap: 8px;
+  }
+
+  .screen--fixed .track__cell {
+    height: clamp(40px, 6vh, 56px);
+    border-radius: 14px;
+    font-size: 20px;
+  }
+
+  .screen--fixed .track .track__cell .x {
+    font-size: inherit;
+  }
+
+  .screen--fixed .track__note {
+    font-size: 11px;
+  }
+
+  /* Cricket */
+  .screen--fixed .cpoints {
+    gap: 12px;
+  }
+
+  .screen--fixed .cpoint {
+    height: clamp(110px, 18vh, 170px);
+    border-radius: 30px;
+    padding: 16px 26px;
+  }
+
+  .screen--fixed .cpoint .cpoint__name {
+    font-size: clamp(20px, 2.4vw, 30px);
+  }
+
+  .screen--fixed .cpoint .cpoint__pts {
+    font-size: clamp(56px, 10vh, 92px);
+  }
+
+  .screen--fixed .cpoints--many .cpoint {
+    padding: 14px 16px;
+    border-radius: 24px;
+  }
+
+  .screen--fixed .cpoints--many .cpoint__name {
+    font-size: 20px;
+  }
+
+  .screen--fixed .cpoints--many .cpoint__pts {
+    font-size: clamp(30px, 4.6vw, 60px);
+  }
+
+  .screen--fixed .cpoints--many .dot {
+    width: 11px;
+    height: 11px;
+  }
+
+  .screen--fixed .cpoints--many .dots {
+    gap: 4px;
+  }
+
+  .screen--fixed .cpoints--many .cpoint__foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .screen--fixed .board {
+    flex: 1 1 0;
+    border-radius: 30px;
+    padding: 8px 16px;
+  }
+
+  .screen--fixed .board__row {
+    container-type: size;
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .screen--fixed .board__row--head {
+    flex: 0 0 38px;
+  }
+
+  .screen--fixed .board__who {
+    font-size: 19px;
+  }
+
+  .screen--fixed .board__num {
+    font-size: min(66cqh, 44px);
+  }
+
+  .screen--fixed .board__marks svg {
+    width: min(76cqh, 56px);
+    height: min(76cqh, 56px);
+  }
+
+  .screen--fixed .cpoints + .board ~ .msg {
+    min-height: 56px !important;
+  }
+
+  /* The keys */
+  .screen--fixed .pad {
+    gap: 12px;
+  }
+
+  .screen--fixed .keys {
+    gap: 10px;
+  }
+
+  .screen--fixed .key {
+    border-radius: 24px;
+    font-size: 32px;
+  }
+
+  .screen--fixed .key--quick {
+    font-size: 24px;
+  }
+
+  .screen--fixed .key--ok {
+    font-size: 28px;
+  }
+
+  .screen--fixed .keys--game .key {
+    height: clamp(76px, 14vh, 120px);
+    font-size: 28px;
+  }
+
+  .screen--fixed .keys--game .key--word {
+    font-size: 22px;
+  }
+
+  .screen--fixed .key__sub {
+    font-size: 16px;
+  }
+
+  .screen--fixed .pad__ask {
+    font-size: 20px;
+  }
+
+  .screen--fixed .entry {
+    height: clamp(68px, 11vh, 104px);
+    border-radius: 24px;
+    padding: 0 26px;
+  }
+
+  .screen--fixed .entry__label {
+    font-size: 20px;
+  }
+
+  .screen--fixed .entry__value {
+    font-size: clamp(44px, 7vh, 62px);
+  }
+
+  .screen--fixed .entry__bust {
+    height: 52px;
+    padding: 0 20px;
+    font-size: 17px;
+    border-radius: 16px;
+  }
+
+  .screen--fixed .dart {
+    min-width: 64px;
+    height: 52px;
+    font-size: 20px;
+  }
+
+  .screen--fixed .visit {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 124px;
+    gap: 10px;
+  }
+
+  .screen--fixed .visit--slots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .screen--fixed .visit .slot {
+    height: 76px;
+    border-radius: 20px;
+    font-size: 26px;
+  }
+
+  .screen--fixed .visit .btn {
+    height: 76px !important;
+    border-radius: 20px !important;
+    font-size: 18px;
+  }
+
+  .screen--fixed .pad .seg__opt {
+    height: 58px;
+    font-size: 18px;
+  }
+
+  .screen--fixed .overpad .cta {
+    height: 96px;
+    font-size: 26px;
+  }
+
+  .screen--fixed .overpad .btn {
+    height: 72px;
+    font-size: 19px;
+  }
+
+  .moment__big {
+    font-size: min(37vw, 52vh);
+  }
+
+  .moment--gameshot .moment__big,
+  .moment--bust .moment__big,
+  .moment--record .moment__big {
+    font-size: min(13vw, 24vh);
+  }
+
+  .moment__sub {
+    max-width: 620px;
+    font-size: 28px;
+  }
+}
+
+/* On its side: the board left, the keys right. */
+@media (min-width: 700px) and (min-height: 501px) and (orientation: landscape) {
+  .screen--fixed {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 35vw, 460px);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-auto-rows: auto;
+    column-gap: 20px;
+  }
+
+  .screen--fixed > * {
+    grid-column: 1;
+  }
+
+  .screen--fixed > .topbar {
+    grid-column: 1 / -1;
+  }
+
+  .screen--fixed:has(> .board) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .screen--fixed > .pad {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    min-height: 0;
+    justify-content: center;
+  }
+
+  /* The card at the oche already says which bot throws. */
+  .screen--fixed .entry--bot .entry__label {
+    display: none;
+  }
+
+  .screen--fixed .entry--bot {
+    padding: 0 18px;
+  }
+
+  .screen--fixed .entry--bot .dart {
+    min-width: clamp(50px, 5vw, 64px);
+    padding: 0 4px;
+  }
+
+  .screen--fixed .entry--bot .entry__darts {
+    justify-content: flex-start;
+  }
+
+  .screen--fixed > .pad > .keys:not(.keys--game) {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: 640px;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  .screen--fixed > .pad > .keys:not(.keys--game) .key {
+    height: auto;
+    min-height: 0;
+  }
+
+  /* Cricket has eight keys: two wide ones side by side are easier to hit than four narrow ones. */
+  .screen--fixed > .pad > .keys:has(.key--target) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The few keys of a training go two by two; an odd last one takes the whole row. */
+  .screen--fixed > .pad > .keys--game {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .screen--fixed > .pad > .keys--game .key:last-child {
+    grid-column: auto !important;
+  }
+
+  .screen--fixed > .pad > .keys--game .key:last-child:nth-child(odd) {
+    grid-column: span 2 !important;
+  }
+
+  .screen--fixed .visit {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 108px;
+  }
+
+  .screen--fixed .visit--slots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Upright: the board above, the keys below at a size for a thumb. */
+@media (min-width: 700px) and (min-height: 501px) and (orientation: portrait) {
+  .screen--fixed .key {
+    height: clamp(66px, 7.4vh, 96px);
+  }
+}
+
+/* The other screens stay one column on a tablet, only wider. */
+@media (min-width: 700px) and (min-height: 501px) {
+  .screen:not(.screen--fixed),
+  .sheet {
+    max-width: 640px;
+  }
+
+  .dock > * {
+    max-width: calc(640px - 2 * var(--pad));
+  }
+
+  .tabbar__in {
+    max-width: 640px;
+  }
+
+  /* A dialog in the middle, not a strip at the foot of a big screen. */
+  .scrim {
+    align-items: center;
+  }
+
+  .sheet {
+    max-width: 560px;
+    max-height: calc(100dvh - 40px);
+    border-radius: 32px;
+  }
 }

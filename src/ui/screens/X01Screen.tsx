@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { type Hit } from '../../game/board';
 import { botX01Turn, persona } from '../../game/bot';
 import { checkoutRoute, doubleChances, doubleChancesIn, routeAfter, type Dart, type RoutePlan } from '../../game/checkout';
@@ -429,7 +429,11 @@ export function X01Screen(props: {
                   </span>
                 )}
               </span>
-              <span className="prow__rem x num" aria-label={`${name}: nog ${state.remaining[i]}`}>
+              <span
+                className="prow__rem x num"
+                style={{ '--len': String(state.remaining[i]).length } as CSSProperties}
+                aria-label={`${name}: nog ${state.remaining[i]}`}
+              >
                 <Count value={state.remaining[i]} />
               </span>
             </div>

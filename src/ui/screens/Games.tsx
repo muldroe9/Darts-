@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import {
   bobsLabel,
   bobsRounds,
@@ -117,7 +117,9 @@ function Frame(props: {
                 </span>
               )}
             </span>
-            <span className="prow__rem x num">{typeof c.value === 'number' ? <Count value={c.value} /> : c.value}</span>
+            <span className="prow__rem x num" style={{ '--len': String(c.value).length } as CSSProperties}>
+              {typeof c.value === 'number' ? <Count value={c.value} /> : c.value}
+            </span>
           </div>
         ))}
       </section>
