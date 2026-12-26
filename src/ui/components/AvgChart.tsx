@@ -67,9 +67,11 @@ export function AvgChart(props: {
   minSpan: number;
   /** A line to reach. */
   goal?: number;
+  /** All matches together, as a line to see each of them against. */
+  mean?: number;
   format?: (n: number) => string;
 }) {
-  const { points, name, minSpan, goal, format = fmt2 } = props;
+  const { points, name, minSpan, goal, mean, format = fmt2 } = props;
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(320);
   const [active, setActive] = useState<number | null>(null);
@@ -85,7 +87,7 @@ export function AvgChart(props: {
   }, []);
 
   const values = points.map((p) => p.value);
-  const range = goal === undefined ? values : [...values, goal];
+  const range = [...values, ...[goal, mean].filter((v) => v !== undefined)];
   const t = ticks(Math.min(...range), Math.max(...range), minSpan);
   // One scale, one number of decimals.
   const digits = Math.max(...t.map(decimals));
@@ -104,6 +106,12 @@ export function AvgChart(props: {
   const lastY = y(points[lastI].value);
   const goalY = goal === undefined ? 0 : y(goal);
   const goalTextY = Math.abs(goalY - lastY) < 15 ? lastY + (goalY <= lastY ? -15 : 15) : goalY;
+
+  // Two lines of text at the end of the mean, clear of the last number and inside the chart.
+  const meanY = mean === undefined ? 0 : y(mean);
+  const clear = Math.abs(meanY - lastY) < 24;
+  const above = meanY <= lastY ? lastY - 24 >= 14 : lastY + 24 > PAD.top + plotH + 8;
+  const meanTextY = clear ? lastY + (above ? -24 : 24) : meanY;
 
   const pick = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -130,7 +138,7 @@ export function AvgChart(props: {
         width={w}
         height={H}
         role="img"
-        aria-label={`${name} per ${props.per}${goal === undefined ? '' : `, doel ${tickText(goal)}`}: ${points.map((p) => `${p.label} ${format(p.value)}`).join(', ')}`}
+        aria-label={`${name} per ${props.per}${goal === undefined ? '' : `, doel ${tickText(goal)}`}${mean === undefined ? '' : `, gemiddeld ${format(mean)}`}: ${points.map((p) => `${p.label} ${format(p.value)}`).join(', ')}`}
         tabIndex={0}
         onPointerMove={pick}
         onPointerDown={pick}
@@ -168,6 +176,14 @@ export function AvgChart(props: {
             </text>
           </>
         )}
+        {mean !== undefined && (
+          <text x={w - PAD.right + 9} y={meanTextY - 3} className="chart__goal">
+            gem.
+            <tspan x={w - PAD.right + 9} dy="13">
+              {format(mean)}
+            </tspan>
+          </text>
+        )}
         {points.length > 1 && <path d={area} fill="url(#avgfill)" className="chart__area" />}
         {points.length > 1 && (
           <path
@@ -179,6 +195,18 @@ export function AvgChart(props: {
             strokeWidth="2.5"
             strokeLinejoin="round"
             strokeLinecap="round"
+          />
+        )}
+        {mean !== undefined && (
+          <line
+            x1={PAD.left}
+            x2={w - PAD.right + 4}
+            y1={meanY}
+            y2={meanY}
+            stroke="#C9C9CF"
+            strokeWidth="1.5"
+            strokeDasharray="6 4"
+            className="chart__mean"
           />
         )}
         {points.length <= 12 &&

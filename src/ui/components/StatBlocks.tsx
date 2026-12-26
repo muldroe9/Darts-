@@ -84,13 +84,13 @@ function Opened({ stat }: { stat: Stat }) {
   return (
     <div className="card tiles__open">
       <h3 className="card__title x">{stat.label}</h3>
-      <Course stat={stat} />
+      <Course stat={stat} mean={stat.value ?? undefined} />
     </div>
   );
 }
 
 /** The whole line, with its best and its worst point. */
-function Course({ stat: s }: { stat: Stat }) {
+function Course({ stat: s, mean }: { stat: Stat; mean?: number }) {
   const sorted = [...s.points].sort((a, b) => (s.less ? a.value - b.value : b.value - a.value));
   const ends: [string, Point][] = [
     ['Beste', sorted[0]],
@@ -98,7 +98,7 @@ function Course({ stat: s }: { stat: Stat }) {
   ];
   return (
     <>
-      <AvgChart points={s.points} name={s.label} per={PER[s.by]} minSpan={s.minSpan} format={s.format} />
+      <AvgChart points={s.points} name={s.label} per={PER[s.by]} minSpan={s.minSpan} mean={mean} format={s.format} />
       <dl className="ends">
         {ends.map(([name, p]) => (
           <div key={name}>
