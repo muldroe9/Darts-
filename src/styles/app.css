@@ -5351,8 +5351,11 @@ button.notice {
   gap: 10px;
 }
 
-.stats-page .section > .card__title {
+.stats-page .section > .card__head {
   margin: 0 4px;
+}
+
+.stats-page .section > .card__head .card__title {
   font-size: 20px;
 }
 
@@ -5376,18 +5379,43 @@ button.notice {
   display: none;
 }
 
-.filters__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-left: 4px;
+/* The games are pages, so tabs; the period below them is the setting that all numbers follow. */
+.filters {
+  gap: 14px;
 }
 
-.filters__count {
-  font-size: 13px;
+.seg--tabs {
+  gap: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1px solid var(--lijn);
+}
+
+.seg--tabs .seg__opt {
+  position: relative;
+  border-radius: 0;
+  font-family: var(--display);
+  font-stretch: 125%;
+  font-weight: 700;
   color: var(--grijs);
-  white-space: nowrap;
+}
+
+.seg--tabs .seg__opt[aria-checked='true'] {
+  background: none;
+  color: var(--wit);
+  font-weight: 800;
+}
+
+.seg--tabs .seg__opt[aria-checked='true']::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--volt);
 }
 
 .seg--quiet {
@@ -5798,7 +5826,12 @@ button.notice {
   }
 
   .stats-page .card__title {
-    font-size: 15px;
+    font-size: 14px;
+  }
+
+  .seg--tabs .seg__opt {
+    flex: auto;
+    font-size: 13px;
   }
 
   .stats-page .card__head {

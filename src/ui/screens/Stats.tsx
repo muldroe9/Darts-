@@ -144,6 +144,7 @@ export function Stats(props: {
           <div className="filters">
             <Segmented<Kind>
               label="Spel"
+              tabs
               value={mode}
               options={[
                 { value: 'x01', label: 'X01' },
@@ -156,25 +157,19 @@ export function Stats(props: {
                 setShown(PAGE);
               }}
             />
-            <div className="filters__row">
-              <span className="filters__count num">
-                {list.length} {games ? 'keer gespeeld' : list.length === 1 ? 'wedstrijd' : 'wedstrijden'}
-              </span>
-              <Segmented<Period>
-                label="Periode"
-                quiet
-                value={period}
-                options={[
-                  { value: 'all', label: 'Alles' },
-                  { value: '30', label: '30 dagen' },
-                  { value: '7', label: '7 dagen' },
-                ]}
-                onChange={(v) => {
-                  setPeriod(v);
-                  setShown(PAGE);
-                }}
-              />
-            </div>
+            <Segmented<Period>
+              label="Periode"
+              value={period}
+              options={[
+                { value: 'all', label: 'Alles' },
+                { value: '30', label: '30 dagen' },
+                { value: '7', label: '7 dagen' },
+              ]}
+              onChange={(v) => {
+                setPeriod(v);
+                setShown(PAGE);
+              }}
+            />
           </div>
 
           {list.length === 0 ? (
@@ -302,9 +297,12 @@ export function Stats(props: {
 
           {list.length > 0 && (
             <section className="section" aria-labelledby="matches-h">
-              <h2 className="card__title x" id="matches-h">
-                Wedstrijden
-              </h2>
+              <div className="card__head">
+                <h2 className="card__title x" id="matches-h">
+                  Wedstrijden
+                </h2>
+                <span className="card__side num">{list.length} gespeeld</span>
+              </div>
               {byMonth(list.slice(0, shown)).map(([month, rows]) => (
                 <div key={month} className="recent">
                   <h3 className="recent__month">{month}</h3>

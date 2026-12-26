@@ -12,10 +12,12 @@ export function Segmented<T extends string | number>(props: {
   large?: boolean;
   /** A second choice, small beside the main one. */
   quiet?: boolean;
+  /** Which page you are on, rather than a setting of it. */
+  tabs?: boolean;
 }) {
   return (
     <div
-      className={`seg${props.large ? ' seg--large' : ''}${props.quiet ? ' seg--quiet' : ''}`}
+      className={`seg${props.large ? ' seg--large' : ''}${props.quiet ? ' seg--quiet' : ''}${props.tabs ? ' seg--tabs' : ''}`}
       role="radiogroup"
       aria-label={props.label}
     >
