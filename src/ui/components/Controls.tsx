@@ -10,9 +10,15 @@ export function Segmented<T extends string | number>(props: {
   display?: boolean;
   /** The main choice of a screen. */
   large?: boolean;
+  /** A second choice, small beside the main one. */
+  quiet?: boolean;
 }) {
   return (
-    <div className={`seg${props.large ? ' seg--large' : ''}`} role="radiogroup" aria-label={props.label}>
+    <div
+      className={`seg${props.large ? ' seg--large' : ''}${props.quiet ? ' seg--quiet' : ''}`}
+      role="radiogroup"
+      aria-label={props.label}
+    >
       {props.options.map((o) => (
         <button
           key={String(o.value)}

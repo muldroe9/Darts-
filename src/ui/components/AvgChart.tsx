@@ -11,7 +11,6 @@ export interface Point {
   note?: string;
 }
 
-const H = 168;
 const PAD = { top: 18, right: 58, bottom: 22, left: 34 };
 
 /** Nice round ticks: about four steps over at least `minSpan`. */
@@ -50,6 +49,8 @@ export function AvgChart(props: {
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(320);
   const [active, setActive] = useState<number | null>(null);
+  // Wider asks for higher, or the line goes flat.
+  const H = w > 520 ? 216 : 168;
 
   useEffect(() => {
     const el = wrap.current;

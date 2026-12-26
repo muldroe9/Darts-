@@ -34,7 +34,7 @@ export function DoublesCard({ doubles }: { doubles: DoubleStat[] }) {
   if (!darts)
     return (
       <section className="card" aria-labelledby="dbl-h">
-        <h2 className="card__title" id="dbl-h">
+        <h2 className="card__title x" id="dbl-h">
           Je dubbels
         </h2>
         <p className="hint" style={{ margin: 0 }}>
@@ -45,7 +45,7 @@ export function DoublesCard({ doubles }: { doubles: DoubleStat[] }) {
 
   return (
     <section className="card" aria-labelledby="dbl-h">
-      <h2 className="card__title" id="dbl-h">
+      <h2 className="card__title x" id="dbl-h">
         Je dubbels
       </h2>
 

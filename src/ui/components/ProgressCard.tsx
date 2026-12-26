@@ -3,6 +3,7 @@ import { fmt2 } from '../../game/stats';
 import { shortDate } from '../../store/match';
 import { FORM, perStep, reached, type Goal, type Step } from '../../store/progress';
 import { AvgChart, type Point } from './AvgChart';
+import { BoardArt } from './Art';
 import { Segmented, Sheet, Stepper } from './Controls';
 
 type By = 'match' | Step;
@@ -16,13 +17,17 @@ const count = (n: number) => `${n} ${n === 1 ? 'wedstrijd' : 'wedstrijden'}`;
 
 /** What differs between X01 and Cricket: the name of the number and the size of a step. */
 const KINDS = {
-  x01: { title: 'Je gemiddelde', name: 'Gemiddelde', minSpan: 10, unit: 1, max: 120, ahead: 5, digits: 1 },
-  cricket: { title: 'Je marks per ronde', name: 'Marks per ronde', minSpan: 1, unit: 0.1, max: 70, ahead: 3, digits: 2 },
+  x01: { name: 'Gemiddelde', minSpan: 10, unit: 1, max: 120, ahead: 5, digits: 1 },
+  cricket: { name: 'Marks per ronde', minSpan: 1, unit: 0.1, max: 70, ahead: 3, digits: 2 },
 } as const;
 
-/** The number per match, week or month, and the goal the owner set. */
+/** The number the screen is about: how high it is, how it went, and the goal the owner set. */
 export function ProgressCard<T>(props: {
   kind: keyof typeof KINDS;
+  /** Over all matches in the chosen period. */
+  value: number | null;
+  /** Against the period before. */
+  trend: { text: string; up: boolean; than: string } | null;
   /** The owner's matches in the chosen period, newest first. */
   rows: T[];
   /** All of them: the goal does not change with the period. */
@@ -59,13 +64,15 @@ export function ProgressCard<T>(props: {
           note: `${by === 'week' ? 'week van ' : ''}${by === 'month' ? monthYear.format(b.start) : shortDate(b.start.getTime())} · ${count(b.matches)}`,
         }));
 
+  const pickable = props.whole && rows.length > 1;
+
   // The number for the goal: the last matches together, so one night does not make or break it.
   const last = props.all.slice(0, FORM);
   const now = valueOf(last);
 
   let side = '';
   if (points.length > 1) {
-    if (by === 'match') side = `laatste ${points.length}`;
+    if (by === 'match') side = rows.length > points.length ? `laatste ${points.length}` : '';
     else {
       const d = Number((points[points.length - 1].value - points[0].value).toFixed(k.digits));
       const from = by === 'month' ? month.format(buckets[0].start) : shortDate(buckets[0].start.getTime());
@@ -74,41 +81,55 @@ export function ProgressCard<T>(props: {
   }
 
   return (
-    <section className="card" aria-labelledby="chart-h">
-      <div className="card__head">
-        <h2 className="card__title" id="chart-h">
-          {k.title}
+    <section className="card hero" aria-labelledby="chart-h">
+      <BoardArt className="hero__art" color="#ccff33" />
+      <div className="hero__top">
+        <h2 className="label" id="chart-h">
+          {k.name}
         </h2>
-        {side && <span className="card__side num">{side}</span>}
+        <p className="hero__value x num">{props.value === null ? '–' : fmt2(props.value)}</p>
+        {props.trend && (
+          <p className="hero__trend num">
+            <span className={`delta${props.trend.up ? ' delta--up' : ''}`}>{props.trend.text}</span> {props.trend.than}
+          </p>
+        )}
       </div>
-      {props.whole && (
-        <Segmented<By>
-          label="Per"
-          value={by}
-          options={[
-            { value: 'match', label: 'Wedstrijd' },
-            { value: 'week', label: 'Week' },
-            { value: 'month', label: 'Maand' },
-          ]}
-          onChange={setPicked}
-        />
-      )}
-      {points.length > 1 ? (
-        <AvgChart
-          key={by}
-          points={points}
-          name={k.name}
-          per={by === 'match' ? 'wedstrijd' : by === 'week' ? 'week' : 'maand'}
-          minSpan={k.minSpan}
-          goal={goal?.value}
-        />
-      ) : (
-        <p className="hint" style={{ margin: 0 }}>
-          {by === 'match'
-            ? 'Na twee wedstrijden zie je hier hoe je je ontwikkelt.'
-            : `Zodra je in een tweede ${by === 'week' ? 'week' : 'maand'} speelt, zie je hier je lijn.`}
-        </p>
-      )}
+      <div className="hero__chart">
+        {(side || pickable) && (
+          <div className="hero__bar">
+            <span className="card__side num">{side}</span>
+            {pickable && (
+              <Segmented<By>
+                label="Per"
+                quiet
+                value={by}
+                options={[
+                  { value: 'match', label: 'Wedstrijd' },
+                  { value: 'week', label: 'Week' },
+                  { value: 'month', label: 'Maand' },
+                ]}
+                onChange={setPicked}
+              />
+            )}
+          </div>
+        )}
+        {points.length > 1 ? (
+          <AvgChart
+            key={by}
+            points={points}
+            name={k.name}
+            per={by === 'match' ? 'wedstrijd' : by === 'week' ? 'week' : 'maand'}
+            minSpan={k.minSpan}
+            goal={goal?.value}
+          />
+        ) : (
+          <p className="hint" style={{ margin: 0 }}>
+            {by === 'match'
+              ? 'Na twee wedstrijden zie je hier hoe je je ontwikkelt.'
+              : `Zodra je in een tweede ${by === 'week' ? 'week' : 'maand'} speelt, zie je hier je lijn.`}
+          </p>
+        )}
+      </div>
 
       {now !== null && (
         <div className="goal">
@@ -133,7 +154,7 @@ export function ProgressCard<T>(props: {
                   {now >= goal.value ? 'Nieuw doel' : 'Aanpassen'}
                 </button>
               </div>
-              <span className="bands__bar goal__bar" aria-hidden>
+              <span className="goal__track goal__bar" aria-hidden>
                 <span style={{ width: `${reached(goal, now) * 100}%` }} />
               </span>
             </>
