@@ -300,13 +300,11 @@ export function Setup(props: {
               />
               <p className="hint">
                 {clock.hit === 'single'
-                  ? 'Gooi 1 tot en met 20 op volgorde. Elk vak van het nummer telt.'
+                  ? 'Gooi 1 tot en met 20 op volgorde.'
                   : clock.hit === 'double'
-                    ? 'Gooi de dubbels op volgorde, van D1 tot D20.'
-                    : 'Gooi de triples op volgorde, van T1 tot T20.'}{' '}
-                {entries.length > 1
-                  ? 'Is iemand rond, dan maakt de rest de ronde af. De minste pijlen wint.'
-                  : 'Rond in zo min mogelijk pijlen.'}
+                    ? 'Gooi D1 tot en met D20 op volgorde.'
+                    : 'Gooi T1 tot en met T20 op volgorde.'}{' '}
+                {entries.length > 1 && 'De minste pijlen wint.'}
               </p>
             </div>
             {clock.hit === 'single' && (
@@ -321,7 +319,7 @@ export function Setup(props: {
                   ]}
                   onChange={(v) => setClock({ ...clock, jumps: v === 'ja' })}
                 />
-                <p className="hint">Een dubbel is twee nummers verder, een triple drie.</p>
+                <p className="hint">Dubbel is twee nummers verder, triple drie.</p>
               </div>
             )}
             {clock.hit !== 'triple' && (
@@ -355,10 +353,7 @@ export function Setup(props: {
                 ]}
                 onChange={(v) => setCheckout({ ...checkout, start: Number(v) as CheckoutConfig['start'] })}
               />
-              <p className="hint">
-                Negen pijlen om de finish uit te gooien. Gelukt, dan één hoger; niet gelukt, dan één lager, maar nooit onder je
-                begin. Hoe hoog kom je?
-              </p>
+              <p className="hint">Negen pijlen per finish. Gelukt: één hoger. Mis: één lager.</p>
             </div>
             <div className="field">
               <span className="label">Pogingen</span>
@@ -388,7 +383,7 @@ export function Setup(props: {
               ]}
               onChange={(v) => setScoring({ visits: v === '20' ? 20 : 10 })}
             />
-            <p className="hint">Gooi elke beurt op de T20 voor zo veel mogelijk punten.</p>
+            <p className="hint">Gooi elke beurt op de T20.</p>
           </div>
         )}
         {mode === 'bobs27' && (
@@ -404,8 +399,7 @@ export function Setup(props: {
               onChange={(v) => setBobs({ bull: v === 'bull' })}
             />
             <p className="hint">
-              Je begint met 27 punten. Elke ronde drie pijlen op één dubbel: raak telt de dubbel erbij, niets raak gaat die eraf.
-              Onder nul en je ligt eruit.
+              Je begint met 27 punten. Raak telt de dubbel erbij, drie keer mis gaat hij eraf. Onder nul lig je eruit.
             </p>
           </div>
         )}
@@ -419,10 +413,7 @@ export function Setup(props: {
               options={[7, 10, 20].map((n) => ({ value: n as ShanghaiConfig['rounds'], label: String(n) }))}
               onChange={(rounds) => setShanghai({ rounds })}
             />
-            <p className="hint">
-              Ronde 1 op de 1, ronde 2 op de 2, enzovoort. Enkel, dubbel en triple tellen 1, 2 en 3 keer. Raak je ze alle drie in
-              één beurt, dan is het Shanghai en win je meteen.
-            </p>
+            <p className="hint">Elke ronde het volgende nummer. Enkel, dubbel en triple in één beurt wint direct.</p>
           </div>
         )}
         {mode === 'killer' && (
@@ -436,8 +427,7 @@ export function Setup(props: {
               onChange={(lives) => setKiller({ lives })}
             />
             <p className="hint">
-              Iedereen krijgt een nummer. Raak eerst je eigen dubbel om killer te worden. Daarna kost elke dubbel van een ander
-              die een leven, maar pas op: je eigen dubbel kost jezelf er ook een. Wie als laatste overblijft, wint.
+              Raak eerst je eigen dubbel. Daarna kost elke dubbel een leven, ook die van jezelf. De laatste wint.
             </p>
           </div>
         )}
@@ -525,8 +515,8 @@ export function Setup(props: {
               />
               <p className="hint">
                 {cricket.variant === 'standard'
-                  ? 'Sluit 15 tot 20 en de bull. Punten op een open nummer tellen voor jou. Alles dicht en de meeste punten wint.'
-                  : 'Punten op een nummer dat de ander nog open heeft, gaan naar die ander. Alles dicht en de minste punten wint.'}
+                  ? 'Sluit 15 tot 20 en de bull. De meeste punten wint.'
+                  : 'Punten gaan naar wie het nummer nog open heeft. De minste punten wint.'}
               </p>
             </div>
             <div className="field">
