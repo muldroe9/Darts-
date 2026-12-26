@@ -498,7 +498,7 @@ export function X01Screen(props: {
                 )}
                 {!many && (
                   <span className="prow__sub num">
-                    <span>{st.darts ? `gem. ${fmt2(st.average)}` : 'gem. –'}</span>
+                    <span>{st.darts ? `3-darts gem. ${fmt2(st.average)}` : '3-darts gem. –'}</span>
                     {last && <span>laatste {last.bust ? 'bust' : last.scored}</span>}
                   </span>
                 )}

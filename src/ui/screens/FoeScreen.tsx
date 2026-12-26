@@ -55,7 +55,7 @@ export function FoeScreen(props: {
               </span>
               <span className="foe__text" key={`text-${bot}`}>
                 <span className="foe__kicker num">
-                  Gemiddelde {BOT_LEVELS[p.level - 1].average}
+                  3-darts gem. {BOT_LEVELS[p.level - 1].average}
                   {p.top ? ' · topspeler' : ''}
                 </span>
                 <span className="foe__name x">{props.prefs.botNames[bot]?.trim() || (p.full ?? p.name)}</span>

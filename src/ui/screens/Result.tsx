@@ -23,7 +23,7 @@ import { useSeen } from '../useSeen';
 const RECORD: Record<PersonalRecord['kind'], { label: string; unit: string }> = {
   finish: { label: 'Hoogste finish ooit', unit: '' },
   leg: { label: 'Snelste leg ooit', unit: ' pijlen' },
-  average: { label: 'Beste gemiddelde', unit: '' },
+  average: { label: 'Beste 3-darts gem.', unit: '' },
 };
 
 export function Result(props: {
@@ -76,7 +76,7 @@ export function Result(props: {
         <div className="dock__stack">
           {props.next && (
             <button type="button" className="cta press" onClick={props.next.onPlay}>
-              Volgende: gemiddelde {props.next.average}
+              Volgende: 3-darts gem. {props.next.average}
               <span className="cta__arrow">
                 <Arrow />
               </span>

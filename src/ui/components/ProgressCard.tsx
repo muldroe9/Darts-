@@ -11,7 +11,7 @@ import { Delta } from './StatBlocks';
 
 /** What differs between X01 and Cricket: the name of the number and the size of a step. */
 const KINDS = {
-  x01: { name: 'Gemiddelde', minSpan: 10, unit: 1, max: 120, ahead: 5, digits: 1 },
+  x01: { name: '3-darts gemiddelde', minSpan: 10, unit: 1, max: 120, ahead: 5, digits: 1 },
   cricket: { name: 'Marks per ronde', minSpan: 1, unit: 0.1, max: 70, ahead: 3, digits: 2 },
 } as const;
 

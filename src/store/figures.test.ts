@@ -28,8 +28,8 @@ describe('headline', () => {
 
   it('shows the average alone, not the legs', () => {
     const m = x01(['Rick'], [t(0, 180), t(0, 121)]);
-    expect(headline(m)).toBe('150,50 gem.');
-    expect(soloResult(m)).toEqual({ value: '150,50', unit: 'gemiddelde' });
+    expect(headline(m)).toBe('3-darts gem. 150,50');
+    expect(soloResult(m)).toEqual({ value: '150,50', unit: '3-darts gemiddelde' });
   });
 });
 

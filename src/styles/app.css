@@ -6316,9 +6316,10 @@ button.botrec__bot .wl {
   padding: 14px;
 }
 
+/* The whole object stays in the corner, however narrow the card. */
 .ptile .shot {
-  -webkit-mask-image: linear-gradient(180deg, #000 38%, rgb(0 0 0 / 0.2) 72%, transparent 98%);
-  mask-image: linear-gradient(180deg, #000 38%, rgb(0 0 0 / 0.2) 72%, transparent 98%);
+  object-fit: contain;
+  object-position: 100% 0;
 }
 
 .ptile__title {
@@ -6352,18 +6353,26 @@ button.botrec__bot .wl {
   color: var(--wit);
 }
 
-.live > :not(.photo) {
+.live > :not(.shot) {
   position: relative;
 }
 
-.live .photo {
-  z-index: -1;
-  top: 16px;
-  animation: none;
-  -webkit-mask-image:
-    linear-gradient(180deg, transparent, #000 5%, #000 50%, transparent 84%), linear-gradient(90deg, transparent 34%, #000 82%);
-  mask-image:
-    linear-gradient(180deg, transparent, #000 5%, #000 50%, transparent 84%), linear-gradient(90deg, transparent 34%, #000 82%);
+.live .shot {
+  inset: 0 0 auto auto;
+  width: 250px;
+  height: 184px;
+  mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent 96%), linear-gradient(90deg, transparent, #000 46%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, #000 60%, transparent 96%), linear-gradient(90deg, transparent, #000 46%);
+  mask-composite: intersect;
+}
+
+.live .shot--bot {
+  right: 14px;
+  width: 128px;
+  height: 140px;
+  object-position: 50% 12%;
 }
 
 .live__badge {
@@ -7129,6 +7138,13 @@ button.botrec__bot .wl {
   object-position: 50% 15%;
 }
 
+/* One object on black: nothing to fade, the black falls away by itself. */
+.lead__shot--thing {
+  right: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 .lead__shot--cup {
   width: 230px;
   height: 164px;
@@ -7351,7 +7367,11 @@ button.botrec__bot .wl {
 }
 
 @media (min-width: 500px) {
-  .lead__shot {
+  .lead__shot--thing {
+    right: 12px;
+  }
+
+  .lead__shot:not(.lead__shot--thing) {
     right: 24px;
     -webkit-mask-image:
       linear-gradient(180deg, #000 50%, transparent 96%), linear-gradient(90deg, transparent, #000 40%, #000 70%, transparent);
@@ -7369,12 +7389,16 @@ button.botrec__bot .wl {
     width: 210px;
     height: 156px;
   }
+
+  .lead__shot--thing {
+    width: 168px;
+    height: 124px;
+  }
 }
 
 /* Under a long title the picture starts further to the right. */
 @media (max-width: 499px) {
-  .lead__shot--samen,
-  .lead__shot--clock {
+  .lead__shot--samen {
     right: -34px;
     -webkit-mask-image:
       linear-gradient(180deg, #000 50%, transparent 96%), linear-gradient(90deg, transparent 14%, rgb(0 0 0 / 0.35) 40%, #000 62%);
@@ -7578,5 +7602,11 @@ button.botrec__bot .wl {
 
   .cupwon::after {
     display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .botrec__step {
+    white-space: normal;
   }
 }

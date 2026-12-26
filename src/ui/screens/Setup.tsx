@@ -234,7 +234,7 @@ export function Setup(props: {
                 ) : (
                   <>
                     <span className="player__bot">
-                      <span className="player__bot-name num">Gemiddelde {BOT_LEVELS[e.level - 1].average}</span>
+                      <span className="player__bot-name num">3-darts gem. {BOT_LEVELS[e.level - 1].average}</span>
                       <span className="player__bot-sub num">
                         <span className="meter" aria-hidden>
                           {BOT_LEVELS.map((l) => (

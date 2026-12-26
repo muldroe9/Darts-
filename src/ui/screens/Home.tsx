@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { cupName, cupWinner, openGames, roundName, roundOf, type Cup } from '../../game/cup';
 import { fmt2 } from '../../game/stats';
-import { hasProgress, matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
+import { hasProgress, isBot, matchScore, modeLine, modeTitle, winnerOf } from '../../store/match';
 import { greeting, initials, myX01, x01Totals } from '../../store/me';
 import type { Match, Mode, Prefs } from '../../store/storage';
 import { Sheet } from '../components/Controls';
 import { Arrow, Close, Logo, Person, Play, Save, Share } from '../components/Icons';
-import { CardPhoto, Photo } from '../components/Photo';
+import { CardPhoto, type Shot } from '../components/Photo';
 import { isIos, isStandalone } from '../device';
 
 /** How many matches the average on Home is about. */
@@ -76,7 +76,7 @@ export function Home(props: {
           </div>
           {recentAvg !== null && (
             <p className="hello__avg">
-              <span className="hello__label">{older ? `gem. laatste ${RECENT}` : 'gemiddelde'}</span>
+              <span className="hello__label">{older ? `3-darts gem. laatste ${RECENT}` : '3-darts gemiddelde'}</span>
               <span className="hello__value x num">{fmt2(recentAvg)}</span>
             </p>
           )}
@@ -97,7 +97,7 @@ export function Home(props: {
         {live && (
           <section aria-label="Lopende wedstrijd">
             <button type="button" className="live press" onClick={props.onResume}>
-              <Photo of={photoOf(live)} />
+              <CardPhoto of={shotOf(live)} />
               <span className="live__badge">
                 <span className="live__pulse" aria-hidden />
                 Bezig
@@ -316,7 +316,17 @@ function Standing({ match: m }: { match: Match }) {
   );
 }
 
-function photoOf(m: Match) {
-  if (m.mode === 'x01' || m.mode === 'cricket') return m.mode;
-  return m.mode === 'shanghai' || m.mode === 'killer' ? 'party' : 'training';
+/** The picture of the match at the board: its own card, else who you play or just the darts. */
+function shotOf(m: Match): Shot {
+  if (m.mode !== 'x01' && m.mode !== 'cricket') return SHOTS[m.mode];
+  return m.players.some((_, i) => isBot(m, i)) ? 'bot' : 'scoren';
 }
+
+const SHOTS = {
+  clock: 'clock',
+  bobs27: 'bobs',
+  checkout: 'c121',
+  scoring: 'scoren',
+  shanghai: 'shanghai',
+  killer: 'killer',
+} as const;

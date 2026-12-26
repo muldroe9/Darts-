@@ -66,7 +66,7 @@ describe('csv', () => {
     expect(col('Speler')).toBe('Noor');
     expect(col('Jij')).toBe('ja');
     expect(col('Uitslag')).toBe('gewonnen');
-    expect(col('Gemiddelde')).toBe('100,33');
+    expect(col('3-darts gemiddelde')).toBe('100,33');
     expect(col('Uitgooi raak')).toBe('1/1');
     expect(col('Hoogste finish')).toBe('101');
     expect(lines[2].split(';')[head.indexOf('Uitslag')]).toBe('verloren');

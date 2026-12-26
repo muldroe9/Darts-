@@ -189,7 +189,7 @@ export function CupSetup(props: {
                   {bots > 0 && (
                     <Stepper
                       title={bots === 1 ? '1 bot' : `${bots} bots`}
-                      sub="Gemiddelde"
+                      sub="3-darts gem."
                       value={BOT_LEVELS[level - 1].average}
                       min={BOT_LEVELS[MIN_LEVEL - 1].average}
                       max={BOT_LEVELS[MAX_LEVEL - 1].average}

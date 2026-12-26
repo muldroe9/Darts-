@@ -179,7 +179,8 @@ export function headline(m: Match): string {
   if (!isGameMode(m.mode)) {
     if (m.players.length === 1) {
       const s = soloResult(m);
-      return s ? `${s.value} ${m.mode === 'x01' ? 'gem.' : 'marks'}` : '';
+      if (!s) return '';
+      return m.mode === 'x01' ? `3-darts gem. ${s.value}` : `${s.value} marks`;
     }
     // The winner's score comes first, whoever threw first.
     if (m.players.length === 2) return (w === 1 ? [score[1], score[0]] : score).join('–');
@@ -200,7 +201,7 @@ export function headline(m: Match): string {
       return best ? `${best} uit` : '0 uit';
     }
     case 'scoring':
-      return `${fmt2(scoringAverage(replay(m as ScoringMatch), w))} gem.`;
+      return `3-darts gem. ${fmt2(scoringAverage(replay(m as ScoringMatch), w))}`;
     case 'shanghai':
       return replay(m as ShanghaiMatch).shanghai === w ? 'Shanghai' : `${score[w]} punten`;
     case 'killer':
@@ -214,7 +215,7 @@ export function headline(m: Match): string {
 export function soloResult(m: Match): { value: string; unit: string } | null {
   switch (m.mode) {
     case 'x01':
-      return { value: fmt2(x01Stats(replay(m).history, 0, m.config.outRule).average), unit: 'gemiddelde' };
+      return { value: fmt2(x01Stats(replay(m).history, 0, m.config.outRule).average), unit: '3-darts gemiddelde' };
     case 'cricket':
       return { value: fmt2(marksPerRound(replay(m), 0)), unit: 'marks per ronde' };
     case 'clock':
@@ -224,7 +225,7 @@ export function soloResult(m: Match): { value: string; unit: string } | null {
     case 'checkout':
       return { value: String(replay(m).best[0] || '–'), unit: 'hoogste finish' };
     case 'scoring':
-      return { value: fmt2(scoringAverage(replay(m), 0)), unit: 'gemiddelde' };
+      return { value: fmt2(scoringAverage(replay(m), 0)), unit: '3-darts gemiddelde' };
     case 'shanghai':
       return { value: String(replay(m).points[0]), unit: 'punten' };
     default:

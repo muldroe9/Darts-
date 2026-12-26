@@ -39,9 +39,9 @@ describe('figures of a match', () => {
   it('tells who did better, and says nothing about a dash against a dash', () => {
     const { rows } = figures(x01(['Rick', 'Sanne'], 60));
     const row = (l: string) => rows.find((r) => r.label === l)!;
-    expect(row('Gemiddelde').values).toEqual(['129,00', '60,00']);
-    expect(better(row('Gemiddelde'), 0, 1)).toBe(0);
-    expect(better(row('Gemiddelde'), 1, 0)).toBe(1);
+    expect(row('3-darts gem.').values).toEqual(['129,00', '60,00']);
+    expect(better(row('3-darts gem.'), 0, 1)).toBe(0);
+    expect(better(row('3-darts gem.'), 1, 0)).toBe(1);
     // Fewer darts is better, and a leg beats no leg.
     expect(row('Beste leg').values).toEqual(['7', '–']);
     expect(better(row('Beste leg'), 0, 1)).toBe(0);

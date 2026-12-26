@@ -73,7 +73,7 @@ function figuresOf(m: Match): Figures {
       return {
         rows: [
           twoDecimals(
-            'Gemiddelde',
+            '3-darts gem.',
             st.map((x) => x.average),
           ),
           twoDecimals(
@@ -113,9 +113,9 @@ function figuresOf(m: Match): Figures {
             st.map((x) => x.s180),
           ),
         ],
-        line: st.map((x) => `gem. ${fmt2(x.average)}`),
-        told: ['Gemiddelde'],
-        lead: 'Gemiddelde',
+        line: st.map((x) => `3-darts gem. ${fmt2(x.average)}`),
+        told: ['3-darts gem.'],
+        lead: '3-darts gem.',
         unit: '',
       };
     }
@@ -188,7 +188,7 @@ function figuresOf(m: Match): Figures {
       const avg = each((i) => scoringAverage(s, i));
       return {
         rows: [
-          twoDecimals('Gemiddelde', avg),
+          twoDecimals('3-darts gem.', avg),
           nums('Totaal', s.total, { main: true }),
           nums('Beste beurt', s.top, { main: true }),
           nums('60–99', s.s60),
@@ -196,9 +196,9 @@ function figuresOf(m: Match): Figures {
           nums('140–179', s.s140),
           nums('180', s.s180),
         ],
-        line: avg.map((x) => `gem. ${fmt2(x)}`),
-        told: ['Gemiddelde', 'Totaal'],
-        lead: 'Gemiddelde',
+        line: avg.map((x) => `3-darts gem. ${fmt2(x)}`),
+        told: ['3-darts gem.', 'Totaal'],
+        lead: '3-darts gem.',
         unit: '',
       };
     }

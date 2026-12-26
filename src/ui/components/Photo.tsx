@@ -27,14 +27,15 @@ export type Shot = keyof typeof CARDS;
 
 /** The picture on a card of the home screen, fading out under the title at its foot. Decorative too. */
 export function CardPhoto({ of }: { of: Shot }) {
-  return <img className="shot" src={CARDS[of]} alt="" draggable={false} />;
+  return <img className={`shot shot--${of}`} src={CARDS[of]} alt="" draggable={false} />;
 }
 
 /** The head of a screen where a game is set up: its name, with the picture of the card that led here. */
 export function Hero({ of, title }: { of: Shot; title: string }) {
+  const thing = of !== 'samen' && of !== 'bot' && of !== 'cup';
   return (
     <div className="lead">
-      <img className={`lead__shot lead__shot--${of}`} src={CARDS[of]} alt="" draggable={false} />
+      <img className={`lead__shot lead__shot--${thing ? 'thing' : of}`} src={CARDS[of]} alt="" draggable={false} />
       <h1 className="lead__title x">{title}</h1>
     </div>
   );

@@ -89,7 +89,7 @@ const COLUMNS = [
   'Bot',
   'Uitslag',
   'Stand',
-  'Gemiddelde',
+  '3-darts gemiddelde',
   'Eerste 9',
   'Uitgooi %',
   'Uitgooi raak',
@@ -127,7 +127,7 @@ export function toCsv(history: Match[], ownerName: string): string {
         Bot: isBot(m, i) ? 'ja' : '',
         Uitslag: m.stopped ? 'gestopt' : m.players.length === 1 ? '' : w === null ? '' : w === i ? 'gewonnen' : 'verloren',
         Stand: String(score[i]),
-        Gemiddelde: '',
+        '3-darts gemiddelde': '',
         'Eerste 9': '',
         'Uitgooi %': '',
         'Uitgooi raak': '',
@@ -143,7 +143,7 @@ export function toCsv(history: Match[], ownerName: string): string {
       if (m.mode === 'x01') {
         const st = x01Stats(replay(m).history, i, m.config.outRule);
         Object.assign(r, {
-          Gemiddelde: nl2(st.average),
+          '3-darts gemiddelde': nl2(st.average),
           'Eerste 9': nl2(st.firstNine),
           'Uitgooi %': st.checkoutChances ? nl2((st.checkoutHits / st.checkoutChances) * 100) : '',
           'Uitgooi raak': `${st.checkoutHits}/${st.checkoutChances}`,

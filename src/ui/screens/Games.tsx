@@ -859,7 +859,7 @@ export function ScoringScreen(props: {
         kind: 'gameshot',
         match: true,
         big: fmt2(scoringAverage(r, w)),
-        sub: n === 1 ? `gemiddeld over ${config.visits} beurten` : `${players[w]} wint`,
+        sub: n === 1 ? `3-darts gemiddelde over ${config.visits} beurten` : `${players[w]} wint`,
       };
     });
     return String(score);
@@ -928,8 +928,8 @@ export function ScoringScreen(props: {
       cards={players.map((name, i) => ({
         name,
         value: s.total[i],
-        sub: `gem. ${fmt2(scoringAverage(s, i))} · hoogste ${s.top[i]}`,
-        note: `gem. ${fmt2(scoringAverage(s, i))}`,
+        sub: `3-darts gem. ${fmt2(scoringAverage(s, i))} · hoogste ${s.top[i]}`,
+        note: `3-darts gem. ${fmt2(scoringAverage(s, i))}`,
         on: i === p && !s.over,
         won: s.over && s.winner === i && n > 1,
       }))}
@@ -941,7 +941,7 @@ export function ScoringScreen(props: {
       message={
         s.over ? (
           n === 1 ? (
-            `Gemiddeld ${fmt2(scoringAverage(s, 0))}, hoogste beurt ${s.top[0]}.`
+            `3-darts gemiddelde ${fmt2(scoringAverage(s, 0))}, hoogste beurt ${s.top[0]}.`
           ) : (
             `${players[s.winner!]} wint met ${s.total[s.winner!]}.`
           )

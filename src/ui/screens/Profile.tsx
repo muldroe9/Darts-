@@ -220,7 +220,7 @@ export function Profile(props: {
             <ul className="botnames">
               {BOT_LEVELS.map((l) => (
                 <li key={l.level} className="botnames__level">
-                  <span className="botnames__head num">Gemiddelde {l.average}</span>
+                  <span className="botnames__head num">3-darts gem. {l.average}</span>
                   {rosterAt(l.level).map((p) => (
                     <span key={p.id} className="botnames__row">
                       <span className={`player__badge player__badge--bot tier-${tier(p.id)}`} aria-hidden>
@@ -231,7 +231,7 @@ export function Profile(props: {
                         value={botNames[p.id] ?? ''}
                         placeholder={p.name}
                         maxLength={16}
-                        aria-label={`Andere naam voor ${p.name}, gemiddelde ${l.average}`}
+                        aria-label={`Andere naam voor ${p.name}, 3-darts gemiddelde ${l.average}`}
                         enterKeyHint="done"
                         onChange={(e) => setBotNames({ ...botNames, [p.id]: e.target.value })}
                         onBlur={() => props.onBotNames(botNames)}

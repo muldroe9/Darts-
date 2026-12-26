@@ -131,7 +131,7 @@ export function Stats(props: {
   const inPeriod = useMemo(() => new Set(list), [list]);
 
   const perMatch = new Map<string, string>([
-    ...x.map((r) => [r.match.id, `gem. ${fmt2(r.stats.average)}`] as const),
+    ...x.map((r) => [r.match.id, `3-darts gem. ${fmt2(r.stats.average)}`] as const),
     ...c.map((r) => [r.match.id, `${fmt2(r.mpr)} per ronde`] as const),
   ]);
 
@@ -159,7 +159,7 @@ export function Stats(props: {
         <section className="blank blank--photo">
           <Photo of="x01" />
           <h2 className="blank__title x">Nog geen wedstrijden</h2>
-          <p className="hint">Na je eerste wedstrijd zie je hier je gemiddelde, je finishes en hoe je je ontwikkelt.</p>
+          <p className="hint">Na je eerste wedstrijd zie je hier je 3-darts gemiddelde, je finishes en hoe je je ontwikkelt.</p>
           <button type="button" className="btn btn--volt press" onClick={props.onPlay}>
             Kies een spel
           </button>
@@ -275,7 +275,7 @@ export function Stats(props: {
                           <BoltIcon size={24} />,
                         ),
                         record(
-                          'Beste gem.',
+                          'Beste 3-darts gem.',
                           xt.bestAverage !== null ? fmt2(xt.bestAverage) : '–',
                           xt.recordIn.average,
                           undefined,
@@ -551,7 +551,7 @@ function Opponents({ list, prefs, onOpen }: { list: Match[]; prefs: Prefs; onOpe
               <span className="botrec__name">
                 <span className="botrec__who">{f.name}</span>
                 <span className="botrec__step num">
-                  {list[0].mode === 'x01' ? 'gem. ' : ''}
+                  {list[0].mode === 'x01' ? '3-darts gem. ' : ''}
                   {fmt2(f.mine)} tegen {fmt2(f.theirs)}
                 </span>
               </span>
@@ -603,7 +603,7 @@ function Opponents({ list, prefs, onOpen }: { list: Match[]; prefs: Prefs; onOpe
                       </span>
                       <span className="botrec__name">
                         {botName(bot, prefs.botNames)}
-                        <span className="botrec__step num">gemiddelde {BOT_LEVELS[l.level - 1].average}</span>
+                        <span className="botrec__step num">3-darts gem. {BOT_LEVELS[l.level - 1].average}</span>
                       </span>
                       <Score r={r} />
                     </li>
@@ -695,7 +695,7 @@ function GameCard({ g, stat, onOpen }: { g: GameTotals; stat: Stat; onOpen: (id:
     sub: g.bestIn && day(when(g.bestIn)),
     onOpen: g.bestIn ? () => onOpen(g.bestIn!.id) : undefined,
   });
-  const mean: Cell = { label: 'Gemiddeld', value: n(g.average) };
+  const mean: Cell = { label: g.mode === 'scoring' ? '3-darts gem.' : 'Gemiddeld', value: n(g.average) };
   const hit = (label: string): Cell => ({ label, value: fmtPct(g.hits, g.darts) });
   const cells: Cell[] = {
     clock: () => [best('Minste pijlen'), mean, hit('Raak')],
