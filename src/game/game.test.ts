@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkoutRoute, isPossibleScore, minDartsToFinish } from './checkout';
-import { replayCricket, type CricketEvent } from './cricket';
+import { isDone, replayCricket, shortOf, type CricketEvent } from './cricket';
 import { x01Stats } from './stats';
 import { checkTurn, replayX01, type X01Config, type X01Turn } from './x01';
 
@@ -117,6 +117,43 @@ const dart = (target: 0 | 15 | 16 | 17 | 18 | 19 | 20 | 25, mult: 1 | 2 | 3 = 1)
 });
 
 describe('Cricket', () => {
+  const all = [dart(20, 3), dart(19, 3), dart(18, 3), dart(17, 3), dart(16, 3), dart(15, 3), dart(25, 2)];
+  /** Rick closes all but one bull while Sanne has 60 on the 20s. */
+  const behind = [
+    ...[dart(0), dart(0), dart(0)],
+    ...[dart(20, 3), dart(20, 3), dart(0)],
+    ...all.slice(0, 3),
+    ...[dart(0), dart(0), dart(0)],
+    ...all.slice(3, 6),
+    ...[dart(0), dart(0), dart(0)],
+    all[6],
+  ];
+
+  it('everything closed is not enough when behind on points, and says by how much', () => {
+    const config = { variant: 'standard', legsToWin: 1 } as const;
+    expect(shortOf(config, replayCricket(config, 2, behind), 0)).toBe(0);
+    const s = replayCricket(config, 2, [...behind, dart(25)]);
+    expect([s.winner, shortOf(config, s, 0)]).toEqual([null, 60]);
+    // Two more on the bull bring 50, the next is enough.
+    expect(replayCricket(config, 2, [...behind, dart(25), dart(25, 2)]).winner).toBeNull();
+  });
+
+  it('a race goes to who closes everything first, without points', () => {
+    const config = { variant: 'race', legsToWin: 1 } as const;
+    const s = replayCricket(config, 2, [...behind, dart(25)]);
+    expect([s.winner, s.points]).toEqual([0, [0, 0]]);
+  });
+
+  it('in a race a number is done for who closed it, and still open for the other', () => {
+    const config = { variant: 'race', legsToWin: 1 } as const;
+    const s = replayCricket(config, 2, [dart(19, 3), dart(19, 3), dart(20, 2)]);
+    expect([isDone(config, s, 0, 19), isDone(config, s, 1, 19)]).toEqual([true, false]);
+    expect([isDone(config, s, 0, 20), isDone({ variant: 'standard' }, s, 0, 19)]).toEqual([false, false]);
+    // The second triple on the 19 was worth nothing.
+    expect(s.totalMarks).toEqual([5, 0]);
+    expect(s.visitMarks[0]).toEqual([5]);
+  });
+
   it('marks, closes and scores on open numbers', () => {
     const s = replayCricket({ variant: 'standard', legsToWin: 1 }, 2, [dart(20, 3), dart(20, 2), dart(0)]);
     expect(s.marks[0][0]).toBe(3);

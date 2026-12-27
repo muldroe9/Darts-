@@ -298,6 +298,12 @@ describe('bot cricket', () => {
     expect(cricketAim(s, 1, 'standard')).toBe('T20');
   });
 
+  it('only closes numbers in a race', () => {
+    const s = replayCricket({ variant: 'race', legsToWin: 1 }, 2, [{ kind: 'dart', target: 20, mult: 3 }]);
+    expect(cricketAim(s, 0, 'race')).toBe('T19');
+    expect(cricketAim(s, 1, 'race')).toBe('T20');
+  });
+
   it('a perfect bot wins a solo cricket leg in three visits', () => {
     const config = { variant: 'standard' as const, legsToWin: 1 };
     let events = [] as Parameters<typeof replayCricket>[2];

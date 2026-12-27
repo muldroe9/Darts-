@@ -525,14 +525,19 @@ export function Setup(props: {
                     value={cricket.variant}
                     options={[
                       { value: 'standard', label: 'Standaard' },
+                      { value: 'race', label: 'Race' },
                       { value: 'cutthroat', label: 'Cut-throat' },
                     ]}
                     onChange={(variant) => setCricket({ ...cricket, variant })}
                   />
                   <p className="hint">
-                    {cricket.variant === 'standard'
-                      ? 'Sluit 15 tot 20 en de bull. De meeste punten wint.'
-                      : 'Punten gaan naar wie het nummer nog open heeft. De minste punten wint.'}
+                    {
+                      {
+                        standard: 'Sluit 15 tot 20 en de bull. Alles dicht én de meeste punten wint.',
+                        race: 'Sluit 15 tot 20 en de bull. Wie het eerst alles dicht heeft, wint.',
+                        cutthroat: 'Punten gaan naar wie het nummer nog open heeft. Alles dicht én de minste punten wint.',
+                      }[cricket.variant]
+                    }
                   </p>
                 </div>
                 <div className="setting">

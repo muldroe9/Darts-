@@ -241,9 +241,11 @@ export function firstTo(m: Match): string {
   return '';
 }
 
+export const CRICKET_TITLE = { standard: 'Cricket', race: 'Cricket Race', cutthroat: 'Cut-throat' };
+
 export function modeTitle(m: Match): string {
   if (m.mode === 'x01') return String(m.config.start);
-  if (m.mode === 'cricket') return m.config.variant === 'cutthroat' ? 'Cut-throat' : 'Cricket';
+  if (m.mode === 'cricket') return CRICKET_TITLE[m.config.variant];
   return MODE_NAME[m.mode];
 }
 

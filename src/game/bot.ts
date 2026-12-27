@@ -252,6 +252,7 @@ export function cricketAim(state: CricketState, me: number, variant: CricketVari
     variant === 'standard' ? state.points[me] <= Math.max(...othersPts) : state.points[me] >= Math.min(...othersPts);
   // In standard cricket points only help when behind; close first otherwise.
   const open = order.filter((t) => mine[at(t)] < 3);
+  if (variant === 'race') return aimLabel(open[0] ?? order[0]);
   if (scoreable.length && (wantPoints || open.length === 0)) return aimLabel(scoreable[0]);
   if (open.length) return aimLabel(open[0]);
   return aimLabel(order[0]);

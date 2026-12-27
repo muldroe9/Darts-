@@ -1563,6 +1563,11 @@ button:disabled {
   align-self: stretch;
 }
 
+.cpoint__pts small {
+  font-size: 0.55em;
+  opacity: 0.65;
+}
+
 .cpoint__pts {
   font-weight: 900;
   font-size: 40px;

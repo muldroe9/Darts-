@@ -1,8 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { TARGETS, marksPerRound, replayCricket, targetLabel, type CricketEvent, type Target } from '../../game/cricket';
+import {
+  TARGETS,
+  closedCount,
+  isDone,
+  marksPerRound,
+  replayCricket,
+  shortOf,
+  targetLabel,
+  type CricketEvent,
+  type Target,
+} from '../../game/cricket';
 import { botCricketTurn, persona } from '../../game/bot';
 import { fmt2 } from '../../game/stats';
-import { botAt, botForm, isBot } from '../../store/match';
+import { botAt, botForm, CRICKET_TITLE, isBot } from '../../store/match';
 import type { CricketMatch, Settings } from '../../store/storage';
 import { Segmented } from '../components/Controls';
 import { Close, Marks, Undo } from '../components/Icons';
@@ -42,6 +52,16 @@ export function CricketScreen(props: {
     return () => window.clearTimeout(t);
   }, [msg, over]);
 
+  // All closed and yet no win: without the reason that looks like a mistake.
+  const race = config.variant === 'race';
+  const short = shortOf(config, state, p);
+  const shortText = (k: number, name?: string) => {
+    const points = `${k} ${k === 1 ? 'punt' : 'punten'}`;
+    const [stand, have] = name ? ['staat', 'heeft'] : ['je staat', 'je hebt'];
+    const gap = config.variant === 'standard' ? `${stand} ${points} achter` : `${have} ${points} te veel`;
+    return `${name ? `${name} heeft alles` : 'Alles'} dicht, maar ${gap}.`;
+  };
+
   const push = (e: CricketEvent, byBot = false) => {
     if (over || (botTurn && !byBot)) return;
     // The second tap of a double one is not the first dart of the next visit.
@@ -74,6 +94,9 @@ export function CricketScreen(props: {
         lost: isBot(match, next.legWinners[next.legWinners.length - 1]),
       });
       buzz([20, 40, 60]);
+    } else if (shortOf(config, next, p) && closedCount(state, p) < TARGETS.length) {
+      setMsg({ text: shortText(shortOf(config, next, p), byBot ? players[p] : undefined), plain: true, undo: !byBot });
+      if (!byBot) buzz();
     } else if (e.kind === 'end' || state.dartsThisTurn.length === 2) {
       // A visit stays readable after its darts leave the slots; a person can take it back from there.
       const darts = [...state.dartsThisTurn, ...(e.kind === 'dart' ? [e] : [])];
@@ -150,7 +173,7 @@ export function CricketScreen(props: {
           <Close />
         </button>
         <span className="topbar__title x num">
-          {config.variant === 'cutthroat' ? 'Cut-throat' : 'Cricket'} · leg {state.leg + 1} · ronde {state.round}
+          {race ? 'Race' : CRICKET_TITLE[config.variant]} · leg {state.leg + 1} · ronde {state.round}
         </span>
         <button
           type="button"
@@ -164,7 +187,7 @@ export function CricketScreen(props: {
       </header>
 
       <section
-        aria-label="Punten"
+        aria-label={race ? 'Dichte nummers' : 'Punten'}
         className={`cpoints${n > 2 ? ' cpoints--many' : ''}`}
         style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
       >
@@ -182,7 +205,14 @@ export function CricketScreen(props: {
             </span>
             <span className="cpoint__foot">
               <span className="cpoint__pts x num">
-                <Count value={state.points[i]} />
+                {race ? (
+                  <>
+                    <Count value={closedCount(state, i)} />
+                    <small>/{TARGETS.length}</small>
+                  </>
+                ) : (
+                  <Count value={state.points[i]} />
+                )}
               </span>
               <LegDots won={state.legs[i]} of={config.legsToWin} label="Legs" />
             </span>
@@ -234,7 +264,9 @@ export function CricketScreen(props: {
         ) : (
           <span className="msg__text msg__text--plain">
             <span className="sr-only">{players[p]} aan de beurt. </span>
-            {marksPerRound(state, p) > 0 && `${fmt2(marksPerRound(state, p))} marks per ronde`}
+            {short > 0 && !botTurn
+              ? shortText(short)
+              : marksPerRound(state, p) > 0 && `${fmt2(marksPerRound(state, p))} marks per ronde`}
           </span>
         )}
       </section>
@@ -286,9 +318,8 @@ export function CricketScreen(props: {
                     : mult === 1
                       ? String(t)
                       : `${mult === 2 ? 'D' : 'T'}${t}`;
-              // A number closed by everybody scores nothing any more: its key goes quiet.
-              const ti = t === 0 ? -1 : TARGETS.indexOf(t);
-              const disabled = (t === 25 && mult === 3) || (ti >= 0 && closedByAll(ti));
+              // A number that does nothing any more for who is throwing: its key goes quiet.
+              const disabled = (t === 25 && mult === 3) || (t !== 0 && isDone(config, state, p, t));
               return (
                 <button
                   key={t}
